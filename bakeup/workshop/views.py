@@ -64,6 +64,14 @@ from bakeup.shop.models import (
     ProductionDayProduct,
 )
 from bakeup.users.models import User
+from bakeup.workshop.dashboard import (
+    get_dashboard_todos,
+    get_greeting,
+    get_key_figures,
+    get_next_day_summary,
+    get_upcoming_days,
+    get_weekly_revenue,
+)
 from bakeup.workshop.forms import (
     UNIT_GRAM,
     UNIT_PERCENT,
@@ -99,6 +107,14 @@ from bakeup.workshop.models import (
     ReminderMessage,
     prefetch_recipe_trees,
 )
+from bakeup.workshop.production_days import (
+    CALENDAR_LINKS,
+    get_day_entry_url,
+    get_day_tabs,
+    get_production_day_phase,
+    get_production_day_url,
+    is_production_day_produced,  # noqa: F401 importable from here as before
+)
 from bakeup.workshop.recipe_tools import get_heat_capacity_categories
 from bakeup.workshop.reminders import (
     duplicate_mail,
@@ -109,7 +125,6 @@ from bakeup.workshop.reminders import (
     get_notified,
     get_points,
     get_preview_order,
-    get_reminder_badge,
     get_reminder_overview,
     get_selection,
     queue_mail,
@@ -137,25 +152,27 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["recipies_count"] = Product.objects.filter(is_sellable=True).count()
-        context["products_count"] = Product.objects.filter(is_sellable=False).count()
-        context["categories_count"] = Category.objects.all().count()
-        context["productionplans_count"] = ProductionPlan.objects.all().count()
-        context["productiondays_count"] = ProductionDay.objects.all().count()
-        context["customers_count"] = Customer.objects.all().count()
-        context["orders_count"] = CustomerOrder.objects.all().count()
-        context["recurring_orders_count"] = (
-            CustomerOrderTemplate.objects.active().count()
+        next_day = ProductionDay.objects.upcoming().first()
+        weekly = get_weekly_revenue()
+        context.update(
+            greeting=get_greeting(self.request.user),
+            next_day=get_next_day_summary(next_day),
+            todos=get_dashboard_todos(),
+            upcoming_days=get_upcoming_days(next_day),
+            weekly=weekly,
+            figures=get_key_figures(weekly),
+            # The one filled button of the page, the next day only navigates.
+            actions=Actions(
+                [
+                    Action(
+                        _("Add production day"),
+                        reverse("workshop:production-day-add"),
+                        "fas fa-plus",
+                        kind="primary",
+                    )
+                ]
+            ),
         )
-        upcoming_production_days = ProductionDay.objects.upcoming()
-        context["upcoming_production_days"] = upcoming_production_days[:5]
-        context["upcoming_production_days_count"] = upcoming_production_days.count()
-        context["past_production_days"] = ProductionDay.objects.past()[:5]
-        context["past_production_days_count"] = ProductionDay.objects.past().count()
-        context["production_plans"] = ProductionPlan.objects.filter(
-            production_day=upcoming_production_days.first(), parent_plan__isnull=True
-        )
-        context["points_of_sale"] = PointOfSale.objects.all()
         return context
 
 
@@ -1637,22 +1654,6 @@ def production_day_redirect_view(request):
     return HttpResponseRedirect(url)
 
 
-def get_day_entry_url(production_day):
-    """Where the sidebar entry of the production days opens a day: on the tab
-    its work is at. The overview while orders come in, the plan once a plan
-    is started, the orders to hand out once everything is produced."""
-    day_url = reverse(
-        "workshop:production-day-detail", kwargs={"pk": production_day.pk}
-    )
-    if is_production_day_produced(production_day):
-        return f"{day_url}#orders"
-    if get_production_day_phase(production_day) == "handing_out":
-        return reverse(
-            "workshop:production-plan-production-day", kwargs={"pk": production_day.pk}
-        )
-    return day_url
-
-
 @dataclass
 class Action:
     """A button or a menu item of a page or a section toolbar.
@@ -1779,26 +1780,12 @@ CALENDAR_STATE_ORDER = [
     ProductionPlan.State.CANCELED,
 ]
 
-# Where a day of the calendar or the day switcher leads: the URL name, its
-# argument for the day, and the part of that page htmx swaps. The pickup
-# emails have an editor that doesn't survive a swap, they load the page.
-CALENDAR_LINKS = {
-    "day": ("workshop:production-day-detail", "pk", "#production-day-detail"),
-    "plan": ("workshop:production-plan-production-day", "pk", "#production-day"),
-    "reminder": ("workshop:production-day-reminder", "production_day", None),
-}
-
 
 # The part of the calendar a day page loads, by the parameter that asks for
 # it: the calendar in its layer.
 CALENDAR_MODE_TEMPLATES = {
     "overlay": "workshop/includes/production_day_calendar.html",
 }
-
-
-def get_production_day_url(production_day, link):
-    url_name, kwarg, _target = CALENDAR_LINKS[link]
-    return reverse(url_name, kwargs={kwarg: production_day.pk})
 
 
 def get_calendar_products(production_days):
@@ -1987,77 +1974,6 @@ class ProductionDayCalendarView(StaffPermissionsMixin, TemplateView):
         return context
 
 
-def get_day_tabs(production_day, active):
-    """The sections of a production day, the tab row of its pages.
-
-    Overview and orders are panes of the day page, there they switch without
-    loading. The ingredients are a view of the plan, the delivery bill is
-    printed from the orders. From the plan and the pickup
-    emails they link to the day page, the hash opens the pane.
-
-    Between the day page and the plan htmx swaps the page (swap_url), a full
-    load felt slow. The pickup emails load: their editor needs the scripts of
-    its page and doesn't survive a swap.
-
-    The orders carry their number, the pickup emails how far they got once
-    one is sent. The products are counted in the last row of their table on
-    the overview.
-    """
-    on_day = active == "day"
-    day_url = production_day.get_absolute_url()
-    # Every order with its point of sale: their number is the badge of the
-    # orders, and they tell how far the pickup emails got.
-    order_points = list(
-        production_day.customer_orders.values_list("pk", "point_of_sale_id")
-    )
-    tabs = [
-        {"key": "overview", "label": _("Overview"), "is_active": on_day},
-        {
-            "key": "orders",
-            "label": _("Orders"),
-            "badge": len(order_points),
-        },
-    ]
-    for tab in tabs:
-        tab.update(is_pane=on_day, url=f"{day_url}#{tab['key']}")
-        if active == "plan":
-            tab["swap_url"] = day_url
-    for link, label in [
-        ("plan", _("Production plan")),
-        ("reminder", _("Pickup emails")),
-    ]:
-        tabs.append(
-            {
-                "key": link,
-                "label": label,
-                "url": get_production_day_url(production_day, link),
-                "is_active": active == link,
-            }
-        )
-        if link == "reminder":
-            badge = get_reminder_badge(production_day, order_points)
-            if badge:
-                tabs[-1]["badge"] = badge
-        if link == "plan":
-            if on_day:
-                tabs[-1]["swap_url"] = tabs[-1]["url"]
-            if is_production_day_produced(production_day):
-                tabs[-1]["badge"] = "✓"
-    return tabs
-
-
-def is_production_day_produced(production_day):
-    """The day is baked: it has plans and every one that wasn't cancelled is
-    produced. The check of the plan tab, like the one of the pickup emails
-    when everybody is told."""
-    states = set(
-        production_day.production_plans.filter(parent_plan__isnull=True)
-        .exclude(state=ProductionPlan.State.CANCELED)
-        .values_list("state", flat=True)
-    )
-    return states == {ProductionPlan.State.PRODUCED}
-
-
 def get_day_actions(production_day, link):
     """The actions of a production day, the same in the head of all its pages.
 
@@ -2196,21 +2112,6 @@ def production_day_reminder_redirect_view(request):
     if not production_day:
         return HttpResponseRedirect(reverse("workshop:production-day-add"))
     return HttpResponseRedirect(get_production_day_url(production_day, "reminder"))
-
-
-def get_production_day_phase(production_day):
-    """Where the day stands, from the state of its plans.
-
-    "collecting" until a plan is started: the orders are edited. "handing
-    out" once any plan is in production or produced, also when others are
-    still planned: the orders are packed and picked up. Cancelled plans
-    don't count.
-    """
-    started = production_day.production_plans.filter(
-        parent_plan__isnull=True,
-        state__in=[ProductionPlan.State.IN_PRODUCTION, ProductionPlan.State.PRODUCED],
-    ).exists()
-    return "handing_out" if started else "collecting"
 
 
 # The points of sale of a day are chips in the toolbar of its orders: one

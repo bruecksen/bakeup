@@ -1,5 +1,6 @@
 import json
 from datetime import timedelta
+from decimal import Decimal
 from io import StringIO
 from urllib.parse import quote
 
@@ -14,6 +15,7 @@ from django.test import SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django_tenants.test.client import TenantClient
 
 from bakeup.contrib.models import Note
@@ -43,6 +45,7 @@ from bakeup.workshop.models import (
     ProductHierarchy,
     ProductionPlan,
     ProductMapping,
+    ProductPrice,
     ReminderMessage,
     VatRate,
 )
@@ -3773,3 +3776,344 @@ def test_product_form_shows_shop_fields_or_dough_fields_by_sellable(
     content = response.content.decode()
     assert ("<div data-sellable-only hidden>" in content) == (not is_sellable)
     assert ("data-not-sellable-only hidden>" in content) == is_sellable
+
+
+# Dashboard
+
+
+def dashboard(client, user):
+    client.force_login(user)
+    response = client.get(reverse("workshop:workshop"))
+    assert response.status_code == 200
+    return response
+
+
+def week_start(weeks_ago=0):
+    today = timezone.localdate()
+    return today - timedelta(days=today.weekday(), weeks=weeks_ago)
+
+
+@pytest.fixture
+def priced_product(tenant_db):
+    product = ProductFactory(name="Kruste", is_sellable=True)
+    ProductPrice.objects.create(product=product, price=Decimal("2.50"))
+    return product
+
+
+def order_on(production_day, product, quantity, point_of_sale=None):
+    order = CustomerOrderFactory(
+        production_day=production_day, point_of_sale=point_of_sale, address=""
+    )
+    CustomerOrderPositionFactory(order=order, product=product, quantity=quantity)
+    return order
+
+
+def plan_on(production_day, product, state):
+    return ProductionPlan.objects.create(
+        production_day=production_day, product=product, quantity=1, state=state
+    )
+
+
+@pytest.mark.parametrize("is_logged_in", [False, True])
+def test_dashboard_needs_a_staff_user(client, is_logged_in):
+    url = reverse("workshop:workshop")
+    if is_logged_in:
+        client.force_login(UserFactory(is_staff=False))
+
+    response = client.get(url)
+
+    if is_logged_in:
+        assert response.status_code == 403
+    else:
+        assert response.status_code == 302
+        assert response.url == f"{reverse('login')}?next={url}"
+
+
+@pytest.mark.parametrize(
+    "states, phase, step",
+    [
+        # Orders come in: the overview of the day.
+        ([ProductionPlan.State.PLANNED], "collecting", ""),
+        # A plan started: the production plan.
+        (
+            [ProductionPlan.State.IN_PRODUCTION, ProductionPlan.State.PLANNED],
+            "handing_out",
+            "plan",
+        ),
+        # Everything produced, the cancelled plan doesn't count: the orders.
+        (
+            [ProductionPlan.State.PRODUCED, ProductionPlan.State.CANCELED],
+            "produced",
+            "#orders",
+        ),
+    ],
+)
+def test_dashboard_shows_the_next_production_day_and_the_tab_of_its_phase(
+    client, staff_user, priced_product, states, phase, step
+):
+    today = timezone.localdate()
+    ProductionDayFactory(day_of_sale=today - timedelta(days=1))
+    day = ProductionDayFactory(day_of_sale=today + timedelta(days=1))
+    ProductionDayFactory(day_of_sale=today + timedelta(days=2))
+    ProductionDayProductFactory(
+        production_day=day, product=priced_product, max_quantity=8, is_published=True
+    )
+    order_on(day, priced_product, 3)
+    order_on(day, priced_product, 3)
+    for state in states:
+        plan_on(day, priced_product, state)
+    day_url = reverse("workshop:production-day-detail", kwargs={"pk": day.pk})
+    plan_url = reverse("workshop:production-plan-production-day", kwargs={"pk": day.pk})
+    step_url = plan_url if step == "plan" else day_url + step
+
+    response = dashboard(client, staff_user)
+
+    summary = response.context["next_day"]
+    figures = summary["day"]
+    assert summary["day"].pk == day.pk
+    assert summary["relative"] == "morgen"
+    assert summary["phase"] == phase
+    assert (figures.order_count, figures.pieces, figures.sales, figures.sold) == (
+        2,
+        6,
+        Decimal("15.00"),
+        75,
+    )
+    assert (summary["plans"], summary["plans_produced"]) == (
+        len([s for s in states if s != ProductionPlan.State.CANCELED]),
+        len([s for s in states if s == ProductionPlan.State.PRODUCED]),
+    )
+    assert summary["step"]["url"] == step_url
+    assert f'<a class="btn btn-surface" href="{step_url}">' in response.content.decode()
+    assert step_url not in [link["url"] for link in summary["links"]]
+    assert "15,00&nbsp;€" in response.content.decode()
+
+
+def test_dashboard_without_production_days_offers_to_add_one(client, staff_user):
+    response = dashboard(client, staff_user)
+
+    assert response.context["next_day"] is None
+    assert response.context["upcoming_days"] == []
+    assert response.context["todos"] == []
+    assert "Es ist noch kein Produktionstag geplant." in response.content.decode()
+    assert "Alles erledigt" in response.content.decode()
+    assert [action.url for action in response.context["actions"]] == [
+        reverse("workshop:production-day-add")
+    ]
+
+
+def test_dashboard_lists_the_days_after_the_next_one_nearest_first(
+    client, staff_user, priced_product
+):
+    today = timezone.localdate()
+    ProductionDayFactory(day_of_sale=today - timedelta(days=1))
+    # Created in another order than their dates, eight of them.
+    offsets = [5, 0, 9, 2, 7, 1, 3, 8]
+    days = {
+        offset: ProductionDayFactory(day_of_sale=today + timedelta(days=offset))
+        for offset in offsets
+    }
+    order_on(days[1], priced_product, 4)
+
+    response = dashboard(client, staff_user)
+
+    assert response.context["next_day"]["day"].pk == days[0].pk
+    upcoming = response.context["upcoming_days"]
+    assert [day.day_of_sale for day in upcoming] == [
+        today + timedelta(days=offset) for offset in [1, 2, 3, 5, 7, 8]
+    ]
+    assert [(day.order_count, day.sales) for day in upcoming[:2]] == [
+        (1, Decimal("10.00")),
+        (0, 0),
+    ]
+
+
+@pytest.fixture
+def todo_setup(priced_product):
+    """Each case makes one thing to do, and fix() takes it away again."""
+    today = timezone.localdate()
+
+    def produced_without_email():
+        day = ProductionDayFactory(day_of_sale=today - timedelta(days=2))
+        plan_on(day, priced_product, ProductionPlan.State.PRODUCED)
+        orders = [order_on(day, priced_product, 1) for _ in range(2)]
+        text = (
+            f"{date_format(day.day_of_sale, 'D, d.m.')} ist produziert, "
+            "2 Bestellungen haben noch keine Abhol-E-Mail"
+        )
+
+        def fix():
+            mail = ReminderMessage.objects.create(
+                production_day=day,
+                subject="Abholung",
+                body="",
+                state=ReminderMessage.State.SENT,
+            )
+            mail.orders.set(orders)
+
+        reminder = reverse(
+            "workshop:production-day-reminder", kwargs={"production_day": day.pk}
+        )
+        return text, reminder, fix
+
+    def failed_email():
+        day = ProductionDayFactory(day_of_sale=today - timedelta(days=1))
+        mail = ReminderMessage.objects.create(
+            production_day=day,
+            subject="Abholung",
+            body="",
+            state=ReminderMessage.State.SENT,
+            error_log={"a@example.com": "Mailbox voll", "b@example.com": "Unbekannt"},
+        )
+        text = (
+            f"Eine Abhol-E-Mail vom {date_format(day.day_of_sale, 'D, d.m.')} "
+            "hat 2 Empfänger nicht erreicht"
+        )
+
+        def fix():
+            # Older than two weeks it is history.
+            day.day_of_sale = today - timedelta(days=15)
+            day.save()
+
+        reminder = reverse(
+            "workshop:production-day-reminder",
+            kwargs={"production_day": mail.production_day.pk},
+        )
+        return text, reminder, fix
+
+    def day_without_plan():
+        day = ProductionDayFactory(day_of_sale=today + timedelta(days=3))
+        text = (
+            f"{date_format(day.day_of_sale, 'D, d.m.')} hat noch keinen Produktionsplan"
+        )
+
+        def fix():
+            plan_on(day, priced_product, ProductionPlan.State.PLANNED)
+
+        return (
+            text,
+            reverse("workshop:production-plan-production-day", kwargs={"pk": day.pk}),
+            fix,
+        )
+
+    def orders_without_point():
+        # Far enough ahead to need no plan yet.
+        day = ProductionDayFactory(day_of_sale=today + timedelta(days=5))
+        order = order_on(day, priced_product, 1)
+        text = (
+            f"1 Bestellung vom {date_format(day.day_of_sale, 'D, d.m.')} "
+            "hat keine Abholstelle"
+        )
+
+        def fix():
+            order.point_of_sale = PointOfSale.objects.create(name="Markt")
+            order.save()
+
+        return text, f"{day.get_absolute_url()}#orders", fix
+
+    return {
+        "produced_without_email": produced_without_email,
+        "failed_email": failed_email,
+        "day_without_plan": day_without_plan,
+        "orders_without_point": orders_without_point,
+    }
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "produced_without_email",
+        "failed_email",
+        "day_without_plan",
+        "orders_without_point",
+    ],
+)
+def test_dashboard_todo_appears_and_goes_once_it_is_done(
+    client, staff_user, todo_setup, case
+):
+    text, url, fix = todo_setup[case]()
+
+    todos = dashboard(client, staff_user).context["todos"]
+    assert [(todo["text"], todo["url"]) for todo in todos] == [(text, url)]
+
+    fix()
+    response = dashboard(client, staff_user)
+    assert response.context["todos"] == []
+    assert "Alles erledigt" in response.content.decode()
+
+
+def test_dashboard_todos_put_emails_first_and_stop_at_six(
+    client, staff_user, priced_product
+):
+    today = timezone.localdate()
+    # Four days from today on without a plan, each with an order without a
+    # point of sale, and a failed email of yesterday: nine things to do.
+    for offset in range(4):
+        day = ProductionDayFactory(day_of_sale=today + timedelta(days=offset))
+        order_on(day, priced_product, 1)
+    past = ProductionDayFactory(day_of_sale=today - timedelta(days=1))
+    ReminderMessage.objects.create(
+        production_day=past,
+        subject="Abholung",
+        body="",
+        state=ReminderMessage.State.SENT,
+        error_log={"a@example.com": "voll"},
+    )
+
+    todos = dashboard(client, staff_user).context["todos"]
+
+    assert [todo["icon"] for todo in todos] == [
+        "fas fa-triangle-exclamation",
+        *["fas fa-clipboard-list"] * 4,
+        "fas fa-location-dot",
+    ]
+
+
+@pytest.mark.parametrize("with_prices", [True, False])
+def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
+    client, staff_user, priced_product, with_prices
+):
+    if not with_prices:
+        ProductPrice.objects.all().delete()
+    # Two orders this week, one last week, one four weeks ago and one before
+    # the twelve weeks; the weeks between have none.
+    for weeks_ago, quantities in [(0, [2, 4]), (1, [3]), (4, [10]), (12, [7])]:
+        day = ProductionDayFactory(day_of_sale=week_start(weeks_ago))
+        for quantity in quantities:
+            order_on(day, priced_product, quantity)
+    UserFactory()
+    active = CustomerOrderTemplateFactory(customer=UserFactory().customer)
+    CustomerOrderTemplateFactory(
+        customer=active.customer,
+        start_date=timezone.now() - timedelta(days=9),
+        end_date=timezone.now() - timedelta(days=2),
+    )
+
+    response = dashboard(client, staff_user)
+
+    weekly = response.context["weekly"]
+    unit = Decimal("2.50") if with_prices else 1
+    expected = {0: 6 * unit, 1: 3 * unit, 4: 10 * unit}
+    assert weekly["is_money"] is with_prices
+    assert [(week["start"], week["value"]) for week in weekly["weeks"]] == [
+        (week_start(weeks_ago), expected.get(weeks_ago, 0))
+        for weeks_ago in range(11, -1, -1)
+    ]
+    assert [week["height"] for week in weekly["weeks"]][-5:] == [100, 0, 0, 30, 60]
+    assert [week["is_current"] for week in weekly["weeks"]] == [False] * 11 + [True]
+    current = week_start().isocalendar()[1]
+    label = f"KW {current} · 15\xa0€" if with_prices else f"KW {current} · 6"
+    assert weekly["weeks"][-1]["label"] == label
+    assert f'<span class="visually-hidden">{label}</span>' in response.content.decode()
+    figures = response.context["figures"]
+    assert {
+        key: figures[key]
+        for key in ["value", "value_change", "orders", "orders_change"]
+    } == {
+        "value": "15\xa0€" if with_prices else "6",
+        "value_change": {"direction": "up", "label": "+100\xa0% ggü. Vorwoche"},
+        "orders": 2,
+        "orders_change": {"direction": "up", "label": "+1 ggü. Vorwoche"},
+    }
+    # The staff user and the two customers are new, one abo is over.
+    assert (figures["subscriptions"], figures["new_customers"]) == (1, 3)

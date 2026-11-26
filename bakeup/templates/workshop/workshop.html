@@ -1,18 +1,18 @@
 {% extends "workshop/base.html" %}
 {% load i18n %}
 
-{% load crispy_forms_tags %}
-{% load render_table from django_tables2 %}
+{% block title %}{% trans "Dashboard" %}{% endblock %}
 
-{% block title %}{% trans "Workshop" %}{% endblock %}
-
-{% block page_heading %}
-{% blocktranslate trimmed %}
-Hi {{ user }}, welcome to bakeup!
-{% endblocktranslate %}
+{% block page_header %}
+<div class="dashboard-head d-print-none">
+  <div class="dashboard-heading">
+    <h1 class="dashboard-title">{{ greeting }}</h1>
+    <p class="dashboard-today">{% now "l, j. F Y" %}</p>
+  </div>
+  {% include "workshop/includes/actions.html" %}
+</div>
 {% endblock %}
+
 {% block page_content %}
-  {% include "workshop/includes/dashboard.html" %}
-
-
+{% include "workshop/includes/dashboard.html" %}
 {% endblock %}
