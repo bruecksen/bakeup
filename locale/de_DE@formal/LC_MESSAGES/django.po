@@ -3333,3 +3333,12 @@ msgid "+ %(counter)s more"
 msgid_plural "+ %(counter)s more"
 msgstr[0] "+ %(counter)s weiteres"
 msgstr[1] "+ %(counter)s weitere"
+
+msgid "Task"
+msgstr "Aufgabe"
+
+msgid "Add a task"
+msgstr "Aufgabe hinzufügen"
+
+msgid "Add a task …"
+msgstr "Aufgabe hinzufügen …"

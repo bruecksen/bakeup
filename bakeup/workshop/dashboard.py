@@ -33,7 +33,13 @@ from bakeup.shop.models import (
     ProductionDay,
     ProductionDayProduct,
 )
-from bakeup.workshop.models import DismissedTodo, ProductionPlan, ReminderMessage
+from bakeup.workshop.forms import TaskForm
+from bakeup.workshop.models import (
+    DismissedTodo,
+    ProductionPlan,
+    ReminderMessage,
+    Task,
+)
 from bakeup.workshop.production_days import (
     get_calendar_products,
     get_day_entry_url,
@@ -52,8 +58,9 @@ TODO_DAYS_BACK = 14
 # A day this close without a production plan is a thing to do.
 TODO_PLAN_DAYS_AHEAD = 3
 TODOS_MAX = 6
-# The key of a thing to do: its kind and the pk of its day or email.
-TODO_KEY = re.compile(r"(mail-failed|not-notified|no-plan|no-point):\d+")
+# The key of a thing to do: its kind and the pk of its day or email, or of
+# an own task.
+TODO_KEY = re.compile(r"(mail-failed|not-notified|no-plan|no-point|task):\d+")
 # A tick off is kept two months, far longer than the things to do look back.
 DISMISSED_KEEP_DAYS = 60
 # The products of a week in its popover, the rest are counted.
@@ -353,14 +360,59 @@ def get_dashboard_todos():
     return todos[:TODOS_MAX]
 
 
+def get_dashboard_tasks():
+    """The open tasks written on the dashboard, oldest first, each with who
+    wrote it: the first name, else the username."""
+    tasks = list(Task.objects.filter(done_at__isnull=True).select_related("created_by"))
+    for task in tasks:
+        user = task.created_by
+        task.author = (user.first_name or user.username) if user else ""
+        task.key = f"task:{task.pk}"
+    return tasks
+
+
+def get_todo_card(task_form=None, focus=False):
+    """The context of the card of the things to do: the hints found in the
+    data, the own tasks under them, the field to add one (with its error),
+    and whether that field takes the focus, after adding one."""
+    todos = get_dashboard_todos()
+    tasks = get_dashboard_tasks()
+    task_form = task_form or TaskForm()
+    if focus:
+        # Taken by project.js once htmx has swapped the card in.
+        task_form.fields["text"].widget.attrs["data-focus-after-swap"] = ""
+    if task_form.errors:
+        task_form.fields["text"].widget.attrs["aria-describedby"] = (
+            "dashboard-task-error"
+        )
+    return {
+        "todos": todos,
+        "tasks": tasks,
+        "todo_count": len(todos) + len(tasks),
+        "task_form": task_form,
+        "focus_task": focus,
+    }
+
+
 def dismiss_todo(key, user):
-    """Ticks a thing to do off for the whole bakery. The ticks of facts long
-    gone are cleaned up on the way: the things to do look two weeks back, a
-    tick older than DISMISSED_KEEP_DAYS can't hide anything any more."""
-    DismissedTodo.objects.get_or_create(key=key, defaults={"user": user})
-    DismissedTodo.objects.filter(
-        created__lt=timezone.now() - timedelta(days=DISMISSED_KEEP_DAYS)
-    ).delete()
+    """Ticks a thing to do off for the whole bakery: a hint is remembered by
+    its key, an own task ("task:<pk>") is done. Raises Task.DoesNotExist for
+    a task that isn't open.
+
+    What is long gone is cleaned up on the way: the hints look two weeks
+    back, a tick older than DISMISSED_KEEP_DAYS can't hide anything any
+    more, and tasks done that long ago are history nobody sees."""
+    kind, pk = key.split(":")
+    if kind == "task":
+        task = Task.objects.get(pk=pk, done_at__isnull=True)
+        task.done_at = timezone.now()
+        task.done_by = user
+        task.save(update_fields=["done_at", "done_by"])
+    else:
+        DismissedTodo.objects.get_or_create(key=key, defaults={"user": user})
+    long_ago = timezone.now() - timedelta(days=DISMISSED_KEEP_DAYS)
+    DismissedTodo.objects.filter(created__lt=long_ago).delete()
+    Task.objects.filter(done_at__lt=long_ago).delete()
 
 
 def get_week_start(day):

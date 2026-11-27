@@ -3940,6 +3940,9 @@ i.step-check-all {
     .dashboard-done i {
         color: $success;
     }
+    .dashboard-task-add {
+        flex-basis: 100%;
+    }
 }
 @container dashboard (min-width: 60rem) {
     .dashboard-todos.is-done {
@@ -3950,6 +3953,9 @@ i.step-check-all {
 
         .dashboard-label {
             margin-bottom: .625rem;
+        }
+        .dashboard-task-add {
+            flex-basis: auto;
         }
         .dashboard-done {
             display: flex;
@@ -3971,6 +3977,74 @@ i.step-check-all {
             }
         }
     }
+}
+// An own task: the same row without a link, who wrote it quietly after the
+// text, a long text wraps.
+.dashboard-todo.is-task .dashboard-row {
+    &:hover {
+        background: none;
+    }
+}
+.dashboard-todo-note {
+    color: $text-muted;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+// Adding a task: a quiet field at the foot of the card, Enter adds it.
+.dashboard-task-add {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    margin-top: .375rem;
+    padding-top: .375rem;
+    color: $text-muted;
+    border-top: 1px solid rgba($dark, .08);
+
+    > i {
+        flex: 0 0 auto;
+        width: 1.25rem;
+        font-size: .75rem;
+        text-align: center;
+    }
+}
+.dashboard-task-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    padding: .25rem .375rem;
+    color: $body-color;
+    font-size: .8125rem;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: $border-radius-sm;
+
+    &::placeholder {
+        color: $text-muted;
+    }
+    &:hover {
+        background-color: rgba($light, .55);
+    }
+    &:focus {
+        background-color: $white;
+        border-color: mix($primary, $gray-300, 45%);
+        outline: none;
+        box-shadow: 0 0 0 .2rem rgba($primary, .15);
+    }
+    &[aria-invalid="true"] {
+        border-color: $danger;
+    }
+}
+.dashboard-task-submit {
+    --bs-btn-padding-y: .125rem;
+    --bs-btn-padding-x: .5rem;
+    flex: 0 0 auto;
+}
+.dashboard-task-error {
+    flex: 1 0 100%;
+    margin: 0 0 0 1.75rem;
+    color: $danger;
+    font-size: .75rem;
 }
 // The next days in the look of the week strip: weekday small, date bold,
 // the brand edge and the tint of the chips on hover. The list is a grid and

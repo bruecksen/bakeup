@@ -73,10 +73,10 @@ from bakeup.users.models import User
 from bakeup.workshop.dashboard import (
     TODO_KEY,
     dismiss_todo,
-    get_dashboard_todos,
     get_greeting,
     get_key_figures,
     get_next_day_summary,
+    get_todo_card,
     get_upcoming_days,
     get_weekly_revenue,
 )
@@ -101,6 +101,7 @@ from bakeup.workshop.forms import (
     ReminderMessageForm,
     SelectProductForm,
     SelectProductionDayForm,
+    TaskForm,
     WaterTemperatureForm,
     ingredient_choices,
 )
@@ -113,6 +114,7 @@ from bakeup.workshop.models import (
     ProductMapping,
     ProductPrice,
     ReminderMessage,
+    Task,
     prefetch_recipe_trees,
 )
 from bakeup.workshop.production_days import (
@@ -166,7 +168,7 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         context.update(
             greeting=get_greeting(self.request.user),
             next_day=get_next_day_summary(next_day),
-            todos=get_dashboard_todos(),
+            **get_todo_card(),
             upcoming_days=get_upcoming_days(next_day),
             weekly=weekly,
             figures=get_key_figures(weekly),
@@ -186,22 +188,49 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         return context
 
 
+def render_todo_card(request, **kwargs):
+    """The card of the things to do for htmx, the dashboard without it."""
+    if request.htmx:
+        return render(
+            request, "workshop/includes/dashboard_todos.html", get_todo_card(**kwargs)
+        )
+    return HttpResponseRedirect(reverse("workshop:workshop"))
+
+
 @staff_member_required(login_url="login")
 @require_POST
 def dashboard_todo_dismiss_view(request):
-    """Ticks a thing to do of the dashboard off. htmx gets the card of the
-    things to do back, without JavaScript the dashboard loads again."""
+    """Ticks a thing to do of the dashboard off, a hint or an own task."""
     key = request.POST.get("key", "")
     if not TODO_KEY.fullmatch(key):
         return HttpResponseBadRequest()
-    dismiss_todo(key, request.user)
-    if request.htmx:
-        return render(
-            request,
-            "workshop/includes/dashboard_todos.html",
-            {"todos": get_dashboard_todos()},
-        )
-    return HttpResponseRedirect(reverse("workshop:workshop"))
+    try:
+        dismiss_todo(key, request.user)
+    except Task.DoesNotExist:
+        raise Http404
+    return render_todo_card(request)
+
+
+@staff_member_required(login_url="login")
+@require_POST
+def dashboard_todo_add_view(request):
+    """Adds a task of the bakery from the card of the things to do. An empty
+    field adds nothing and says nothing, a text too long comes back with its
+    error in the card. htmx gets the card with the field empty and focused,
+    to type the next one; without JavaScript the dashboard loads again, the
+    error as a message."""
+    if not request.POST.get("text", "").strip():
+        return render_todo_card(request, focus=True)
+    form = TaskForm(request.POST)
+    if not form.is_valid():
+        if request.htmx:
+            return render_todo_card(request, task_form=form, focus=True)
+        for error in form.errors["text"]:
+            messages.error(request, error)
+        return HttpResponseRedirect(reverse("workshop:workshop"))
+    form.instance.created_by = request.user
+    form.save()
+    return render_todo_card(request, focus=True)
 
 
 class ProductAddView(StaffPermissionsMixin, CreateView):

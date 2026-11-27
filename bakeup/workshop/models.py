@@ -1441,3 +1441,33 @@ class DismissedTodo(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class Task(models.Model):
+    """A task of the bakery written on the dashboard, beside the things to do
+    it finds itself. Shared by the bakery; ticked off it is done, not
+    deleted, see bakeup.workshop.dashboard."""
+
+    text = models.CharField(max_length=200, verbose_name=_("Task"))
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+    done_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["created", "pk"]
+
+    def __str__(self):
+        return self.text

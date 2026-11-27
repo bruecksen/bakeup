@@ -31,7 +31,13 @@ from bakeup.shop.models import (
     ProductionDay,
 )
 from bakeup.users.models import User
-from bakeup.workshop.models import Category, Product, ProductionPlan, ReminderMessage
+from bakeup.workshop.models import (
+    Category,
+    Product,
+    ProductionPlan,
+    ReminderMessage,
+    Task,
+)
 
 
 class ProductForm(ModelForm):
@@ -620,3 +626,21 @@ class ReminderMessageForm(ModelForm):
         if self.cleaned_data.get("recipients") == self.POINTS:
             return set(self.cleaned_data.get("points") or [])
         return set()
+
+
+class TaskForm(ModelForm):
+    """A task of the bakery, typed into the card of the things to do."""
+
+    class Meta:
+        model = Task
+        fields = ["text"]
+        widgets = {
+            "text": forms.TextInput(
+                attrs={
+                    "class": "dashboard-task-input",
+                    "placeholder": _("Add a task …"),
+                    "autocomplete": "off",
+                }
+            )
+        }
+        labels = {"text": _("Add a task")}

@@ -1797,6 +1797,15 @@ document.addEventListener("htmx:before:swap", function() {
     });
 });
 
+// A field that asks for the focus once htmx swapped it in, like the one to
+// add a task on the dashboard after adding one: the next one can be typed.
+document.addEventListener("htmx:after:swap", function() {
+    var field = document.querySelector("[data-focus-after-swap]");
+    if (!field) return;
+    field.removeAttribute("data-focus-after-swap");
+    field.focus();
+});
+
 // Product form: the shop fields only for a product sold in the shop, the
 // dough temperatures only for the others. The server renders the state the
 // form starts with.

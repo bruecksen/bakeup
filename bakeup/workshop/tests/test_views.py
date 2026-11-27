@@ -48,6 +48,7 @@ from bakeup.workshop.models import (
     ProductMapping,
     ProductPrice,
     ReminderMessage,
+    Task,
     VatRate,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_unit
@@ -4304,4 +4305,178 @@ def test_ticking_off_is_a_post_of_staff_only(client, user_kind, method):
     assert (response.status_code, getattr(response, "url", None)) == expected
     assert list(DismissedTodo.objects.values_list("key", flat=True)) == (
         ["no-plan:1"] if user_kind == "staff" and method == "post" else []
+    )
+
+
+# Own tasks in the card of the things to do.
+
+
+def add_task(client, text, **headers):
+    return client.post(
+        reverse("workshop:dashboard-todo-add"), {"text": text}, **headers
+    )
+
+
+@pytest.mark.parametrize("is_htmx", [False, True])
+def test_adding_a_task_stores_it_with_its_author_and_lists_it(
+    client, staff_user, is_htmx
+):
+    staff_user.first_name = "Max"
+    staff_user.save()
+    client.force_login(staff_user)
+    headers = {"HTTP_HX_REQUEST": "true"} if is_htmx else {}
+
+    response = add_task(client, "  Mehl bestellen ", **headers)
+
+    assert list(Task.objects.values_list("text", "created_by", "done_at")) == [
+        ("Mehl bestellen", staff_user.pk, None)
+    ]
+    if is_htmx:
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert content.lstrip().startswith('<section id="dashboard-todos"')
+        assert "Mehl bestellen" in content
+        assert '<span class="dashboard-todo-note">· Max</span>' in content
+        # The field is empty again and takes the focus for the next one.
+        assert (
+            '<input type="text" name="text" class="dashboard-task-input" '
+            'placeholder="Aufgabe hinzufügen …" autocomplete="off" maxlength="200" '
+            'data-focus-after-swap="" required id="id_text">'
+        ) in content
+    else:
+        assert response.status_code == 302
+        assert response.url == reverse("workshop:workshop")
+    tasks = dashboard(client, staff_user).context["tasks"]
+    assert [(task.text, task.author) for task in tasks] == [("Mehl bestellen", "Max")]
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_adding_an_empty_task_adds_nothing_and_says_nothing(client, staff_user, text):
+    client.force_login(staff_user)
+
+    response = add_task(client, text, HTTP_HX_REQUEST="true")
+
+    assert response.status_code == 200
+    assert not Task.objects.exists()
+    assert response.context["task_form"].errors == {}
+
+
+def test_a_task_too_long_is_rejected_with_its_error_in_the_card(client, staff_user):
+    client.force_login(staff_user)
+
+    response = add_task(client, "x" * 201, HTTP_HX_REQUEST="true")
+
+    assert response.status_code == 200
+    assert not Task.objects.exists()
+    error = (
+        "Bitte sicherstellen, dass der Wert aus höchstens 200 Zeichen besteht. "
+        "(Er besteht aus 201 Zeichen.)"
+    )
+    assert response.context["task_form"].errors == {"text": [error]}
+    assert (
+        f'<p class="dashboard-task-error" id="dashboard-task-error">{error}</p>'
+        in response.content.decode()
+    )
+
+
+def test_ticking_a_task_off_marks_it_done_for_everybody(client, staff_user):
+    task = Task.objects.create(text="Ofen entkalken")
+    other = Task.objects.create(text="Mehl bestellen")
+    client.force_login(staff_user)
+
+    response = dismiss(client, f"task:{task.pk}", HTTP_HX_REQUEST="true")
+
+    assert [t.pk for t in response.context["tasks"]] == [other.pk]
+    task.refresh_from_db()
+    assert task.done_by == staff_user
+    assert task.done_at is not None
+    assert not DismissedTodo.objects.exists()
+    tasks = dashboard(client, UserFactory(is_staff=True)).context["tasks"]
+    assert [t.pk for t in tasks] == [other.pk]
+
+
+def test_ticking_off_a_done_or_unknown_task_is_not_found(client, staff_user):
+    done = Task.objects.create(text="Erledigt", done_at=timezone.now())
+    client.force_login(staff_user)
+
+    assert dismiss(client, f"task:{done.pk}").status_code == 404
+    assert dismiss(client, f"task:{done.pk + 1}").status_code == 404
+
+
+def test_ticking_off_deletes_tasks_done_long_ago(client, staff_user):
+    old = Task.objects.create(text="Alt", done_at=timezone.now() - timedelta(days=61))
+    recent = Task.objects.create(
+        text="Neu", done_at=timezone.now() - timedelta(days=59)
+    )
+    open_task = Task.objects.create(text="Offen")
+    client.force_login(staff_user)
+
+    dismiss(client, f"task:{open_task.pk}")
+
+    assert sorted(Task.objects.values_list("text", flat=True)) == ["Neu", "Offen"]
+    assert not Task.objects.filter(pk=old.pk).exists()
+    assert Task.objects.filter(pk=recent.pk).exists()
+
+
+def test_tasks_come_after_the_hints_oldest_first_and_are_counted(
+    client, staff_user, days_without_plan
+):
+    first = Task.objects.create(text="Zuerst")
+    second = Task.objects.create(text="Danach")
+    Task.objects.filter(pk=first.pk).update(created=timezone.now() - timedelta(days=1))
+
+    response = dashboard(client, staff_user)
+
+    assert [todo["key"] for todo in response.context["todos"]] == [
+        f"no-plan:{day.pk}" for day in days_without_plan
+    ]
+    assert [task.text for task in response.context["tasks"]] == ["Zuerst", "Danach"]
+    assert response.context["todo_count"] == 4
+    content = response.content.decode()
+    assert '<span class="dashboard-count">4</span>' in content
+    assert (
+        content.index(f'value="no-plan:{days_without_plan[1].pk}"')
+        < content.index(f'value="task:{first.pk}"')
+        < content.index(f'value="task:{second.pk}"')
+    )
+
+
+def test_a_task_is_escaped(client, staff_user):
+    Task.objects.create(text="<b>Mehl</b> & Salz")
+
+    content = dashboard(client, staff_user).content.decode()
+
+    assert "&lt;b&gt;Mehl&lt;/b&gt; &amp; Salz" in content
+    assert "<b>Mehl</b>" not in content
+
+
+def test_without_hints_and_tasks_the_card_is_done_and_offers_to_add(client, staff_user):
+    content = dashboard(client, staff_user).content.decode()
+
+    assert "dashboard-todos is-done" in content
+    assert "Alles erledigt" in content
+    assert f'action="{reverse("workshop:dashboard-todo-add")}"' in content
+
+
+@pytest.mark.parametrize("user_kind", ["anonymous", "customer", "staff"])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_adding_a_task_is_a_post_of_staff_only(client, user_kind, method):
+    url = reverse("workshop:dashboard-todo-add")
+    if user_kind != "anonymous":
+        client.force_login(UserFactory(is_staff=user_kind == "staff"))
+
+    if method == "post":
+        response = client.post(url, {"text": "Mehl bestellen"})
+    else:
+        response = client.get(url)
+
+    if user_kind == "staff":
+        expected = (
+            (405, None) if method == "get" else (302, reverse("workshop:workshop"))
+        )
+    else:
+        expected = (302, f"{reverse('login')}?next={url}")
+    assert (response.status_code, getattr(response, "url", None)) == expected
+    assert list(Task.objects.values_list("text", flat=True)) == (
+        ["Mehl bestellen"] if user_kind == "staff" and method == "post" else []
     )
