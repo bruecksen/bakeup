@@ -3220,7 +3220,7 @@ msgid "unchanged"
 msgstr "unverändert"
 
 msgid "vs. last week"
-msgstr "ggü. Vorwoche"
+msgstr "Vorwoche"
 
 msgid "Orders and sales per week"
 msgstr "Bestellungen und Umsatz je Woche"
