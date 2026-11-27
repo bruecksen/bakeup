@@ -4131,11 +4131,9 @@ i.step-check-all {
     }
     &.is-up {
         color: $success;
-        background-color: rgba($success, .12);
     }
     &.is-down {
         color: $danger;
-        background-color: rgba($danger, .1);
     }
     + .dashboard-muted {
         white-space: nowrap;

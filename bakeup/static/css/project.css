@@ -18425,11 +18425,9 @@ i.step-check-all {
 }
 .dashboard-trend.is-up {
   color: #198754;
-  background-color: rgba(25, 135, 84, 0.12);
 }
 .dashboard-trend.is-down {
   color: #dc3545;
-  background-color: rgba(220, 53, 69, 0.1);
 }
 .dashboard-trend + .dashboard-muted {
   white-space: nowrap;
