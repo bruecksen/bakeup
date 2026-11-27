@@ -14,9 +14,15 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
 from django.db.models import Count, ProtectedError, Q, Sum, prefetch_related_objects
-from django.db.models.functions import Coalesce, Lower
+from django.db.models.functions import Lower
 from django.db.models.query import QuerySet
-from django.http import Http404, HttpResponse, HttpResponseRedirect, QueryDict
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseRedirect,
+    QueryDict,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.datastructures import MultiValueDict
@@ -65,6 +71,8 @@ from bakeup.shop.models import (
 )
 from bakeup.users.models import User
 from bakeup.workshop.dashboard import (
+    TODO_KEY,
+    dismiss_todo,
     get_dashboard_todos,
     get_greeting,
     get_key_figures,
@@ -109,6 +117,7 @@ from bakeup.workshop.models import (
 )
 from bakeup.workshop.production_days import (
     CALENDAR_LINKS,
+    get_calendar_products,
     get_day_entry_url,
     get_day_tabs,
     get_production_day_phase,
@@ -161,19 +170,38 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
             upcoming_days=get_upcoming_days(next_day),
             weekly=weekly,
             figures=get_key_figures(weekly),
-            # The one filled button of the page, the next day only navigates.
+            # A quiet button: the one filled button of the page is the step
+            # the next production day is at.
             actions=Actions(
                 [
                     Action(
                         _("Add production day"),
                         reverse("workshop:production-day-add"),
                         "fas fa-plus",
-                        kind="primary",
+                        kind="secondary",
                     )
                 ]
             ),
         )
         return context
+
+
+@staff_member_required(login_url="login")
+@require_POST
+def dashboard_todo_dismiss_view(request):
+    """Ticks a thing to do of the dashboard off. htmx gets the card of the
+    things to do back, without JavaScript the dashboard loads again."""
+    key = request.POST.get("key", "")
+    if not TODO_KEY.fullmatch(key):
+        return HttpResponseBadRequest()
+    dismiss_todo(key, request.user)
+    if request.htmx:
+        return render(
+            request,
+            "workshop/includes/dashboard_todos.html",
+            {"todos": get_dashboard_todos()},
+        )
+    return HttpResponseRedirect(reverse("workshop:workshop"))
 
 
 class ProductAddView(StaffPermissionsMixin, CreateView):
@@ -1786,38 +1814,6 @@ CALENDAR_STATE_ORDER = [
 CALENDAR_MODE_TEMPLATES = {
     "overlay": "workshop/includes/production_day_calendar.html",
 }
-
-
-def get_calendar_products(production_days):
-    """The products of each day with ordered and maximum quantity.
-
-    A position is of the product itself or of its copy in the plan, like in
-    ProductionDayProduct.get_order_quantity.
-    """
-    ordered = {
-        (day, product): quantity
-        for day, product, quantity in CustomerOrderPosition.objects.filter(
-            order__production_day__in=production_days
-        )
-        .annotate(day_product=Coalesce("product__product_template", "product"))
-        .values_list("order__production_day", "day_product")
-        .annotate(quantity=Sum("quantity"))
-    }
-    products = {}
-    for day_product in (
-        ProductionDayProduct.objects.filter(production_day__in=production_days)
-        .select_related("product")
-        .order_by("product__name")
-    ):
-        key = (day_product.production_day_id, day_product.product_id)
-        products.setdefault(day_product.production_day_id, []).append(
-            {
-                "name": day_product.product.name,
-                "ordered": ordered.get(key, 0),
-                "max": day_product.max_quantity,
-            }
-        )
-    return products
 
 
 def get_production_day_calendar(month, selected=None, link="day", week=None, mode=None):

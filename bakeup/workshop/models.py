@@ -1422,3 +1422,22 @@ def prefetch_product_cards(products):
     prefetch_related_objects(products, "sale_prices")
     prefetch_recipe_trees(products)
     return products
+
+
+class DismissedTodo(models.Model):
+    """A thing to do of the dashboard that was ticked off, by the key of the
+    fact it is about (see bakeup.workshop.dashboard). Shared by the bakery:
+    once ticked, nobody sees it again."""
+
+    key = models.CharField(max_length=100, unique=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.key

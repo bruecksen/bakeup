@@ -1,90 +1,78 @@
 {% load i18n %}
 <div class="dashboard">
   <div class="dashboard-grid">
-    <section class="dashboard-card dashboard-next" aria-labelledby="dashboard-next-title">
-      <h2 class="dashboard-label" id="dashboard-next-title">{% translate "Next production day" context "dashboard" %}</h2>
-      {% if next_day %}
-      {% with day=next_day.day %}
+    {% if next_day %}
+    {% with day=next_day.day %}
+    <section class="dashboard-card dashboard-next is-{{ next_day.phase }}" aria-labelledby="dashboard-next-title">
+      <h2 class="dashboard-label" id="dashboard-next-title"><i class="fas fa-calendar-day" aria-hidden="true"></i> {% translate "Next production day" context "dashboard" %}</h2>
       <div class="dashboard-next-head">
-        <a class="dashboard-next-date" href="{{ day.entry_url }}">{{ day.day_of_sale|date:"D, j. M Y" }}</a>
+        <a class="dashboard-next-date" href="{{ day.entry_url }}">{{ day.day_of_sale|date:"l, j. F" }}</a>
         <span class="dashboard-next-relative">{{ next_day.relative }}</span>
-        <span class="dashboard-phase"><span class="dashboard-phase-dot {{ next_day.phase_css_class }}" aria-hidden="true"></span>{{ next_day.phase_label }}</span>
+        <span class="badge rounded-pill dashboard-phase {{ next_day.phase_css_class }}">{{ next_day.phase_label }}</span>
       </div>
-      <dl class="day-info-list dashboard-next-figures">
-        <div class="day-info-item">
-          <dt>{% trans "Orders" %}</dt>
+      <dl class="dashboard-tiles dashboard-next-figures">
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-shopping-basket fa-fw" aria-hidden="true"></i> {% trans "Orders" %}</dt>
           <dd>{{ day.order_count }}</dd>
         </div>
-        <div class="day-info-item">
-          <dt>{% trans "Pieces" %}</dt>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-bread-slice fa-fw" aria-hidden="true"></i> {% trans "Pieces" %}</dt>
           <dd>{{ day.pieces }}</dd>
         </div>
         {% if day.has_prices %}
-        <div class="day-info-item">
-          <dt>{% trans "Sales" %}</dt>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-euro-sign fa-fw" aria-hidden="true"></i> {% trans "Sales" %}</dt>
           <dd>{{ day.sales|floatformat:2 }}&nbsp;€</dd>
         </div>
         {% endif %}
         {% if day.published %}
-        <div class="day-info-item">
-          <dt>{% trans "Sold" %}</dt>
-          <dd>{{ day.sold }}&nbsp;%<span class="progress day-info-progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span></dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-percent fa-fw" aria-hidden="true"></i> {% trans "Sold" %}</dt>
+          <dd>{{ day.sold }}&nbsp;%<span class="progress dashboard-tile-progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span></dd>
         </div>
         {% endif %}
-        <div class="day-info-item">
-          <dt>{% trans "Production plans" %}</dt>
-          <dd>{% if next_day.plans %}{% blocktranslate trimmed with produced=next_day.plans_produced total=next_day.plans %}{{ produced }} of {{ total }} produced{% endblocktranslate %}{% else %}<span class="day-info-of">{% trans "None yet" %}</span>{% endif %}</dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-clipboard-list fa-fw" aria-hidden="true"></i> {% trans "Production plans" %}</dt>
+          <dd>{% if next_day.plans %}{% blocktranslate trimmed with produced=next_day.plans_produced total=next_day.plans %}{{ produced }} of {{ total }} produced{% endblocktranslate %}{% else %}<span class="dashboard-muted">{% trans "None yet" %}</span>{% endif %}</dd>
         </div>
-        <div class="day-info-item">
-          <dt>{% trans "Pickup emails" %}</dt>
-          <dd>{% if next_day.reminder_badge == "✓" %}<i class="fas fa-check text-success" aria-hidden="true"></i> {% trans "All notified" %}{% elif next_day.reminder_badge %}{{ next_day.reminder_badge }}{% else %}<span class="day-info-of">{% trans "None sent" %}</span>{% endif %}</dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-envelope fa-fw" aria-hidden="true"></i> {% trans "Pickup emails" %}</dt>
+          <dd>{% if next_day.reminder_badge == "✓" %}<i class="fas fa-check text-success" aria-hidden="true"></i> {% trans "All notified" %}{% elif next_day.reminder_badge %}{{ next_day.reminder_badge }}{% else %}<span class="dashboard-muted">{% trans "None sent" %}</span>{% endif %}</dd>
         </div>
       </dl>
       <div class="dashboard-next-actions">
-        <a class="btn btn-surface" href="{{ next_day.step.url }}"><i class="{{ next_day.step.icon }}" aria-hidden="true"></i> {{ next_day.step.label }}</a>
+        <a class="btn btn-primary" href="{{ next_day.step.url }}"><i class="{{ next_day.step.icon }}" aria-hidden="true"></i> {{ next_day.step.label }}</a>
         {% for link in next_day.links %}
         <a class="dashboard-link" href="{{ link.url }}">{{ link.label }}</a>
         {% endfor %}
       </div>
-      {% endwith %}
-      {% else %}
+    </section>
+    {% endwith %}
+    {% else %}
+    <section class="dashboard-card dashboard-next" aria-labelledby="dashboard-next-title">
+      <h2 class="dashboard-label" id="dashboard-next-title"><i class="fas fa-calendar-day" aria-hidden="true"></i> {% translate "Next production day" context "dashboard" %}</h2>
       <div class="dashboard-empty">
         <p>{% trans "No production day is planned yet." %}</p>
-        <a class="btn btn-surface" href="{% url 'workshop:production-day-add' %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add production day" %}</a>
+        <a class="btn btn-primary" href="{% url 'workshop:production-day-add' %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add production day" %}</a>
       </div>
-      {% endif %}
     </section>
+    {% endif %}
 
-    <section class="dashboard-card dashboard-todos" aria-labelledby="dashboard-todos-title">
-      <h2 class="dashboard-label" id="dashboard-todos-title">{% trans "To do" %}{% if todos %} <span class="dashboard-count">{{ todos|length }}</span>{% endif %}</h2>
-      {% if todos %}
-      <ul class="dashboard-list">
-        {% for todo in todos %}
-        <li>
-          <a class="dashboard-row dashboard-todo" href="{{ todo.url }}">
-            <i class="{{ todo.icon }} fa-fw dashboard-todo-icon text-{{ todo.tone }}" aria-hidden="true"></i>
-            <span class="dashboard-todo-text">{{ todo.text }}</span>
-            <i class="fas fa-chevron-right dashboard-chevron" aria-hidden="true"></i>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="dashboard-done"><i class="fas fa-check text-success" aria-hidden="true"></i> {% trans "All done" %}</p>
-      {% endif %}
-    </section>
+    {% include "workshop/includes/dashboard_todos.html" %}
 
     <section class="dashboard-card dashboard-days" aria-labelledby="dashboard-days-title">
-      <h2 class="dashboard-label" id="dashboard-days-title">{% trans "The next days" %}</h2>
+      <h2 class="dashboard-label" id="dashboard-days-title"><i class="fas fa-calendar-week" aria-hidden="true"></i> {% trans "The next days" %}</h2>
       {% if upcoming_days %}
-      <ul class="dashboard-list">
+      <ul class="dashboard-days-list">
         {% for day in upcoming_days %}
         <li>
-          <a class="dashboard-row dashboard-day" href="{{ day.entry_url }}">
-            <span class="dashboard-day-date"><span class="dashboard-day-weekday">{{ day.day_of_sale|date:"D" }}</span> {{ day.day_of_sale|date:"j. M" }}</span>
-            <span class="dashboard-day-sold">{% if day.published %}<span class="progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span><span class="dashboard-day-percent">{{ day.sold }}&nbsp;%</span>{% endif %}</span>
+          <a class="dashboard-day" href="{{ day.entry_url }}"{% if day.products %} data-popover-tip data-popover-placement="right"{% endif %}>
+            <span class="dashboard-day-date"><span class="dashboard-day-weekday">{{ day.day_of_sale|date:"D" }}</span> <span class="dashboard-day-number">{{ day.day_of_sale|date:"j. M" }}</span></span>
+            <span class="dashboard-day-sold">{% if day.published %}<span class="progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span>{% endif %}</span>
+            <span class="dashboard-day-percent">{% if day.published %}{{ day.sold }}&nbsp;%{% endif %}</span>
             <span class="dashboard-day-orders" title="{% blocktranslate count counter=day.order_count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}"><i class="fas fa-shopping-basket" aria-hidden="true"></i> {{ day.order_count }}<span class="visually-hidden"> {% trans "Orders" %}</span></span>
-            <span class="dashboard-day-sales">{% if day.has_prices %}{{ day.sales|floatformat:0 }}&nbsp;€{% endif %}</span>
+            <span class="dashboard-day-sales">{% if day.sales %}{{ day.sales|floatformat:0 }}&nbsp;€{% endif %}</span>
+            {% if day.products %}{% include "workshop/includes/day_products_tip.html" with date=day.day_of_sale products=day.products %}{% endif %}
           </a>
         </li>
         {% endfor %}
@@ -98,39 +86,65 @@
     </section>
 
     <section class="dashboard-card dashboard-figures" aria-labelledby="dashboard-figures-title">
-      <h2 class="dashboard-label" id="dashboard-figures-title">{% trans "Key figures" %}</h2>
-      <dl class="dashboard-kpis">
-        <div class="dashboard-kpi">
-          <dt>{% if figures.is_money %}{% trans "Sales this week" %}{% else %}{% trans "Pieces this week" %}{% endif %}</dt>
-          <dd>{{ figures.value }}</dd>
-          {% if figures.value_change %}<dd class="dashboard-change is-{{ figures.value_change.direction|default:'same' }}">{{ figures.value_change.label }}</dd>{% endif %}
+      <h2 class="dashboard-label" id="dashboard-figures-title"><i class="fas fa-chart-simple" aria-hidden="true"></i> {% trans "Key figures" %}</h2>
+      <dl class="dashboard-tiles dashboard-kpis">
+        <div class="dashboard-tile">
+          <dt>{% if figures.is_money %}<i class="fas fa-euro-sign fa-fw" aria-hidden="true"></i> {% trans "Sales this week" %}{% else %}<i class="fas fa-bread-slice fa-fw" aria-hidden="true"></i> {% trans "Pieces this week" %}{% endif %}</dt>
+          <dd class="dashboard-kpi-value">{{ figures.value }}</dd>
+          {% if figures.value_change %}<dd>{% include "workshop/includes/dashboard_trend.html" with change=figures.value_change %}</dd>{% endif %}
         </div>
-        <div class="dashboard-kpi">
-          <dt>{% trans "Orders this week" %}</dt>
-          <dd>{{ figures.orders }}</dd>
-          <dd class="dashboard-change is-{{ figures.orders_change.direction|default:'same' }}">{{ figures.orders_change.label }}</dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-shopping-basket fa-fw" aria-hidden="true"></i> {% trans "Orders this week" %}</dt>
+          <dd class="dashboard-kpi-value">{{ figures.orders }}</dd>
+          <dd>{% include "workshop/includes/dashboard_trend.html" with change=figures.orders_change %}</dd>
         </div>
-        <div class="dashboard-kpi">
-          <dt>{% trans "Active subscriptions" %}</dt>
-          <dd>{{ figures.subscriptions }}</dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-retweet fa-fw" aria-hidden="true"></i> {% trans "Active subscriptions" %}</dt>
+          <dd class="dashboard-kpi-value">{{ figures.subscriptions }}</dd>
         </div>
-        <div class="dashboard-kpi">
-          <dt>{% trans "New customers" %}</dt>
-          <dd>{{ figures.new_customers }}</dd>
-          <dd class="dashboard-change">{% trans "in the last 30 days" %}</dd>
+        <div class="dashboard-tile">
+          <dt><i class="fas fa-user-plus fa-fw" aria-hidden="true"></i> {% trans "New customers" %}</dt>
+          <dd class="dashboard-kpi-value">{{ figures.new_customers }}</dd>
+          <dd class="dashboard-muted">{% trans "in the last 30 days" %}</dd>
         </div>
       </dl>
       <figure class="dashboard-chart">
-        <figcaption class="dashboard-chart-title">{% if weekly.is_money %}{% trans "Sales per week" %}{% else %}{% trans "Pieces per week" %}{% endif %} · {% blocktranslate count counter=weekly.weeks|length %}last week{% plural %}last {{ counter }} weeks{% endblocktranslate %}</figcaption>
-        <ol class="dashboard-bars">
-          {% for week in weekly.weeks %}
-          <li class="dashboard-bar{% if week.is_current %} is-current{% endif %}" title="{{ week.label }}">
-            <span class="dashboard-bar-track" aria-hidden="true"><span class="dashboard-bar-fill" style="height: {{ week.height }}%">{% if week.value %}<span class="dashboard-bar-value">{{ week.amount }}</span>{% endif %}</span></span>
-            <span class="dashboard-bar-week" aria-hidden="true">{{ week.week }}</span>
-            <span class="visually-hidden">{{ week.label }}</span>
-          </li>
-          {% endfor %}
-        </ol>
+        <figcaption class="dashboard-chart-head">
+          <span class="dashboard-chart-title"><i class="fas fa-chart-line" aria-hidden="true"></i> {% if weekly.is_money %}{% trans "Orders and sales per week" %}{% else %}{% trans "Orders and pieces per week" %}{% endif %} <span class="dashboard-muted">· {% blocktranslate count counter=weekly.weeks|length %}last week{% plural %}last {{ counter }} weeks{% endblocktranslate %}</span></span>
+          <span class="dashboard-legend" aria-hidden="true"><span class="dashboard-legend-bar"></span> {% trans "Orders" %} <span class="dashboard-legend-line"></span> {% if weekly.is_money %}{% trans "Sales" %}{% else %}{% trans "Pieces" %}{% endif %}</span>
+        </figcaption>
+        <div class="dashboard-chart-plot">
+          <svg class="dashboard-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            {% for y in weekly.grid %}<line class="dashboard-chart-grid" x1="0" x2="100" y1="{{ y }}" y2="{{ y }}"></line>{% endfor %}
+            <line class="dashboard-chart-base" x1="0" x2="100" y1="100" y2="100"></line>
+          </svg>
+          <div class="dashboard-chart-bars" aria-hidden="true">
+            {% for week in weekly.weeks %}<span class="dashboard-chart-bar{% if week.is_current %} is-current{% endif %}" style="height: {{ week.bar }}%"></span>{% endfor %}
+          </div>
+          <svg class="dashboard-chart-svg dashboard-chart-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path class="dashboard-chart-area" d="{{ weekly.area }}"></path>
+            <path class="dashboard-chart-line" d="{{ weekly.line }}"></path>
+          </svg>
+          <ol class="dashboard-chart-weeks">
+            {% for week in weekly.weeks %}
+            <li>
+              <button type="button" class="dashboard-chart-week{% if week.is_current %} is-current{% endif %}{% if week.value %} has-value{% endif %}" style="--y: {{ week.y }}" data-popover-tip data-popover-tap data-popover-placement="top">
+                <span class="dashboard-chart-point" aria-hidden="true">{% if week.is_current and week.value %}<span class="dashboard-chart-value">{{ week.amount }}</span>{% endif %}</span>
+                <span class="dashboard-chart-week-number" aria-hidden="true">{{ week.week }}</span>
+                <span class="visually-hidden">{{ week.label }}</span>
+                <span class="day-calendar-tip">
+                  <span class="day-calendar-tip-title">{% blocktranslate with week=week.week range=week.range %}CW {{ week }} · {{ range }}{% endblocktranslate %}</span>
+                  <span class="dashboard-tip-figures"><strong>{{ week.amount }}</strong> · {% blocktranslate count counter=week.orders %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</span>
+                  {% for product in week.products %}
+                  <span class="day-calendar-tip-row"><span class="day-calendar-tip-qty">{{ product.quantity }}×</span> {{ product.name }}</span>
+                  {% endfor %}
+                  {% if week.more_products %}<span class="day-calendar-tip-row dashboard-muted">{% blocktranslate count counter=week.more_products %}+ {{ counter }} more{% plural %}+ {{ counter }} more{% endblocktranslate %}</span>{% endif %}
+                </span>
+              </button>
+            </li>
+            {% endfor %}
+          </ol>
+        </div>
       </figure>
     </section>
   </div>

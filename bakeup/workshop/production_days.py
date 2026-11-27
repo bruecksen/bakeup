@@ -2,9 +2,12 @@
 day pages and the dashboard share. They live apart from views.py so the
 dashboard can use them without importing the views, which import it."""
 
+from django.db.models import Sum
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
+from bakeup.shop.models import CustomerOrderPosition, ProductionDayProduct
 from bakeup.workshop.models import ProductionPlan
 from bakeup.workshop.reminders import get_reminder_badge
 
@@ -124,3 +127,35 @@ def get_production_day_phase(production_day):
         state__in=[ProductionPlan.State.IN_PRODUCTION, ProductionPlan.State.PRODUCED],
     ).exists()
     return "handing_out" if started else "collecting"
+
+
+def get_calendar_products(production_days):
+    """The products of each day with ordered and maximum quantity.
+
+    A position is of the product itself or of its copy in the plan, like in
+    ProductionDayProduct.get_order_quantity.
+    """
+    ordered = {
+        (day, product): quantity
+        for day, product, quantity in CustomerOrderPosition.objects.filter(
+            order__production_day__in=production_days
+        )
+        .annotate(day_product=Coalesce("product__product_template", "product"))
+        .values_list("order__production_day", "day_product")
+        .annotate(quantity=Sum("quantity"))
+    }
+    products = {}
+    for day_product in (
+        ProductionDayProduct.objects.filter(production_day__in=production_days)
+        .select_related("product")
+        .order_by("product__name")
+    ):
+        key = (day_product.production_day_id, day_product.product_id)
+        products.setdefault(day_product.production_day_id, []).append(
+            {
+                "name": day_product.product.name,
+                "ordered": ordered.get(key, 0),
+                "max": day_product.max_quantity,
+            }
+        )
+    return products

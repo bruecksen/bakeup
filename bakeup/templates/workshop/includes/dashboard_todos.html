@@ -1,0 +1,24 @@
+{% load i18n %}
+<section id="dashboard-todos" class="dashboard-card dashboard-todos{% if not todos %} is-done{% endif %}" aria-labelledby="dashboard-todos-title">
+  <h2 class="dashboard-label" id="dashboard-todos-title"><i class="fas fa-list-check" aria-hidden="true"></i> {% trans "To do" %}{% if todos %} <span class="dashboard-count">{{ todos|length }}</span>{% endif %}</h2>
+  {% if todos %}
+  <ul class="dashboard-list">
+    {% for todo in todos %}
+    <li class="dashboard-todo">
+      <form method="post" action="{% url 'workshop:dashboard-todo-dismiss' %}" hx-post="{% url 'workshop:dashboard-todo-dismiss' %}" hx-target="#dashboard-todos" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="key" value="{{ todo.key }}">
+        <button type="submit" class="dashboard-tick" title="{% trans 'Done' %}" aria-label="{% trans 'Done' %}: {{ todo.text }}"><i class="fas fa-check" aria-hidden="true"></i></button>
+      </form>
+      <a class="dashboard-row dashboard-todo-link" href="{{ todo.url }}">
+        <i class="{{ todo.icon }} fa-fw dashboard-todo-icon text-{{ todo.tone }}" aria-hidden="true"></i>
+        <span class="dashboard-todo-text">{{ todo.text }}</span>
+        <i class="fas fa-chevron-right dashboard-chevron" aria-hidden="true"></i>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dashboard-done"><i class="fas fa-check" aria-hidden="true"></i> {% trans "All done" %}</p>
+  {% endif %}
+</section>

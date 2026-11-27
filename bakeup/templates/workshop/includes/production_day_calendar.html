@@ -29,7 +29,7 @@
     {% for week in calendar.weeks %}
     {% for cell in week %}
     {% if cell.day %}
-    <a href="{{ cell.url }}" class="day-calendar-cell has-day{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}"{% if calendar.mode and calendar.target %} hx-get="{{ cell.url }}" hx-target="{{ calendar.target }}" hx-select="{{ calendar.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if cell.is_selected %} aria-current="date"{% endif %}>
+    <a href="{{ cell.url }}" class="day-calendar-cell has-day{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}"{% if calendar.mode and calendar.target %} hx-get="{{ cell.url }}" hx-target="{{ calendar.target }}" hx-select="{{ calendar.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if cell.is_selected %} aria-current="date"{% endif %}{% if cell.products and not calendar.is_week %} data-popover-tip{% endif %}>
       <span class="day-calendar-date">{% if calendar.is_week %}<span class="day-calendar-weekday-name">{{ cell.date|date:"D" }}</span> {% endif %}{{ cell.date.day }}{% if calendar.is_week %}.{% endif %}</span>
       {% if cell.is_today %}<span class="day-calendar-today">{% trans "Today" %}</span>{% endif %}
       {% if cell.state_label %}<span class="badge rounded-pill {{ cell.state_css_class }}">{{ cell.state_label }}</span>{% endif %}
@@ -42,12 +42,7 @@
         {% endfor %}
       </span>
       {% elif cell.products %}
-      <span class="day-calendar-tip">
-        <span class="day-calendar-tip-title">{{ cell.date|date:"l, j. F" }}</span>
-        {% for product in cell.products %}
-        <span class="day-calendar-tip-row"><span class="day-calendar-tip-qty">{{ product.ordered }}<span class="text-muted"> / {{ product.max }}</span></span> {{ product.name }}</span>
-        {% endfor %}
-      </span>
+      {% include "workshop/includes/day_products_tip.html" with date=cell.date products=cell.products %}
       {% endif %}
     </a>
     {% else %}

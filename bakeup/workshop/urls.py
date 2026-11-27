@@ -69,6 +69,7 @@ from bakeup.workshop.views import (
     WorkshopView,
     customer_order_all_picked_up_view,
     customer_order_toggle_picked_up_view,
+    dashboard_todo_dismiss_view,
     note_delete_view,
     note_update_view,
     notes_view,
@@ -101,6 +102,11 @@ from bakeup.workshop.views import (
 app_name = "workshop"
 urlpatterns = [
     path("", view=WorkshopView.as_view(), name="workshop"),
+    path(
+        "dashboard/todos/dismiss/",
+        view=dashboard_todo_dismiss_view,
+        name="dashboard-todo-dismiss",
+    ),
     path("products/add/<int:pk>/", view=ProductAddView.as_view(), name="product-add"),
     path("products/add/", view=ProductAddView.as_view(), name="product-add"),
     path(

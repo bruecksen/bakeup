@@ -3285,10 +3285,6 @@ msgstr "Stück diese Woche"
 msgid "Orders this week"
 msgstr "Bestellungen diese Woche"
 
-#, python-format
-msgid "%(change)s vs. last week"
-msgstr "%(change)s ggü. Vorwoche"
-
 msgid "Active subscriptions"
 msgstr "Aktive Abos"
 
@@ -3298,12 +3294,6 @@ msgstr "Neue Kunden"
 msgid "in the last 30 days"
 msgstr "in den letzten 30 Tagen"
 
-msgid "Sales per week"
-msgstr "Umsatz je Woche"
-
-msgid "Pieces per week"
-msgstr "Stück je Woche"
-
 msgid "last week"
 msgid_plural "last %(counter)s weeks"
 msgstr[0] "letzte Woche"
@@ -3312,3 +3302,34 @@ msgstr[1] "letzte %(counter)s Wochen"
 #, python-format
 msgid "CW %(week)s · %(value)s"
 msgstr "KW %(week)s · %(value)s"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "up"
+msgstr "gestiegen"
+
+msgid "down"
+msgstr "gesunken"
+
+msgid "unchanged"
+msgstr "unverändert"
+
+msgid "vs. last week"
+msgstr "ggü. Vorwoche"
+
+msgid "Orders and sales per week"
+msgstr "Bestellungen und Umsatz je Woche"
+
+msgid "Orders and pieces per week"
+msgstr "Bestellungen und Stück je Woche"
+
+#, python-format
+msgid "CW %(week)s · %(range)s"
+msgstr "KW %(week)s · %(range)s"
+
+#, python-format
+msgid "+ %(counter)s more"
+msgid_plural "+ %(counter)s more"
+msgstr[0] "+ %(counter)s weiteres"
+msgstr[1] "+ %(counter)s weitere"

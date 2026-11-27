@@ -6,6 +6,7 @@ figures with the revenue per week. The figures of the days are annotated in
 one query for all of them, the weekly series is one aggregation.
 """
 
+import re
 from datetime import timedelta
 
 from django.db.models import (
@@ -16,8 +17,9 @@ from django.db.models import (
     Q,
     Subquery,
     Sum,
+    Value,
 )
-from django.db.models.functions import Coalesce, TruncWeek
+from django.db.models.functions import Coalesce, NullIf, TruncWeek
 from django.utils import timezone
 from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext as _
@@ -31,8 +33,9 @@ from bakeup.shop.models import (
     ProductionDay,
     ProductionDayProduct,
 )
-from bakeup.workshop.models import ProductionPlan, ReminderMessage
+from bakeup.workshop.models import DismissedTodo, ProductionPlan, ReminderMessage
 from bakeup.workshop.production_days import (
+    get_calendar_products,
     get_day_entry_url,
     get_day_tabs,
     get_production_day_phase,
@@ -49,6 +52,15 @@ TODO_DAYS_BACK = 14
 # A day this close without a production plan is a thing to do.
 TODO_PLAN_DAYS_AHEAD = 3
 TODOS_MAX = 6
+# The key of a thing to do: its kind and the pk of its day or email.
+TODO_KEY = re.compile(r"(mail-failed|not-notified|no-plan|no-point):\d+")
+# A tick off is kept two months, far longer than the things to do look back.
+DISMISSED_KEEP_DAYS = 60
+# The products of a week in its popover, the rest are counted.
+WEEK_PRODUCTS_MAX = 8
+# The chart is drawn in a box of 100 × 100, the highest week reaches this
+# high from the top, so its point stays clear of the edge.
+CHART_TOP = 12
 WEEKS = 12
 
 # The phase of a day: its label and the colour of its dot, the colours of
@@ -174,7 +186,12 @@ def get_upcoming_days(next_day):
     days = ProductionDay.objects.upcoming()
     if next_day is not None:
         days = days.exclude(pk=next_day.pk)
-    return list(with_figures(days[:UPCOMING_DAYS]))
+    days = list(with_figures(days[:UPCOMING_DAYS]))
+    # The products of each day for its popover, as the calendar has them.
+    products = get_calendar_products(days)
+    for day in days:
+        day.products = products.get(day.pk, [])
+    return days
 
 
 def _short_day(day):
@@ -185,7 +202,13 @@ def get_dashboard_todos():
     """What needs the baker on the days from two weeks ago on, most urgent
     first: emails that didn't reach someone and produced days whose orders
     weren't told, then days soon without a plan, then orders without a point
-    of sale. Each item is an icon, a text and the tab where it gets done."""
+    of sale. Each item is an icon, a text and the tab where it gets done.
+
+    Each item has the key of its fact, ticked off items (DismissedTodo) stay
+    away. The keys of a day's orders without email or without a point of
+    sale name the day only: once ticked off, the day stays quiet even when
+    an order comes or goes. A failed email is keyed by the email.
+    """
     today = timezone.localdate()
     root_plans = Q(production_plans__parent_plan__isnull=True)
     days = list(
@@ -224,9 +247,10 @@ def get_dashboard_todos():
     )
     todos = []
 
-    def add(urgency, day, icon, text, link, tone="primary"):
+    def add(urgency, key, day, icon, text, link, tone="primary"):
         todos.append(
             {
+                "key": key,
                 "sort": (urgency, abs((day.day_of_sale - today).days)),
                 "icon": icon,
                 "tone": tone,
@@ -251,6 +275,7 @@ def get_dashboard_todos():
         if missing > 0:
             add(
                 0,
+                f"not-notified:{day.pk}",
                 day,
                 "fas fa-envelope",
                 ngettext(
@@ -274,6 +299,7 @@ def get_dashboard_todos():
         failed = len(mail.error_log)
         add(
             0,
+            f"mail-failed:{mail.pk}",
             mail.production_day,
             "fas fa-triangle-exclamation",
             ngettext(
@@ -293,6 +319,7 @@ def get_dashboard_todos():
         if distance <= TODO_PLAN_DAYS_AHEAD and not day.plan_count:
             add(
                 1,
+                f"no-plan:{day.pk}",
                 day,
                 "fas fa-clipboard-list",
                 _("%(day)s has no production plan yet")
@@ -302,6 +329,7 @@ def get_dashboard_todos():
         if day.orders_without_point:
             add(
                 2,
+                f"no-point:{day.pk}",
                 day,
                 "fas fa-location-dot",
                 ngettext(
@@ -315,8 +343,24 @@ def get_dashboard_todos():
                 },
                 f"{day.get_absolute_url()}#orders",
             )
+    dismissed = set(
+        DismissedTodo.objects.filter(
+            key__in=[todo["key"] for todo in todos]
+        ).values_list("key", flat=True)
+    )
+    todos = [todo for todo in todos if todo["key"] not in dismissed]
     todos.sort(key=lambda todo: todo["sort"])
     return todos[:TODOS_MAX]
+
+
+def dismiss_todo(key, user):
+    """Ticks a thing to do off for the whole bakery. The ticks of facts long
+    gone are cleaned up on the way: the things to do look two weeks back, a
+    tick older than DISMISSED_KEEP_DAYS can't hide anything any more."""
+    DismissedTodo.objects.get_or_create(key=key, defaults={"user": user})
+    DismissedTodo.objects.filter(
+        created__lt=timezone.now() - timedelta(days=DISMISSED_KEEP_DAYS)
+    ).delete()
 
 
 def get_week_start(day):
@@ -328,19 +372,63 @@ def format_amount(value, is_money):
     return f"{amount} €" if is_money else amount
 
 
+def svg_number(value):
+    """A coordinate of the chart as text: the template would write a float
+    with the decimal comma of the language, SVG and CSS need the point."""
+    return f"{float(value):.2f}".rstrip("0").rstrip(".")
+
+
+def get_week_range(start):
+    """The days of a week: "17.–23. Nov", over the end of a month
+    "30. Nov – 6. Dez"."""
+    end = start + timedelta(days=6)
+    if start.month == end.month:
+        return f"{start.day}.\u2013{date_format(end, 'j. M')}"
+    return f"{date_format(start, 'j. M')} \u2013 {date_format(end, 'j. M')}"
+
+
+def get_week_products(first_week, end):
+    """The products sold per week, most first, in one aggregation."""
+    products = {}
+    for row in (
+        CustomerOrderPosition.objects.filter(
+            order__production_day__day_of_sale__gte=first_week,
+            order__production_day__day_of_sale__lt=end,
+        )
+        .annotate(
+            week=TruncWeek("order__production_day__day_of_sale"),
+            name=Coalesce(NullIf("product__display_name", Value("")), "product__name"),
+        )
+        .values("week", "name")
+        .annotate(quantity=Sum("quantity"))
+        .order_by("week", "-quantity", "name")
+    ):
+        products.setdefault(row["week"], []).append(
+            {"name": row["name"], "quantity": row["quantity"]}
+        )
+    return products
+
+
 def get_weekly_revenue(weeks=WEEKS):
     """The revenue per week of sale of the last weeks up to this one, with
     the weeks without orders. A tenant without prices gets the pieces.
 
-    Each week has its value, the height of its bar against the highest week
-    and its label for the title and screen readers ("KW 47 · 480 €")."""
+    The chart has a bar per week for its orders, scaled to the week with
+    the most, and the line of the revenue (the pieces without prices) with a
+    point per week on its own scale. Each week has its value, its point (x
+    and y in percent of the box, y from the top), the height of its bar,
+    its label for screen readers ("KW 47 · 480 €") and what its popover
+    shows: the days of the week, the orders and the products sold. The line
+    and the area under it are SVG paths through the points.
+    """
     this_week = get_week_start(timezone.localdate())
     first_week = this_week - timedelta(weeks=weeks - 1)
+    end = this_week + timedelta(weeks=1)
     rows = {
         row["week"]: row
         for row in CustomerOrderPosition.objects.filter(
             order__production_day__day_of_sale__gte=first_week,
-            order__production_day__day_of_sale__lt=this_week + timedelta(weeks=1),
+            order__production_day__day_of_sale__lt=end,
         )
         .annotate(week=TruncWeek("order__production_day__day_of_sale"))
         .values("week")
@@ -351,6 +439,7 @@ def get_weekly_revenue(weeks=WEEKS):
         )
         .order_by("week")
     }
+    products = get_week_products(first_week, end)
     is_money = any(row["revenue"] for row in rows.values())
     series = []
     for index in range(weeks):
@@ -358,41 +447,60 @@ def get_weekly_revenue(weeks=WEEKS):
         row = rows.get(start, {})
         value = (row.get("revenue") if is_money else row.get("pieces")) or 0
         week = start.isocalendar()[1]
+        sold = products.get(start, [])
         series.append(
             {
                 "start": start,
                 "week": week,
+                "range": get_week_range(start),
                 "value": value,
-                "amount": number_format(value, decimal_pos=0, force_grouping=True),
+                "amount": format_amount(value, is_money),
                 "orders": row.get("orders", 0),
+                "products": sold[:WEEK_PRODUCTS_MAX],
+                "more_products": max(0, len(sold) - WEEK_PRODUCTS_MAX),
                 "is_current": start == this_week,
                 "label": _("CW %(week)s · %(value)s")
                 % {"week": week, "value": format_amount(value, is_money)},
             }
         )
     highest = max(week["value"] for week in series)
-    for week in series:
-        week["height"] = round(week["value"] * 100 / highest) if highest else 0
-    return {"weeks": series, "is_money": is_money}
+    most_orders = max(week["orders"] for week in series)
+    reach = 100 - CHART_TOP
+
+    def y(value):
+        return 100 - (value / highest * reach if highest else 0)
+
+    for index, week in enumerate(series):
+        week["x"] = svg_number((index + 0.5) * 100 / weeks)
+        week["y"] = svg_number(y(week["value"]))
+        week["bar"] = svg_number(
+            week["orders"] / most_orders * reach if most_orders else 0
+        )
+    line = " L ".join(f"{week['x']} {week['y']}" for week in series)
+    return {
+        "weeks": series,
+        "is_money": is_money,
+        "line": f"M {line}",
+        "area": f"M {series[0]['x']} 100 L {line} L {series[-1]['x']} 100 Z",
+        # The half and the top of the scale, unlabelled: bars and line have a
+        # scale each, the values are in the popovers.
+        "grid": [svg_number(CHART_TOP + reach / 2), svg_number(CHART_TOP)],
+    }
 
 
 def get_change(current, previous, is_percent=False):
-    """The change from last week as "+12 %" or "−4": in percent of last
-    week's value for the revenue, none without one, the difference for the
-    orders. The direction is for the colour."""
+    """The change from last week for its chip: "12 %" or "4" with the
+    direction for the arrow and the colour, in percent of last week's value
+    for the revenue (none without one), the difference for the orders."""
     difference = current - previous
-    direction = "up" if difference > 0 else "down" if difference < 0 else ""
+    direction = "up" if difference > 0 else "down" if difference < 0 else "same"
     if is_percent:
         if not previous:
             return None
         amount = f"{number_format(abs(round(difference * 100 / previous)))}\u00a0%"
     else:
         amount = number_format(abs(difference))
-    sign = {"up": "+", "down": "\u2212", "": "\u00b1"}[direction]
-    return {
-        "direction": direction,
-        "label": _("%(change)s vs. last week") % {"change": f"{sign}{amount}"},
-    }
+    return {"direction": direction, "amount": amount}
 
 
 def get_key_figures(weekly):

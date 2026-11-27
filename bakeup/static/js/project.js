@@ -1743,35 +1743,56 @@ document.addEventListener("click", function(event) {
     }
 });
 
-// Month calendar: the products of a day in a popover, which Bootstrap places
-// where there is room. Made on the first hover or focus, htmx swaps the
-// months. Touch screens have no hover, a tap opens the day.
+// Popovers from hidden markup ([data-popover-tip]): the products of a day of
+// the month calendar and of the next days of the dashboard, and a week of
+// its chart. The content is the .day-calendar-tip inside, Bootstrap places
+// it where there is room. Made on the first hover or focus, htmx swaps the
+// months. Touch screens have no hover: a tap opens a day, a week of the
+// chart ([data-popover-tap]) shows its popover on a tap and hides it on the
+// next.
+var TIP_SELECTOR = "[data-popover-tip]";
+function makeTipPopover(element, trigger) {
+    var tip = element.querySelector(".day-calendar-tip");
+    if (!tip) return null;
+    return bootstrap.Popover.getOrCreateInstance(element, {
+        content: tip.innerHTML,
+        html: true,
+        trigger: trigger,
+        placement: element.dataset.popoverPlacement || "bottom",
+        fallbackPlacements: ["top", "bottom", "right", "left"],
+        container: "body",
+        customClass: "day-calendar-popover",
+        // Without the fade a swap can dispose it at once, a fade still
+        // running would end on a disposed popover.
+        animation: false,
+    });
+}
 ["mouseover", "focusin"].forEach(function(type) {
     document.addEventListener(type, function(event) {
         // After a swap the focus can land on the document itself.
         if (!(event.target instanceof Element)) return;
-        var cell = event.target.closest(".day-calendar .day-calendar-cell.has-day");
-        if (!cell || bootstrap.Popover.getInstance(cell)) return;
         if (window.matchMedia("(hover: none)").matches) return;
-        var tip = cell.querySelector(".day-calendar-tip");
-        if (!tip) return;
-        bootstrap.Popover.getOrCreateInstance(cell, {
-            content: tip.innerHTML,
-            html: true,
-            trigger: "hover focus",
-            placement: "bottom",
-            fallbackPlacements: ["top", "right", "left"],
-            container: "body",
-            customClass: "day-calendar-popover",
-            // Without the fade a swap can dispose it at once, a fade still
-            // running would end on a disposed popover.
-            animation: false,
-        }).show();
+        var element = event.target.closest(TIP_SELECTOR);
+        if (!element || bootstrap.Popover.getInstance(element)) return;
+        var popover = makeTipPopover(element, "hover focus");
+        if (popover) popover.show();
     });
 });
+document.addEventListener("click", function(event) {
+    if (!window.matchMedia("(hover: none)").matches) return;
+    var element = event.target instanceof Element && event.target.closest("[data-popover-tap]");
+    // One open at a time, a tap elsewhere closes it.
+    document.querySelectorAll("[data-popover-tap]").forEach(function(other) {
+        var popover = bootstrap.Popover.getInstance(other);
+        if (popover && other !== element) popover.dispose();
+    });
+    if (!element || bootstrap.Popover.getInstance(element)) return;
+    var popover = makeTipPopover(element, "click");
+    if (popover) popover.show();
+});
 document.addEventListener("htmx:before:swap", function() {
-    document.querySelectorAll(".day-calendar-cell.has-day").forEach(function(cell) {
-        var popover = bootstrap.Popover.getInstance(cell);
+    document.querySelectorAll(TIP_SELECTOR).forEach(function(element) {
+        var popover = bootstrap.Popover.getInstance(element);
         if (popover) popover.dispose();
     });
 });

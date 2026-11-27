@@ -40,6 +40,7 @@ from bakeup.shop.tests.factories import (
 from bakeup.users.models import User
 from bakeup.users.tests.factories import UserFactory
 from bakeup.workshop.models import (
+    DismissedTodo,
     Instruction,
     Product,
     ProductHierarchy,
@@ -3884,7 +3885,7 @@ def test_dashboard_shows_the_next_production_day_and_the_tab_of_its_phase(
         len([s for s in states if s == ProductionPlan.State.PRODUCED]),
     )
     assert summary["step"]["url"] == step_url
-    assert f'<a class="btn btn-surface" href="{step_url}">' in response.content.decode()
+    assert f'<a class="btn btn-primary" href="{step_url}">' in response.content.decode()
     assert step_url not in [link["url"] for link in summary["links"]]
     assert "15,00&nbsp;€" in response.content.decode()
 
@@ -3914,6 +3915,9 @@ def test_dashboard_lists_the_days_after_the_next_one_nearest_first(
         for offset in offsets
     }
     order_on(days[1], priced_product, 4)
+    ProductionDayProductFactory(
+        production_day=days[1], product=priced_product, max_quantity=10
+    )
 
     response = dashboard(client, staff_user)
 
@@ -3926,6 +3930,15 @@ def test_dashboard_lists_the_days_after_the_next_one_nearest_first(
         (1, Decimal("10.00")),
         (0, 0),
     ]
+    # The products of a day for its popover, as in the calendar.
+    assert [day.products for day in upcoming[:2]] == [
+        [{"name": "Kruste", "ordered": 4, "max": 10}],
+        [],
+    ]
+    assert (
+        '<span class="day-calendar-tip-title">'
+        f"{date_format(days[1].day_of_sale, 'l, j. F')}</span>"
+    ) in response.content.decode()
 
 
 @pytest.fixture
@@ -4099,7 +4112,17 @@ def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
         (week_start(weeks_ago), expected.get(weeks_ago, 0))
         for weeks_ago in range(11, -1, -1)
     ]
-    assert [week["height"] for week in weekly["weeks"]][-5:] == [100, 0, 0, 30, 60]
+    # The line on the scale of the highest week, from the top of the box;
+    # the bars of the orders on the scale of the week with the most.
+    assert [(week["y"], week["bar"]) for week in weekly["weeks"]][-5:] == [
+        ("12", "44"),
+        ("100", "0"),
+        ("100", "0"),
+        ("73.6", "44"),
+        ("47.2", "88"),
+    ]
+    assert weekly["line"].startswith("M 4.17 100 L 12.5 100 ")
+    assert weekly["line"].endswith(" L 95.83 47.2")
     assert [week["is_current"] for week in weekly["weeks"]] == [False] * 11 + [True]
     current = week_start().isocalendar()[1]
     label = f"KW {current} · 15\xa0€" if with_prices else f"KW {current} · 6"
@@ -4111,9 +4134,174 @@ def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
         for key in ["value", "value_change", "orders", "orders_change"]
     } == {
         "value": "15\xa0€" if with_prices else "6",
-        "value_change": {"direction": "up", "label": "+100\xa0% ggü. Vorwoche"},
+        "value_change": {"direction": "up", "amount": "100\xa0%"},
         "orders": 2,
-        "orders_change": {"direction": "up", "label": "+1 ggü. Vorwoche"},
+        "orders_change": {"direction": "up", "amount": "1"},
     }
     # The staff user and the two customers are new, one abo is over.
     assert (figures["subscriptions"], figures["new_customers"]) == (1, 3)
+
+
+def test_dashboard_week_popover_lists_the_products_sold_most_first(
+    client, staff_user, priced_product
+):
+    # Nine products this week, with 1 to 9 pieces; last week another one.
+    this_week = ProductionDayFactory(day_of_sale=week_start())
+    order = CustomerOrderFactory(production_day=this_week, address="")
+    for quantity in range(1, 10):
+        product = ProductFactory(name=f"Brot {quantity}", is_sellable=True)
+        CustomerOrderPositionFactory(order=order, product=product, quantity=quantity)
+    last_week = ProductionDayFactory(day_of_sale=week_start(1))
+    order_on(last_week, ProductFactory(name="Zopf", is_sellable=True), 2)
+
+    response = dashboard(client, staff_user)
+
+    weeks = response.context["weekly"]["weeks"]
+    assert [
+        (product["name"], product["quantity"]) for product in weeks[-1]["products"]
+    ] == [(f"Brot {quantity}", quantity) for quantity in range(9, 1, -1)]
+    assert weeks[-1]["more_products"] == 1
+    assert weeks[-2]["products"] == [{"name": "Zopf", "quantity": 2}]
+    assert weeks[-3]["products"] == []
+    start = week_start()
+    end = start + timedelta(days=6)
+    days = (
+        f"{start.day}.\u2013{date_format(end, 'j. M')}"
+        if start.month == end.month
+        else f"{date_format(start, 'j. M')} \u2013 {date_format(end, 'j. M')}"
+    )
+    content = response.content.decode()
+    assert (
+        f'<span class="day-calendar-tip-title">KW {start.isocalendar()[1]} · '
+        f"{days}</span>" in content
+    )
+    assert '<span class="day-calendar-tip-qty">9×</span> Brot 9</span>' in content
+    assert "+ 1 weiteres" in content
+
+
+# The things to do can be ticked off (#dashboard follow-up).
+
+
+def dismiss(client, key, **headers):
+    return client.post(
+        reverse("workshop:dashboard-todo-dismiss"), {"key": key}, **headers
+    )
+
+
+@pytest.fixture
+def days_without_plan(priced_product):
+    # Today and tomorrow have no production plan yet: two things to do.
+    today = timezone.localdate()
+    return [
+        ProductionDayFactory(day_of_sale=today + timedelta(days=offset))
+        for offset in range(2)
+    ]
+
+
+@pytest.mark.parametrize("is_htmx", [False, True])
+def test_ticking_a_todo_off_hides_it_for_everybody(
+    client, staff_user, days_without_plan, is_htmx
+):
+    today_day, tomorrow = days_without_plan
+    client.force_login(staff_user)
+    headers = {"HTTP_HX_REQUEST": "true"} if is_htmx else {}
+
+    response = dismiss(client, f"no-plan:{today_day.pk}", **headers)
+
+    if is_htmx:
+        assert response.status_code == 200
+        assert [todo["key"] for todo in response.context["todos"]] == [
+            f"no-plan:{tomorrow.pk}"
+        ]
+        content = response.content.decode()
+        assert content.lstrip().startswith('<section id="dashboard-todos"')
+        assert f'value="no-plan:{tomorrow.pk}"' in content
+        assert f'value="no-plan:{today_day.pk}"' not in content
+    else:
+        assert response.status_code == 302
+        assert response.url == reverse("workshop:workshop")
+    assert list(DismissedTodo.objects.values_list("key", "user")) == [
+        (f"no-plan:{today_day.pk}", staff_user.pk)
+    ]
+    # Another baker doesn't see it either, the other day still shows.
+    todos = dashboard(client, UserFactory(is_staff=True)).context["todos"]
+    assert [todo["key"] for todo in todos] == [f"no-plan:{tomorrow.pk}"]
+
+
+def test_ticking_the_last_todo_off_shows_all_done(
+    client, staff_user, days_without_plan
+):
+    client.force_login(staff_user)
+    for day in days_without_plan:
+        response = dismiss(client, f"no-plan:{day.pk}", HTTP_HX_REQUEST="true")
+
+    assert response.context["todos"] == []
+    assert "Alles erledigt" in response.content.decode()
+    assert "dashboard-todos is-done" in response.content.decode()
+
+
+def test_ticked_off_orders_without_point_stay_away_when_more_come(
+    client, staff_user, priced_product
+):
+    # Keyed by the day: once ticked off, the day stays quiet.
+    day = ProductionDayFactory(day_of_sale=timezone.localdate() + timedelta(days=5))
+    order_on(day, priced_product, 1)
+    client.force_login(staff_user)
+    dismiss(client, f"no-point:{day.pk}")
+
+    order_on(day, priced_product, 1)
+
+    assert dashboard(client, staff_user).context["todos"] == []
+
+
+def test_ticking_off_cleans_up_old_ticks(client, staff_user):
+    old = DismissedTodo.objects.create(key="no-plan:1")
+    DismissedTodo.objects.filter(pk=old.pk).update(
+        created=timezone.now() - timedelta(days=61)
+    )
+    recent = DismissedTodo.objects.create(key="no-plan:2")
+    DismissedTodo.objects.filter(pk=recent.pk).update(
+        created=timezone.now() - timedelta(days=59)
+    )
+    client.force_login(staff_user)
+
+    dismiss(client, "no-point:3")
+
+    assert sorted(DismissedTodo.objects.values_list("key", flat=True)) == [
+        "no-plan:2",
+        "no-point:3",
+    ]
+
+
+@pytest.mark.parametrize("key", ["", "no-plan:", "other:1", "no-plan:1; drop"])
+def test_ticking_off_needs_a_known_key(client, staff_user, key):
+    client.force_login(staff_user)
+
+    response = dismiss(client, key)
+
+    assert response.status_code == 400
+    assert not DismissedTodo.objects.exists()
+
+
+@pytest.mark.parametrize("user_kind", ["anonymous", "customer", "staff"])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_ticking_off_is_a_post_of_staff_only(client, user_kind, method):
+    url = reverse("workshop:dashboard-todo-dismiss")
+    if user_kind != "anonymous":
+        client.force_login(UserFactory(is_staff=user_kind == "staff"))
+
+    if method == "post":
+        response = client.post(url, {"key": "no-plan:1"})
+    else:
+        response = client.get(url)
+
+    if user_kind == "staff":
+        expected = (
+            (405, None) if method == "get" else (302, reverse("workshop:workshop"))
+        )
+    else:
+        expected = (302, f"{reverse('login')}?next={url}")
+    assert (response.status_code, getattr(response, "url", None)) == expected
+    assert list(DismissedTodo.objects.values_list("key", flat=True)) == (
+        ["no-plan:1"] if user_kind == "staff" and method == "post" else []
+    )
