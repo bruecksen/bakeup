@@ -5,10 +5,7 @@
 
 {% block page_header %}
 <div class="dashboard-head d-print-none">
-  <div class="dashboard-heading">
-    <h1 class="dashboard-title">{{ greeting }}</h1>
-    <p class="dashboard-status">{{ status }}</p>
-  </div>
+  <h1 class="dashboard-title">{{ greeting }}</h1>
   <div class="dashboard-head-aside">
     <span class="dashboard-today">{{ today.date|date:"l, j. F" }} · {% trans "CW" %} {{ today.week }}</span>
     <a class="btn btn-surface btn-sm" href="/shop/" target="_blank" rel="noopener" title="{% trans 'View shop' %}" aria-label="{% trans 'View shop' %}"><i class="fas fa-shop" aria-hidden="true"></i><span class="d-none d-sm-inline"> {% trans "View shop" %}</span></a>

@@ -3621,13 +3621,8 @@ i.step-check-all {
     font-weight: 600;
     line-height: 1.2;
 }
-// Under the greeting where the bakery stands, on the right today and its
-// week beside the quiet way to the shop. Narrow, the right side goes under.
-.dashboard-status {
-    margin: .125rem 0 0;
-    color: $text-muted;
-    font-size: .875rem;
-}
+// Beside the greeting today and its week with the quiet way to the shop.
+// Narrow, they go under it.
 .dashboard-head-aside {
     display: flex;
     flex-wrap: wrap;

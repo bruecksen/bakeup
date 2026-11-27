@@ -587,38 +587,6 @@ def get_greeting(user):
     return greeting % {"name": user.first_name or user}
 
 
-def get_status_line(next_day, todo_count):
-    """One sentence under the greeting where the bakery stands: the next
-    production day with its orders, then how many things there are to do
-    (hints and own tasks, as the card counts them), left out when none.
-    next_day is the summary of get_next_day_summary, or None."""
-    if next_day is None:
-        parts = [_("No production day planned")]
-    else:
-        day = next_day["day"]
-        if day.day_of_sale == timezone.localdate():
-            parts = [_("Today is a production day")]
-        else:
-            parts = [
-                _("Next production day %(when)s (%(date)s)")
-                % {"when": next_day["relative"], "date": _short_date(day.day_of_sale)}
-            ]
-        parts.append(
-            ngettext("%(count)s order", "%(count)s orders", day.order_count)
-            % {"count": day.order_count}
-        )
-    if todo_count:
-        parts.append(
-            ngettext("%(count)s thing to do", "%(count)s things to do", todo_count)
-            % {"count": todo_count}
-        )
-    return " · ".join(parts)
-
-
-def _short_date(day):
-    return date_format(day, "D, j. M")
-
-
 def get_today():
     """Today for the head of the dashboard: the date and its ISO week."""
     today = timezone.localdate()

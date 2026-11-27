@@ -4486,39 +4486,6 @@ def test_adding_a_task_is_a_post_of_staff_only(client, user_kind, method):
 # The head of the dashboard.
 
 
-@pytest.mark.parametrize(
-    "offset, orders, tasks, expected",
-    [
-        # No upcoming day, nothing to do.
-        (None, 0, 0, "Kein Produktionstag geplant"),
-        (None, 0, 1, "Kein Produktionstag geplant · 1 Ding zu erledigen"),
-        (0, 1, 2, "Heute ist Produktionstag · 1 Bestellung · 2 Dinge zu erledigen"),
-        (1, 0, 0, "Nächster Produktionstag morgen ({date}) · 0 Bestellungen"),
-        (5, 2, 0, "Nächster Produktionstag in 5 Tagen ({date}) · 2 Bestellungen"),
-    ],
-)
-def test_dashboard_says_where_the_bakery_stands_under_the_greeting(
-    client, staff_user, priced_product, offset, orders, tasks, expected
-):
-    today = timezone.localdate()
-    ProductionDayFactory(day_of_sale=today - timedelta(days=1))
-    if offset is not None:
-        day = ProductionDayFactory(day_of_sale=today + timedelta(days=offset))
-        # A plan and a point of sale for every order: no hints to do.
-        plan_on(day, priced_product, ProductionPlan.State.PLANNED)
-        point = PointOfSale.objects.create(name="Markt")
-        for _ in range(orders):
-            order_on(day, priced_product, 1, point_of_sale=point)
-        expected = expected.format(date=date_format(day.day_of_sale, "D, j. M"))
-    for index in range(tasks):
-        Task.objects.create(text=f"Aufgabe {index}")
-
-    response = dashboard(client, staff_user)
-
-    assert response.context["status"] == expected
-    assert f'<p class="dashboard-status">{expected}</p>' in response.content.decode()
-
-
 def test_dashboard_head_shows_today_and_the_way_to_the_shop(client, staff_user):
     today = timezone.localdate()
 

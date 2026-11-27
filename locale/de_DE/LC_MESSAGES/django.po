@@ -1295,7 +1295,6 @@ msgstr "Menü schließen"
 msgid "Dashboard"
 msgstr "Übersicht"
 
-
 #: bakeup/templates/workshop/includes/sidebar.html:25
 msgctxt "sidebar"
 msgid "Sales"
@@ -2312,7 +2311,6 @@ msgstr "Alle als abgeholt markieren"
 msgid "There are no orders for this day yet."
 msgstr "Für diesen Tag gibt es noch keine Bestellungen."
 
-
 msgid "Current"
 msgstr "Aktuell"
 
@@ -2580,20 +2578,13 @@ msgstr "Sekundärfarbe"
 msgid "Background"
 msgstr "Hintergrund"
 
-
 #: bakeup/pages/blocks.py
 msgid "Section"
 msgstr "Abschnitt"
 
-
-
 #: bakeup/pages/models.py
 msgid "A short line above the banner text, for example: Since 1924."
 msgstr "Eine kurze Zeile über dem Bannertext, zum Beispiel: Seit 1924."
-
-
-
-
 
 #: bakeup/pages/wagtail_hooks.py
 msgid "Block overview"
@@ -3001,7 +2992,6 @@ msgstr[1] "%(counter)s offen"
 msgid "Status"
 msgstr "Status"
 
-
 msgid "Draft"
 msgstr "Entwurf"
 
@@ -3014,13 +3004,11 @@ msgstr "Gesendet %(time)s"
 msgid "No emails for this day yet."
 msgstr "Noch keine E-Mails für diesen Tag."
 
-
 msgid "Edit email"
 msgstr "E-Mail bearbeiten"
 
 msgid "All orders"
 msgstr "Alle Bestellungen"
-
 
 msgid "Choose at least one point of sale."
 msgstr "Wähle mindestens eine Abholstelle."
@@ -3246,28 +3234,6 @@ msgstr "Aufgabe hinzufügen"
 
 msgid "Add a task …"
 msgstr "Aufgabe hinzufügen …"
-
-msgid "No production day planned"
-msgstr "Kein Produktionstag geplant"
-
-msgid "Today is a production day"
-msgstr "Heute ist Produktionstag"
-
-#, python-format
-msgid "Next production day %(when)s (%(date)s)"
-msgstr "Nächster Produktionstag %(when)s (%(date)s)"
-
-#, python-format
-msgid "%(count)s order"
-msgid_plural "%(count)s orders"
-msgstr[0] "%(count)s Bestellung"
-msgstr[1] "%(count)s Bestellungen"
-
-#, python-format
-msgid "%(count)s thing to do"
-msgid_plural "%(count)s things to do"
-msgstr[0] "%(count)s Ding zu erledigen"
-msgstr[1] "%(count)s Dinge zu erledigen"
 
 msgid "View shop"
 msgstr "Shop ansehen"

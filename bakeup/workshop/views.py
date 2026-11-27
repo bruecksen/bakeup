@@ -76,7 +76,6 @@ from bakeup.workshop.dashboard import (
     get_greeting,
     get_key_figures,
     get_next_day_summary,
-    get_status_line,
     get_today,
     get_todo_card,
     get_upcoming_days,
@@ -171,7 +170,6 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         card = get_todo_card()
         context.update(
             greeting=get_greeting(self.request.user),
-            status=get_status_line(summary, card["todo_count"]),
             today=get_today(),
             next_day=summary,
             **card,

@@ -17753,14 +17753,6 @@ i.step-check-all {
   line-height: 1.2;
 }
 
-.dashboard-status {
-  margin: 2px 0 0;
-  margin: 0.125rem 0 0;
-  color: #6c757d;
-  font-size: 14px;
-  font-size: 0.875rem;
-}
-
 .dashboard-head-aside {
   display: -webkit-box;
   display: -ms-flexbox;
