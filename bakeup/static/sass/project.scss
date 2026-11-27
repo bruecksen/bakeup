@@ -3860,11 +3860,11 @@ i.step-check-all {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.25rem;
+    height: 1.25rem;
     padding: 0;
     color: transparent;
-    font-size: .75rem;
+    font-size: .625rem;
     background-color: $white;
     border: 1.5px solid $gray-400;
     border-radius: 50%;
@@ -3898,9 +3898,15 @@ i.step-check-all {
         background-color: mix($primary, $white, 8%);
     }
 }
+// A thing to do is one short line: the day, then what is missing.
 .dashboard-todo-link {
     flex: 1 1 auto;
+    gap: .5rem;
     min-width: 0;
+    min-height: 2rem;
+    padding: .25rem .375rem;
+    font-size: .8125rem;
+    line-height: 1.35;
 }
 .dashboard-todo-icon {
     flex: 0 0 auto;

@@ -3246,26 +3246,26 @@ msgid "All done"
 msgstr "Alles erledigt"
 
 #, python-format
-msgid "%(day)s is produced, %(count)s order has no pickup email yet"
-msgid_plural "%(day)s is produced, %(count)s orders have no pickup email yet"
-msgstr[0] "%(day)s ist produziert, %(count)s Bestellung hat noch keine Abhol-E-Mail"
-msgstr[1] "%(day)s ist produziert, %(count)s Bestellungen haben noch keine Abhol-E-Mail"
+msgid "%(day)s · %(count)s order without pickup email"
+msgid_plural "%(day)s · %(count)s orders without pickup email"
+msgstr[0] "%(day)s · %(count)s Bestellung ohne Abhol-E-Mail"
+msgstr[1] "%(day)s · %(count)s Bestellungen ohne Abhol-E-Mail"
 
 #, python-format
-msgid "A pickup email of %(day)s didn't reach %(count)s recipient"
-msgid_plural "A pickup email of %(day)s didn't reach %(count)s recipients"
-msgstr[0] "Eine Abhol-E-Mail vom %(day)s hat %(count)s Empfänger nicht erreicht"
-msgstr[1] "Eine Abhol-E-Mail vom %(day)s hat %(count)s Empfänger nicht erreicht"
+msgid "%(day)s · email failed for %(count)s recipient"
+msgid_plural "%(day)s · email failed for %(count)s recipients"
+msgstr[0] "%(day)s · E-Mail an %(count)s Empfänger fehlgeschlagen"
+msgstr[1] "%(day)s · E-Mail an %(count)s Empfänger fehlgeschlagen"
 
 #, python-format
-msgid "%(day)s has no production plan yet"
-msgstr "%(day)s hat noch keinen Produktionsplan"
+msgid "%(day)s · no production plan"
+msgstr "%(day)s · kein Produktionsplan"
 
 #, python-format
-msgid "%(count)s order of %(day)s has no point of sale"
-msgid_plural "%(count)s orders of %(day)s have no point of sale"
-msgstr[0] "%(count)s Bestellung vom %(day)s hat keine Abholstelle"
-msgstr[1] "%(count)s Bestellungen vom %(day)s haben keine Abholstelle"
+msgid "%(day)s · %(count)s order without point of sale"
+msgid_plural "%(day)s · %(count)s orders without point of sale"
+msgstr[0] "%(day)s · %(count)s Bestellung ohne Abholstelle"
+msgstr[1] "%(day)s · %(count)s Bestellungen ohne Abholstelle"
 
 msgid "The next days"
 msgstr "Die nächsten Tage"

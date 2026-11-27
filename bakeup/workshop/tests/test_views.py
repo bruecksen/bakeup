@@ -3885,7 +3885,10 @@ def test_dashboard_shows_the_next_production_day_and_the_tab_of_its_phase(
         len([s for s in states if s == ProductionPlan.State.PRODUCED]),
     )
     assert summary["step"]["url"] == step_url
-    assert f'<a class="btn btn-primary" href="{step_url}">' in response.content.decode()
+    assert (
+        f'<a class="btn btn-primary btn-sm" href="{step_url}">'
+        in response.content.decode()
+    )
     assert step_url not in [link["url"] for link in summary["links"]]
     assert "15,00&nbsp;€" in response.content.decode()
 
@@ -3951,8 +3954,8 @@ def todo_setup(priced_product):
         plan_on(day, priced_product, ProductionPlan.State.PRODUCED)
         orders = [order_on(day, priced_product, 1) for _ in range(2)]
         text = (
-            f"{date_format(day.day_of_sale, 'D, d.m.')} ist produziert, "
-            "2 Bestellungen haben noch keine Abhol-E-Mail"
+            f"{date_format(day.day_of_sale, 'D, d.m.')} · "
+            "2 Bestellungen ohne Abhol-E-Mail"
         )
 
         def fix():
@@ -3979,8 +3982,8 @@ def todo_setup(priced_product):
             error_log={"a@example.com": "Mailbox voll", "b@example.com": "Unbekannt"},
         )
         text = (
-            f"Eine Abhol-E-Mail vom {date_format(day.day_of_sale, 'D, d.m.')} "
-            "hat 2 Empfänger nicht erreicht"
+            f"{date_format(day.day_of_sale, 'D, d.m.')} · "
+            "E-Mail an 2 Empfänger fehlgeschlagen"
         )
 
         def fix():
@@ -3996,9 +3999,7 @@ def todo_setup(priced_product):
 
     def day_without_plan():
         day = ProductionDayFactory(day_of_sale=today + timedelta(days=3))
-        text = (
-            f"{date_format(day.day_of_sale, 'D, d.m.')} hat noch keinen Produktionsplan"
-        )
+        text = f"{date_format(day.day_of_sale, 'D, d.m.')} · kein Produktionsplan"
 
         def fix():
             plan_on(day, priced_product, ProductionPlan.State.PLANNED)
@@ -4014,8 +4015,7 @@ def todo_setup(priced_product):
         day = ProductionDayFactory(day_of_sale=today + timedelta(days=5))
         order = order_on(day, priced_product, 1)
         text = (
-            f"1 Bestellung vom {date_format(day.day_of_sale, 'D, d.m.')} "
-            "hat keine Abholstelle"
+            f"{date_format(day.day_of_sale, 'D, d.m.')} · 1 Bestellung ohne Abholstelle"
         )
 
         def fix():

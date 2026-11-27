@@ -18066,14 +18066,14 @@ i.step-check-all {
   -webkit-box-pack: center;
       -ms-flex-pack: center;
           justify-content: center;
-  width: 28px;
-  width: 1.75rem;
-  height: 28px;
-  height: 1.75rem;
+  width: 20px;
+  width: 1.25rem;
+  height: 20px;
+  height: 1.25rem;
   padding: 0;
   color: transparent;
-  font-size: 12px;
-  font-size: 0.75rem;
+  font-size: 10px;
+  font-size: 0.625rem;
   background-color: #fff;
   border: 1.5px solid #ced4da;
   border-radius: 50%;
@@ -18118,7 +18118,16 @@ i.step-check-all {
   -webkit-box-flex: 1;
       -ms-flex: 1 1 auto;
           flex: 1 1 auto;
+  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
+  min-height: 32px;
+  min-height: 2rem;
+  padding: 4px 6px;
+  padding: 0.25rem 0.375rem;
+  font-size: 13px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
 
 .dashboard-todo-icon {

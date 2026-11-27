@@ -279,8 +279,8 @@ def get_dashboard_todos():
                 day,
                 "fas fa-envelope",
                 ngettext(
-                    "%(day)s is produced, %(count)s order has no pickup email yet",
-                    "%(day)s is produced, %(count)s orders have no pickup email yet",
+                    "%(day)s · %(count)s order without pickup email",
+                    "%(day)s · %(count)s orders without pickup email",
                     missing,
                 )
                 % {"day": _short_day(day.day_of_sale), "count": missing},
@@ -303,8 +303,8 @@ def get_dashboard_todos():
             mail.production_day,
             "fas fa-triangle-exclamation",
             ngettext(
-                "A pickup email of %(day)s didn't reach %(count)s recipient",
-                "A pickup email of %(day)s didn't reach %(count)s recipients",
+                "%(day)s · email failed for %(count)s recipient",
+                "%(day)s · email failed for %(count)s recipients",
                 failed,
             )
             % {"day": _short_day(mail.production_day.day_of_sale), "count": failed},
@@ -322,7 +322,7 @@ def get_dashboard_todos():
                 f"no-plan:{day.pk}",
                 day,
                 "fas fa-clipboard-list",
-                _("%(day)s has no production plan yet")
+                _("%(day)s · no production plan")
                 % {"day": _short_day(day.day_of_sale)},
                 get_production_day_url(day, "plan"),
             )
@@ -333,8 +333,8 @@ def get_dashboard_todos():
                 day,
                 "fas fa-location-dot",
                 ngettext(
-                    "%(count)s order of %(day)s has no point of sale",
-                    "%(count)s orders of %(day)s have no point of sale",
+                    "%(day)s · %(count)s order without point of sale",
+                    "%(day)s · %(count)s orders without point of sale",
                     day.orders_without_point,
                 )
                 % {

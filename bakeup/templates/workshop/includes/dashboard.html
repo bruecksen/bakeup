@@ -41,7 +41,7 @@
         </div>
       </dl>
       <div class="dashboard-next-actions">
-        <a class="btn btn-primary" href="{{ next_day.step.url }}"><i class="{{ next_day.step.icon }}" aria-hidden="true"></i> {{ next_day.step.label }}</a>
+        <a class="btn btn-primary btn-sm" href="{{ next_day.step.url }}"><i class="{{ next_day.step.icon }}" aria-hidden="true"></i> {{ next_day.step.label }}</a>
         {% for link in next_day.links %}
         <a class="dashboard-link" href="{{ link.url }}">{{ link.label }}</a>
         {% endfor %}
@@ -81,7 +81,7 @@
       <p class="dashboard-done">{% trans "No further production days are planned." %}</p>
       {% endif %}
       <div class="dashboard-card-footer">
-        <a class="dashboard-link" href="{% url 'workshop:production-day-calendar' %}"><i class="fas fa-calendar-days" aria-hidden="true"></i> {% trans "Calendar" %}</a>
+        <a class="btn btn-surface btn-sm" href="{% url 'workshop:production-day-calendar' %}"><i class="fas fa-calendar-days" aria-hidden="true"></i> {% trans "Calendar" %}</a>
       </div>
     </section>
 
