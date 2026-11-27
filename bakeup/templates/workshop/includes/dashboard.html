@@ -70,7 +70,7 @@
             <span class="dashboard-day-date"><span class="dashboard-day-weekday">{{ day.day_of_sale|date:"D" }}</span> <span class="dashboard-day-number">{{ day.day_of_sale|date:"j. M" }}</span></span>
             <span class="dashboard-day-sold">{% if day.published %}<span class="progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span>{% endif %}</span>
             <span class="dashboard-day-percent">{% if day.published %}{{ day.sold }}&nbsp;%{% endif %}</span>
-            <span class="dashboard-day-orders" title="{% blocktranslate count counter=day.order_count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}"><i class="fas fa-shopping-basket" aria-hidden="true"></i> {{ day.order_count }}<span class="visually-hidden"> {% trans "Orders" %}</span></span>
+            <span class="dashboard-day-orders" title="{% blocktranslate count counter=day.order_count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}"><i class="fas fa-shopping-basket" aria-hidden="true"></i> <span class="dashboard-day-count">{{ day.order_count }}</span><span class="visually-hidden"> {% trans "Orders" %}</span></span>
             <span class="dashboard-day-sales">{% if day.sales %}{{ day.sales|floatformat:0 }}&nbsp;€{% endif %}</span>
             {% if day.products %}{% include "workshop/includes/day_products_tip.html" with date=day.day_of_sale products=day.products %}{% endif %}
           </a>

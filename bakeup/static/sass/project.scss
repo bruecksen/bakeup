@@ -4046,12 +4046,14 @@ i.step-check-all {
     font-size: .75rem;
 }
 // The next days in the look of the week strip: weekday small, date bold,
-// the brand edge and the tint of the chips on hover. The list is a grid and
-// every row a subgrid of it, so bar, percent, orders and revenue keep their
-// columns in all rows; a day without revenue keeps its empty cell.
+// the brand edge and the tint of the chips on hover. Every row has the date
+// and its numbers on one line and the bar of the sold share over the whole
+// width under it. The list is a grid and every row a subgrid of it, so
+// orders, revenue and percent keep their columns in all rows; a day without
+// revenue keeps its empty cell.
 .dashboard-days-list {
     display: grid;
-    grid-template-columns: auto minmax(2.5rem, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     row-gap: .3125rem;
     margin: 0;
     padding: 0;
@@ -4067,9 +4069,10 @@ i.step-check-all {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    align-items: center;
+    align-items: baseline;
     column-gap: .875rem;
-    padding: .3125rem .75rem .3125rem .625rem;
+    row-gap: .3125rem;
+    padding: .375rem .75rem .5rem .625rem;
     color: $body-color;
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
@@ -4087,8 +4090,10 @@ i.step-check-all {
 }
 .dashboard-day-date {
     display: flex;
-    flex-direction: column;
-    line-height: 1.2;
+    align-items: baseline;
+    gap: .375rem;
+    grid-row: 1;
+    grid-column: 1;
     white-space: nowrap;
 }
 .dashboard-day-weekday {
@@ -4098,62 +4103,41 @@ i.step-check-all {
 .dashboard-day-number {
     font-weight: 700;
 }
-.dashboard-day-sold .progress {
-    height: .375rem;
-    background-color: rgba($black, .08);
+.dashboard-day-sold {
+    grid-row: 2;
+    grid-column: 1 / -1;
+
+    .progress {
+        height: .375rem;
+        background-color: rgba($black, .08);
+    }
 }
 .dashboard-day-percent,
 .dashboard-day-orders,
 .dashboard-day-sales {
+    grid-row: 1;
+    color: $text-muted;
     white-space: nowrap;
     text-align: right;
 }
-.dashboard-day-percent {
-    color: $text-muted;
-    font-size: .75rem;
-}
 .dashboard-day-orders {
-    color: $text-muted;
+    grid-column: 2;
 
     i {
         font-size: .75rem;
     }
 }
-.dashboard-day-sales {
-    color: $text-muted;
+// As wide as two digits, so the baskets stand under each other too.
+.dashboard-day-count {
+    display: inline-block;
+    min-width: 2ch;
 }
-// Narrow: the date with orders and revenue, under it the bar with its
-// percent, still on the shared columns.
-@container (max-width: 26rem) {
-    .dashboard-days-list {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-    .dashboard-day {
-        row-gap: .25rem;
-    }
-    .dashboard-day-date {
-        flex-direction: row;
-        align-items: baseline;
-        gap: .375rem;
-        grid-row: 1;
-        grid-column: 1;
-    }
-    .dashboard-day-orders {
-        grid-row: 1;
-        grid-column: 2;
-    }
-    .dashboard-day-sales {
-        grid-row: 1;
-        grid-column: 3;
-    }
-    .dashboard-day-sold {
-        grid-row: 2;
-        grid-column: 1 / 3;
-    }
-    .dashboard-day-percent {
-        grid-row: 2;
-        grid-column: 3;
-    }
+.dashboard-day-sales {
+    grid-column: 3;
+}
+.dashboard-day-percent {
+    grid-column: 4;
+    min-width: 3.25rem;
 }
 .dashboard-card-footer {
     margin-top: auto;
