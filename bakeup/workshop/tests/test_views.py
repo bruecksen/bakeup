@@ -3902,9 +3902,10 @@ def test_dashboard_without_production_days_offers_to_add_one(client, staff_user)
     assert response.context["todos"] == []
     assert "Es ist noch kein Produktionstag geplant." in response.content.decode()
     assert "Alles erledigt" in response.content.decode()
-    assert [action.url for action in response.context["actions"]] == [
-        reverse("workshop:production-day-add")
-    ]
+    assert (
+        f'<a class="btn btn-primary" href="{reverse("workshop:production-day-add")}">'
+        in response.content.decode()
+    )
 
 
 def test_dashboard_lists_the_days_after_the_next_one_nearest_first(
@@ -4479,4 +4480,64 @@ def test_adding_a_task_is_a_post_of_staff_only(client, user_kind, method):
     assert (response.status_code, getattr(response, "url", None)) == expected
     assert list(Task.objects.values_list("text", flat=True)) == (
         ["Mehl bestellen"] if user_kind == "staff" and method == "post" else []
+    )
+
+
+# The head of the dashboard.
+
+
+@pytest.mark.parametrize(
+    "offset, orders, tasks, expected",
+    [
+        # No upcoming day, nothing to do.
+        (None, 0, 0, "Kein Produktionstag geplant"),
+        (None, 0, 1, "Kein Produktionstag geplant · 1 Ding zu erledigen"),
+        (0, 1, 2, "Heute ist Produktionstag · 1 Bestellung · 2 Dinge zu erledigen"),
+        (1, 0, 0, "Nächster Produktionstag morgen ({date}) · 0 Bestellungen"),
+        (5, 2, 0, "Nächster Produktionstag in 5 Tagen ({date}) · 2 Bestellungen"),
+    ],
+)
+def test_dashboard_says_where_the_bakery_stands_under_the_greeting(
+    client, staff_user, priced_product, offset, orders, tasks, expected
+):
+    today = timezone.localdate()
+    ProductionDayFactory(day_of_sale=today - timedelta(days=1))
+    if offset is not None:
+        day = ProductionDayFactory(day_of_sale=today + timedelta(days=offset))
+        # A plan and a point of sale for every order: no hints to do.
+        plan_on(day, priced_product, ProductionPlan.State.PLANNED)
+        point = PointOfSale.objects.create(name="Markt")
+        for _ in range(orders):
+            order_on(day, priced_product, 1, point_of_sale=point)
+        expected = expected.format(date=date_format(day.day_of_sale, "D, j. M"))
+    for index in range(tasks):
+        Task.objects.create(text=f"Aufgabe {index}")
+
+    response = dashboard(client, staff_user)
+
+    assert response.context["status"] == expected
+    assert f'<p class="dashboard-status">{expected}</p>' in response.content.decode()
+
+
+def test_dashboard_head_shows_today_and_the_way_to_the_shop(client, staff_user):
+    today = timezone.localdate()
+
+    content = dashboard(client, staff_user).content.decode()
+
+    head = content[: content.index('<div class="dashboard">')]
+    assert (
+        f'<span class="dashboard-today">{date_format(today, "l, j. F")} · '
+        f"KW {today.isocalendar()[1]}</span>"
+    ) in head
+    assert (
+        '<a class="btn btn-surface btn-sm" href="/shop/" target="_blank" rel="noopener"'
+        in head
+    )
+    # Adding a day is no longer in the head, it is in the card of the next days.
+    add_url = reverse("workshop:production-day-add")
+    assert add_url not in head
+    days_card = content[content.index('class="dashboard-card dashboard-days"') :]
+    assert (
+        f'<a class="btn btn-surface btn-sm" href="{add_url}">'
+        in days_card[: days_card.index("</section>")]
     )

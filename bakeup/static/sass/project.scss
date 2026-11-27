@@ -3621,10 +3621,24 @@ i.step-check-all {
     font-weight: 600;
     line-height: 1.2;
 }
-.dashboard-today {
+// Under the greeting where the bakery stands, on the right today and its
+// week beside the quiet way to the shop. Narrow, the right side goes under.
+.dashboard-status {
     margin: .125rem 0 0;
     color: $text-muted;
     font-size: .875rem;
+}
+.dashboard-head-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+.dashboard-today {
+    color: $text-muted;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .dashboard-muted {
     color: $text-muted;
@@ -4140,6 +4154,9 @@ i.step-check-all {
     min-width: 3.25rem;
 }
 .dashboard-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
     margin-top: auto;
     padding-top: .75rem;
 }

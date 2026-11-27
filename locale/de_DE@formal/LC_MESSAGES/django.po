@@ -3342,3 +3342,28 @@ msgstr "Aufgabe hinzufügen"
 
 msgid "Add a task …"
 msgstr "Aufgabe hinzufügen …"
+
+msgid "No production day planned"
+msgstr "Kein Produktionstag geplant"
+
+msgid "Today is a production day"
+msgstr "Heute ist Produktionstag"
+
+#, python-format
+msgid "Next production day %(when)s (%(date)s)"
+msgstr "Nächster Produktionstag %(when)s (%(date)s)"
+
+#, python-format
+msgid "%(count)s order"
+msgid_plural "%(count)s orders"
+msgstr[0] "%(count)s Bestellung"
+msgstr[1] "%(count)s Bestellungen"
+
+#, python-format
+msgid "%(count)s thing to do"
+msgid_plural "%(count)s things to do"
+msgstr[0] "%(count)s Ding zu erledigen"
+msgstr[1] "%(count)s Dinge zu erledigen"
+
+msgid "View shop"
+msgstr "Shop ansehen"

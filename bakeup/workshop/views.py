@@ -76,6 +76,8 @@ from bakeup.workshop.dashboard import (
     get_greeting,
     get_key_figures,
     get_next_day_summary,
+    get_status_line,
+    get_today,
     get_todo_card,
     get_upcoming_days,
     get_weekly_revenue,
@@ -165,25 +167,17 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         next_day = ProductionDay.objects.upcoming().first()
         weekly = get_weekly_revenue()
+        summary = get_next_day_summary(next_day)
+        card = get_todo_card()
         context.update(
             greeting=get_greeting(self.request.user),
-            next_day=get_next_day_summary(next_day),
-            **get_todo_card(),
+            status=get_status_line(summary, card["todo_count"]),
+            today=get_today(),
+            next_day=summary,
+            **card,
             upcoming_days=get_upcoming_days(next_day),
             weekly=weekly,
             figures=get_key_figures(weekly),
-            # A quiet button: the one filled button of the page is the step
-            # the next production day is at.
-            actions=Actions(
-                [
-                    Action(
-                        _("Add production day"),
-                        reverse("workshop:production-day-add"),
-                        "fas fa-plus",
-                        kind="secondary",
-                    )
-                ]
-            ),
         )
         return context
 
