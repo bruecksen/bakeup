@@ -14982,6 +14982,8 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
   -webkit-box-align: center;
       -ms-flex-align: center;
           align-items: center;
@@ -15231,6 +15233,10 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 
 .btn-surface.btn-finish i {
   color: #198754;
+}
+
+.workshop-main {
+  min-width: 0;
 }
 
 .day-header {
@@ -17604,41 +17610,88 @@ i.step-check-all {
     width: 7rem;
   }
   .production-card-header {
-    gap: 0.25rem 0.5rem;
-    padding: 0.375rem 0.75rem;
-  }
-  .production-card-title {
-    -webkit-box-flex: 1;
-        -ms-flex: 1 1 0px;
-            flex: 1 1 0;
     gap: 0.5rem;
-    min-width: 0;
-  }
-  .production-card-chevron {
-    -ms-flex-preferred-size: 0.75rem;
-        flex-basis: 0.75rem;
-    font-size: 1rem;
-  }
-  .production-card-qty {
-    min-width: 0;
-    font-size: 1.25rem;
-  }
-  .production-card-weight {
-    min-width: 0;
-    font-size: 0.9375rem;
-  }
-  .production-card-name {
-    gap: 0.5rem;
-    font-size: 1rem;
-  }
-  .production-card-total {
-    font-size: 0.8125rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.625rem;
   }
   .production-card .card-body {
     padding: 0.75rem;
   }
   .production-step {
     padding: 0.5rem;
+  }
+}
+.production-card-header {
+  container: production-card/inline-size;
+}
+
+@container production-card (max-width: 36rem) {
+  .production-card-title {
+    display: grid;
+    -webkit-box-flex: 1;
+        -ms-flex: 1 1 0px;
+            flex: 1 1 0;
+    grid-template-columns: 0.75rem 2.75rem auto minmax(0, 1fr);
+    -webkit-box-align: baseline;
+        -ms-flex-align: baseline;
+            align-items: baseline;
+    gap: 0.0625rem 0.5rem;
+    min-width: 0;
+  }
+  .production-card-chevron {
+    grid-row: 1/span 2;
+    grid-column: 1;
+    align-self: center;
+    font-size: 1rem;
+  }
+  .production-card-qty {
+    grid-row: 1/span 2;
+    grid-column: 2;
+    align-self: center;
+    min-width: 0;
+    font-size: 1.25rem;
+  }
+  .production-card-name,
+  .production-card-product {
+    display: contents;
+  }
+  .production-card-product-name {
+    grid-row: 1;
+    grid-column: 3/-1;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-transform: uppercase;
+    overflow-wrap: break-word;
+    -webkit-hyphens: auto;
+        -ms-hyphens: auto;
+            hyphens: auto;
+  }
+  .production-card-weight {
+    grid-row: 2;
+    grid-column: 3;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+  .production-card-total {
+    grid-row: 2;
+    grid-column: 4;
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .production-progress {
+    grid-row: 3;
+    grid-column: 3/-1;
+    -webkit-box-flex: 0;
+        -ms-flex: none;
+            flex: none;
+    margin-top: 0.25rem;
+  }
+  .production-card-actions {
+    -webkit-box-flex: 0;
+        -ms-flex: 0 0 auto;
+            flex: 0 0 auto;
+    gap: 0.375rem;
   }
 }
 @media print {

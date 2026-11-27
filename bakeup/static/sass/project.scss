@@ -1459,6 +1459,9 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 // hidden for screen readers, the switcher is links and a button.
 .day-title {
     display: flex;
+    // Where the date and the actions don't fit in one row, the actions go
+    // under the date instead of out of the page.
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
@@ -1671,6 +1674,13 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 // Finishing a plan is a quiet button too, the tick keeps the colour of done.
 .btn-surface.btn-finish i {
     color: $success;
+}
+
+// The page beside the sidebar may get narrower than its widest line, so a
+// row that can scroll or wrap in itself (the tabs of a day, a toolbar)
+// doesn't push the whole page out of the window.
+.workshop-main {
+    min-width: 0;
 }
 
 // Production day: the day is switched and acted on in the title row, the
@@ -3493,38 +3503,83 @@ i.step-check-all {
         width: 7rem;
     }
     .production-card-header {
-        gap: .25rem .5rem;
-        padding: .375rem .75rem;
-    }
-    .production-card-title {
-        flex: 1 1 0;
         gap: .5rem;
-        min-width: 0;
-    }
-    .production-card-chevron {
-        flex-basis: .75rem;
-        font-size: 1rem;
-    }
-    .production-card-qty {
-        min-width: 0;
-        font-size: 1.25rem;
-    }
-    .production-card-weight {
-        min-width: 0;
-        font-size: .9375rem;
-    }
-    .production-card-name {
-        gap: .5rem;
-        font-size: 1rem;
-    }
-    .production-card-total {
-        font-size: .8125rem;
+        padding: .5rem .5rem .5rem .625rem;
     }
     .production-card .card-body {
         padding: .75rem;
     }
     .production-step {
         padding: .5rem;
+    }
+}
+
+// A narrow card of the plan, on a phone or beside the open sidebar of a
+// tablet, has two lines: the name, under it the weight of a piece and of
+// all, the number of pieces in front of both in a column of its own, so the
+// names of all cards start at the same place. By the width of the card, not
+// of the window.
+.production-card-header {
+    container: production-card / inline-size;
+}
+@container production-card (max-width: 36rem) {
+    .production-card-title {
+        display: grid;
+        flex: 1 1 0;
+        grid-template-columns: .75rem 2.75rem auto minmax(0, 1fr);
+        align-items: baseline;
+        gap: .0625rem .5rem;
+        min-width: 0;
+    }
+    .production-card-chevron {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+        align-self: center;
+        font-size: 1rem;
+    }
+    .production-card-qty {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: center;
+        min-width: 0;
+        font-size: 1.25rem;
+    }
+    .production-card-name,
+    .production-card-product {
+        display: contents;
+    }
+    .production-card-product-name {
+        grid-row: 1;
+        grid-column: 3 / -1;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.25;
+        text-transform: uppercase;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+    .production-card-weight {
+        grid-row: 2;
+        grid-column: 3;
+        min-width: 0;
+        font-size: .875rem;
+    }
+    .production-card-total {
+        grid-row: 2;
+        grid-column: 4;
+        font-size: .8125rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .production-progress {
+        grid-row: 3;
+        grid-column: 3 / -1;
+        flex: none;
+        margin-top: .25rem;
+    }
+    .production-card-actions {
+        flex: 0 0 auto;
+        gap: .375rem;
     }
 }
 
