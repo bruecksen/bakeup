@@ -18082,7 +18082,6 @@ i.step-check-all {
 }
 .dashboard-tick:hover, .dashboard-tick:focus-visible {
   color: #198754;
-  background-color: rgba(25, 135, 84, 0.08);
   border-color: #198754;
 }
 .dashboard-tick:active {
@@ -18236,7 +18235,7 @@ i.step-check-all {
     width: 2.5rem;
     height: 2.5rem;
     font-size: 1.125rem;
-    background-color: rgba(25, 135, 84, 0.12);
+    background-color: rgba(0, 0, 0, 0.06);
     border-radius: 50%;
   }
 }

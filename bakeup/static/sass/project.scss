@@ -3873,7 +3873,6 @@ i.step-check-all {
     &:hover,
     &:focus-visible {
         color: $success;
-        background-color: rgba($success, .08);
         border-color: $success;
     }
     &:active {
@@ -3972,7 +3971,7 @@ i.step-check-all {
                 width: 2.5rem;
                 height: 2.5rem;
                 font-size: 1.125rem;
-                background-color: rgba($success, .12);
+                background-color: rgba($black, .06);
                 border-radius: 50%;
             }
         }
