@@ -1651,8 +1651,10 @@ class ProductionDayMixin(object):
                 instance.production_day = production_day
                 instance.save()
         # Abo orders are only created for products that became orderable with
-        # this save: added as published, published now, or swapped in. Saving
-        # anything else must not bring back orders that were removed.
+        # this save, for all or for more customers: added as published,
+        # published now, swapped in, opened to another group or given a new
+        # maximum. Saving anything else must not bring back orders that were
+        # removed.
         products = [
             instance.product_id
             for instance in formset.new_objects
@@ -1661,7 +1663,9 @@ class ProductionDayMixin(object):
             instance.product_id
             for instance, changed_fields in formset.changed_objects
             if instance.is_published
-            and {"is_published", "product"}.intersection(changed_fields)
+            and {"is_published", "product", "group", "max_quantity"}.intersection(
+                changed_fields
+            )
         ]
         if products:
             positions = production_day.create_template_orders(

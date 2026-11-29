@@ -34,7 +34,7 @@ from bakeup.shop.tests.factories import (
     CustomerOrderTemplateSkipFactory,
 )
 from bakeup.users.models import User
-from bakeup.users.tests.factories import UserFactory
+from bakeup.users.tests.factories import GroupFactory, UserFactory
 from bakeup.workshop.models import (
     Instruction,
     Product,
@@ -1298,6 +1298,106 @@ def test_saving_a_production_day_creates_abo_orders_only_for_newly_published_pro
     assert [
         str(message) for message in get_messages(response.wsgi_request)
     ] == shown_messages
+
+
+def abo_customer_of(product, quantity, group=None):
+    customer = UserFactory().customer
+    if group:
+        customer.user.groups.add(group)
+    CustomerOrderTemplatePositionFactory(
+        order_template=CustomerOrderTemplateFactory(customer=customer),
+        product=product,
+        quantity=quantity,
+    )
+    return customer
+
+
+def test_opening_a_published_product_to_more_customers_creates_their_abo_orders(
+    client, staff_user, abo_products, production_day_form_data
+):
+    # Regression test for the follow-up of #608: a product published for one
+    # group first and opened step by step never got the abo orders of the
+    # customers outside the first group.
+    bread = abo_products["Bread"]
+    early, neighbours = (
+        GroupFactory(name="Brotkumpels"),
+        GroupFactory(name="Nachbarschaft"),
+    )
+    early_bird = abo_customer_of(bread, 1, early)
+    neighbour = abo_customer_of(bread, 2, neighbours)
+    anyone = abo_customer_of(bread, 3)
+    production_day = ProductionDayFactory()
+    row = ProductionDayProductFactory(
+        production_day=production_day, product=bread, is_published=False
+    )
+    url = reverse("workshop:production-day-update", kwargs={"pk": production_day.pk})
+    client.force_login(staff_user)
+
+    def save_with(group):
+        response = client.post(
+            url,
+            production_day_form_data(
+                production_day.day_of_sale,
+                [
+                    {
+                        "id": row.pk,
+                        "product": bread,
+                        "is_published": True,
+                        "group": group,
+                    }
+                ],
+            ),
+        )
+        assert response.status_code == 302, response.content.decode()[:500]
+        return sorted(
+            CustomerOrderPosition.objects.values_list("order__customer", "quantity")
+        )
+
+    # Published for the first group only.
+    assert save_with(early) == [(early_bird.pk, 1)]
+    # Opened to the second group instead.
+    assert save_with(neighbours) == sorted([(early_bird.pk, 1), (neighbour.pk, 2)])
+    # Opened to everybody.
+    assert save_with(None) == sorted(
+        [(early_bird.pk, 1), (neighbour.pk, 2), (anyone.pk, 3)]
+    )
+
+
+def test_raising_the_maximum_of_a_published_product_creates_the_missing_abo_orders(
+    client, staff_user, abo_products, production_day_form_data
+):
+    bread = abo_products["Bread"]
+    customers = [abo_customer_of(bread, 2), abo_customer_of(bread, 2)]
+    production_day = ProductionDayFactory()
+    # Sold out by the first abo order.
+    row = ProductionDayProductFactory(
+        production_day=production_day, product=bread, is_published=False, max_quantity=2
+    )
+    url = reverse("workshop:production-day-update", kwargs={"pk": production_day.pk})
+    client.force_login(staff_user)
+
+    def save_with(max_quantity):
+        response = client.post(
+            url,
+            production_day_form_data(
+                production_day.day_of_sale,
+                [
+                    {
+                        "id": row.pk,
+                        "product": bread,
+                        "is_published": True,
+                        "max_quantity": max_quantity,
+                    }
+                ],
+            ),
+        )
+        assert response.status_code == 302, response.content.decode()[:500]
+        return sorted(
+            CustomerOrderPosition.objects.values_list("order__customer", "quantity")
+        )
+
+    assert [quantity for _customer, quantity in save_with(2)] == [2]
+    assert save_with(10) == sorted((customer.pk, 2) for customer in customers)
 
 
 def test_moving_a_production_day_keeps_the_opt_out_when_the_product_gets_published(
