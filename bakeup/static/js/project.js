@@ -1868,3 +1868,42 @@ document.addEventListener('click', function (event) {
         row.hidden = true;
     }
 });
+
+// Lists of the workshop (workshop/list_base.html): the toolbar is a GET
+// form that htmx sends while typing and on a change of a filter, the table
+// under it is swapped and the URL pushed. Empty fields stay out of the URL.
+// Where the filters are kept in a cookie (data-filters-kept) an empty query
+// would bring the kept ones back, "reset-filters" drops them instead.
+document.addEventListener("htmx:config:request", function(event) {
+    var form = event.target.closest && event.target.closest(".list-toolbar");
+    if (!form) return;
+    var body = event.detail.ctx.request.body;
+    if (!body || !body.getAll) return;
+    var names = [];
+    body.forEach(function(value, name) {
+        if (names.indexOf(name) < 0) names.push(name);
+    });
+    names.forEach(function(name) {
+        var filled = body.getAll(name).filter(function(value) { return value !== ""; });
+        body.delete(name);
+        filled.forEach(function(value) { body.append(name, value); });
+    });
+    if (!body.keys().next().done) return;
+    if (form.hasAttribute("data-filters-kept")) body.append("reset-filters", "1");
+});
+document.addEventListener("htmx:after:history:push", function() {
+    if (!document.querySelector(".list-toolbar")) return;
+    if (/[?&]reset-filters/.test(location.search)) {
+        history.replaceState(history.state, "", location.pathname);
+    }
+});
+// The ⋮ menu of a row opens out of the table, which cuts off what is wider
+// than itself.
+function initRowMenus() {
+    if (!window.bootstrap) return;
+    document.querySelectorAll(".row-actions [data-bs-toggle='dropdown']").forEach(function(toggle) {
+        bootstrap.Dropdown.getOrCreateInstance(toggle, {popperConfig: {strategy: "fixed"}});
+    });
+}
+document.addEventListener("DOMContentLoaded", initRowMenus);
+document.addEventListener("htmx:after:swap", initRowMenus);

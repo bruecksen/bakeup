@@ -4476,3 +4476,276 @@ i.step-check-all {
         color: $body-color;
     }
 }
+
+// The lists of the workshop (workshop/list_base.html): the title with the
+// one action that adds an entry, a toolbar with the search and the filters,
+// then the table as a card with its pages under it. Only the table scrolls
+// sideways, the head and the toolbar stay where they are.
+.list-page {
+    min-width: 0;
+}
+.list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin: .5rem 0 .875rem;
+
+    .list-title {
+        min-width: 0;
+        margin: 0;
+        font-size: 1.75rem;
+        overflow-wrap: anywhere;
+    }
+    .action-bar {
+        flex-wrap: nowrap;
+        margin-left: auto;
+    }
+}
+.list-toolbar {
+    justify-content: flex-start;
+
+    .list-search {
+        margin-right: 0;
+    }
+    .list-filters {
+        gap: .5rem;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    .list-filter {
+        margin: 0;
+    }
+    .list-filter .form-select {
+        width: auto;
+        max-width: 13rem;
+    }
+    .list-filter-count:empty,
+    .list-reset:empty {
+        display: none;
+    }
+    // Downloads are at the end of the row, opposite the search.
+    .list-export {
+        margin-left: auto;
+    }
+}
+@include media-breakpoint-up(lg) {
+    // Where there is room the filters are in the row, the button that
+    // opens them is gone.
+    .list-toolbar .list-filters.collapse {
+        display: flex;
+    }
+}
+@include media-breakpoint-down(lg) {
+    // Beside the open sidebar of a tablet and on a phone the filters open
+    // under their button, one per row.
+    .list-toolbar {
+        .list-filters {
+            flex: 1 1 100%;
+            order: 1;
+        }
+        .list-filters.show,
+        .list-filters.collapsing {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+        }
+        .list-filter .form-select {
+            width: 100%;
+            max-width: none;
+        }
+    }
+}
+.list-card {
+    padding: 0;
+    overflow: hidden;
+}
+.list-table {
+    --bs-table-bg: #{$white};
+
+    th,
+    td {
+        padding: .625rem .75rem;
+        white-space: nowrap;
+    }
+    td {
+        vertical-align: middle;
+    }
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+    thead th a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: $primary;
+        }
+    }
+    // The column the list is sorted by, with the direction.
+    thead th.asc a,
+    thead th.desc a {
+        color: $primary;
+    }
+    thead th.asc a::after {
+        content: " ↑";
+    }
+    thead th.desc a::after {
+        content: " ↓";
+    }
+    .col-number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    // Free text takes the room it needs and wraps.
+    .col-wrap {
+        min-width: 9rem;
+        white-space: normal;
+    }
+    // The ⋮ menu of a row stays at the edge while the table scrolls under
+    // it. The open menu lies over the cells of the rows below.
+    .col-actions {
+        position: sticky;
+        right: 0;
+        width: 1%;
+        padding-top: .25rem;
+        padding-bottom: .25rem;
+        text-align: right;
+        // What scrolls under it fades out at its edge.
+        background: linear-gradient(to right, rgba($white, 0), $white .5rem);
+    }
+    tr:has(.dropdown-menu.show) .col-actions {
+        z-index: 2;
+    }
+    // Long names of products wrap, down to a width that still reads.
+    .order-positions {
+        min-width: 12rem;
+        white-space: normal;
+    }
+}
+.cell-truncate {
+    display: inline-block;
+    max-width: 26rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+.list-check {
+    color: $success;
+}
+// A yes of a row, where a column of ticks and crosses would be noise.
+.list-chip {
+    display: inline-block;
+    padding: .0625rem .5rem;
+    color: $body-color;
+    font-size: .75rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    border: 1px solid $gray-300;
+    border-radius: 50rem;
+}
+.row-actions {
+    display: inline-block;
+
+    > .btn {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border-color: transparent;
+        background-color: transparent;
+
+        &:hover,
+        &.show {
+            border-color: $gray-300;
+            background-color: mix($primary, $white, 8%);
+        }
+        i {
+            color: $text-muted;
+        }
+    }
+}
+.list-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin-top: .75rem;
+
+    .btn {
+        --bs-btn-padding-y: #{$btn-padding-y-sm};
+        --bs-btn-padding-x: #{$btn-padding-x-sm};
+        --bs-btn-font-size: #{$btn-font-size-sm};
+        --bs-btn-border-radius: #{$btn-border-radius-sm};
+        min-width: 2.25rem;
+        font-variant-numeric: tabular-nums;
+
+        &.active {
+            color: $primary;
+            font-weight: 600;
+        }
+    }
+    .list-page-numbers {
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+    }
+    .list-page-gap,
+    .list-page-status {
+        color: $text-muted;
+        font-size: .875rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .list-page-status {
+        display: none;
+    }
+}
+@include media-breakpoint-down(md) {
+    // On a phone everything that is tapped is as high as a thumb: the
+    // search has the row.
+    .list-page {
+        .list-head .btn,
+        .list-toolbar .btn,
+        .list-toolbar .form-control,
+        .list-toolbar .form-select,
+        .list-toolbar .input-group-text,
+        .list-pagination .btn {
+            min-height: 2.75rem;
+            font-size: 1rem;
+        }
+        .list-head .btn,
+        .list-toolbar .btn,
+        .list-pagination .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .375rem;
+        }
+    }
+    .list-head .list-title {
+        font-size: 1.5rem;
+    }
+    .list-toolbar {
+        .list-search {
+            flex: 1 1 100%;
+        }
+    }
+    .row-actions > .btn {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+    .list-pagination {
+        justify-content: space-between;
+
+        .list-page-numbers {
+            display: none;
+        }
+        .list-page-status {
+            display: inline;
+        }
+        .list-page-step {
+            flex: 0 0 auto;
+            min-width: 6.5rem;
+        }
+    }
+}

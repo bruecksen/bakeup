@@ -3237,3 +3237,46 @@ msgstr "Aufgabe hinzufügen …"
 
 msgid "View shop"
 msgstr "Shop ansehen"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Previous page"
+msgstr "Zurück"
+
+msgid "Next page"
+msgstr "Weiter"
+
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "Seite %(page)s von %(pages)s"
+
+msgid "Nothing matches."
+msgstr "Nichts gefunden."
+
+msgid "Change the search or reset the filters."
+msgstr "Ändere die Suche oder setze die Filter zurück."
+
+msgid "Nothing here yet."
+msgstr "Hier ist noch nichts."
+
+msgid "No orders yet."
+msgstr "Noch keine Bestellungen."
+
+msgid "Orders come in from the shop, or you add them on a production day."
+msgstr "Bestellungen kommen aus dem Shop, oder du legst sie an einem Produktionstag an."
+
+msgid "Mark as collected"
+msgstr "Als abgeholt markieren"
+
+msgid "Mark as not collected"
+msgstr "Als nicht abgeholt markieren"
+
+msgid "Select a month"
+msgstr "Wähle einen Monat"

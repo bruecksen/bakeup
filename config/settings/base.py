@@ -510,11 +510,11 @@ WAGTAILADMIN_RICH_TEXT_EDITORS = {
         },
     },
 }
+# The lists of the workshop: tables/workshop_table.html puts the table in a
+# card with its pagination and its empty state.
+DJANGO_TABLES2_TEMPLATE = "tables/workshop_table.html"
 DJANGO_TABLES2_TABLE_ATTRS = {
-    "class": "table table-white table-hover shadow",
-    "thead": {
-        "class": "",
-    },
+    "class": "table align-middle day-orders list-table",
 }
 
 CURRENCIES = ("EUR",)

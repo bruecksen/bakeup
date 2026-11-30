@@ -25,6 +25,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.cache import patch_vary_headers
 from django.utils.datastructures import MultiValueDict
 from django.utils.dates import WEEKDAYS_ABBR
 from django.utils.timezone import now
@@ -101,7 +102,6 @@ from bakeup.workshop.forms import (
     ProductTotalDoughWeightForm,
     ReminderMessageForm,
     SelectProductForm,
-    SelectProductionDayForm,
     TaskForm,
     WaterTemperatureForm,
     ingredient_choices,
@@ -640,6 +640,114 @@ class RecipeDetailView(StaffPermissionsMixin, DetailView):
         qs = super().get_queryset()
         qs = qs.filter(is_sellable=True)
         return qs
+
+
+class WorkshopListMixin:
+    """A list of the workshop: the title with the action that adds an entry,
+    a toolbar with the search and the filters, the table with its pagination
+    and its empty state (workshop/list_base.html).
+
+    Searching, filtering, sorting and turning the page ask with htmx and get
+    only the table and what the toolbar shows of the filters
+    (workshop/includes/list_partial.html), every other request the page.
+    """
+
+    partial_template_name = "workshop/includes/list_partial.html"
+    list_title = ""
+    add_url = ""
+    add_label = ""
+    empty_icon = "far fa-folder-open"
+    empty_title = _("Nothing here yet.")
+    empty_text = ""
+
+    def get_list_title(self):
+        return self.list_title
+
+    def get_add_url(self):
+        return self.add_url
+
+    def get_list_actions(self):
+        """The buttons of the head: the one that adds an entry, anything else
+        goes into the menu."""
+        actions = Actions()
+        if self.get_add_url():
+            actions.append(
+                Action(
+                    self.add_label,
+                    self.get_add_url(),
+                    icon="fas fa-plus",
+                    kind="primary",
+                )
+            )
+        return actions
+
+    def get_list_exports(self):
+        """Downloads of the list as it is filtered: (label, url)."""
+        return []
+
+    def get_export_url(self, url=None, **params):
+        query = self.request.GET.copy()
+        for key, value in params.items():
+            query[key] = value
+        return "{}?{}".format(url or self.request.path, query.urlencode())
+
+    def get_filter_state(self):
+        """The search and the other filters of the toolbar, and how many of
+        them narrow the list."""
+        filterset = getattr(self, "filterset", None)
+        if filterset is None:
+            return {"search_field": None, "filter_fields": [], "filter_count": 0}
+        fields = [field for field in filterset.form if field.name != "search"]
+        return {
+            "search_field": (
+                filterset.form["search"] if "search" in filterset.form.fields else None
+            ),
+            "filter_fields": fields,
+            "filter_count": len(
+                [field for field in fields if self.request.GET.get(field.html_name)]
+            ),
+        }
+
+    def is_partial_request(self):
+        htmx = getattr(self.request, "htmx", None)
+        # Going back in the history restores the whole page.
+        return bool(htmx) and not htmx.history_restore_request
+
+    def get_template_names(self):
+        if self.is_partial_request():
+            return [self.partial_template_name]
+        return super().get_template_names()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        state = self.get_filter_state()
+        context.update(state)
+        context.update(
+            {
+                "list_title": self.get_list_title(),
+                "list_actions": self.get_list_actions(),
+                "list_exports": self.get_list_exports(),
+                "is_filtered": bool(
+                    state["filter_count"] or self.request.GET.get("search")
+                ),
+                # Their filters are kept in a cookie, an empty query brings
+                # them back and only "reset-filters" drops them.
+                "filters_are_kept": self.request.path
+                in settings.PERSISTENT_FILTERS_URLS,
+                "add_url": self.get_add_url(),
+                "add_label": self.add_label,
+                "empty_icon": self.empty_icon,
+                "empty_title": self.empty_title,
+                "empty_text": self.empty_text,
+            }
+        )
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        # The same URL answers with the page or with a part of it.
+        patch_vary_headers(response, ["HX-Request"])
+        return response
 
 
 class RecipeListView(StaffPermissionsMixin, SingleTableMixin, FilterView):
@@ -1384,8 +1492,14 @@ def production_plan_cancel_view(request, pk):
 @require_POST
 @staff_member_required(login_url="login")
 def customer_order_toggle_picked_up_view(request, pk):
-    customer_order = CustomerOrder.objects.get(pk=pk)
+    customer_order = get_object_or_404(CustomerOrder, pk=pk)
     customer_order.positions.all().update(is_picked_up=not customer_order.is_picked_up)
+    if "row" in request.GET:
+        # From the orders list, which swaps the row of the order.
+        table = CustomerOrderTable(
+            CustomerOrder.objects.filter(pk=pk).with_is_first_order()
+        )
+        return render(request, "tables/workshop_table_rows.html", {"table": table})
     return HttpResponse()
 
 
@@ -3305,12 +3419,21 @@ class CustomerUpdateView(StaffPermissionsMixin, UpdateView):
 
 
 class CustomerOrderListView(
-    StaffPermissionsMixin, TableExportMixin, SingleTableMixin, FilterView
+    StaffPermissionsMixin,
+    WorkshopListMixin,
+    TableExportMixin,
+    SingleTableMixin,
+    FilterView,
 ):
     model = CustomerOrder
     table_class = CustomerOrderTable
     filterset_class = CustomerOrderFilter
     template_name = "workshop/order_list.html"
+    # Orders are added on their production day, the list has no button for it.
+    list_title = _("Orders")
+    empty_icon = "fas fa-shopping-basket"
+    empty_title = _("No orders yet.")
+    empty_text = _("Orders come in from the shop, or you add them on a production day.")
 
     def get_queryset(self):
         return super().get_queryset().with_is_first_order()
@@ -3319,10 +3442,14 @@ class CustomerOrderListView(
     def export_name(self):
         return "orders-{}".format(now().strftime("%Y%m%d-%H%M%S"))
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["form_add_order"] = SelectProductionDayForm()
-        return context
+    def get_list_exports(self):
+        return [
+            (_("Export as CSV"), self.get_export_url(_export="csv")),
+            (
+                _("Export easybill"),
+                self.get_export_url(reverse("workshop:order-export-easybill")),
+            ),
+        ]
 
 
 class GroupDeleteView(StaffPermissionsMixin, DeleteView):
@@ -3349,15 +3476,6 @@ class GroupListView(StaffPermissionsMixin, SingleTableView):
     model = Group
     table_class = GroupTable
     template_name = "workshop/group_list.html"
-
-    # @property
-    # def export_name(self):
-    #     return "orders-{}".format(now().strftime("%Y%m%d-%H%M%S"))
-
-    # def get_context_data(self, **kwargs):
-    #     context = super().get_context_data(**kwargs)
-    #     context['form_add_order'] = SelectProductionDayForm()
-    #     return context
 
 
 class GroupCreateView(StaffPermissionsMixin, CreateView):

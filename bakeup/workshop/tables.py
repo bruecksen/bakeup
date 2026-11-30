@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group
 from django.db.models import Q
 from django.db.models.functions import Lower, TruncMonth
 from django.utils import formats
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django_tables2.utils import A
 from taggit.models import Tag
@@ -18,6 +19,30 @@ from bakeup.shop.models import (
     ProductionDay,
 )
 from bakeup.workshop.models import Category, Product, ProductionPlan
+
+NUMBER_ATTRS = {"th": {"class": "col-number"}, "td": {"class": "col-number"}}
+WRAP_ATTRS = {"td": {"class": "col-wrap"}}
+
+
+def actions_column(template_name):
+    """The ⋮ menu of a row, the last column. It sticks to the edge of a
+    table that scrolls sideways."""
+    return tables.TemplateColumn(
+        template_name=template_name,
+        verbose_name="",
+        orderable=False,
+        exclude_from_export=True,
+        attrs={"th": {"class": "col-actions"}, "td": {"class": "col-actions"}},
+    )
+
+
+class TruncatedColumn(tables.Column):
+    """Long text on one line, cut off, with all of it as the title."""
+
+    def render(self, value):
+        return format_html(
+            '<span class="cell-truncate" title="{}">{}</span>', value, value
+        )
 
 
 class ProductFilter(django_filters.FilterSet):
@@ -90,8 +115,8 @@ class CustomerOrderFilter(django_filters.FilterSet):
     )
     month = django_filters.ChoiceFilter(
         method="filter_by_month",
-        label="Monat",
-        empty_label="Monat auswählen",
+        label=_("Month"),
+        empty_label=_("Select a month"),
     )
     search = django_filters.filters.CharFilter(
         method="filter_search", label=_("Search")
@@ -139,19 +164,30 @@ class CustomerOrderFilter(django_filters.FilterSet):
 
 
 class CustomerOrderTable(tables.Table):
-    # order_nr = tables.LinkColumn('workshop:order-update', args=[A('pk')], verbose_name='#', order_by='pk')
-    # order_nr = tables.LinkColumn(verbose_name='#', order_by='pk')
+    # The first column of a list leads to its entry, an order has no page
+    # but its form.
+    number = tables.LinkColumn(
+        "workshop:order-update",
+        args=[A("pk")],
+        accessor="pk",
+        verbose_name="#",
+        exclude_from_export=True,
+    )
     production_day = tables.LinkColumn(
         "workshop:production-day-detail",
-        args=[A("production_day.pk")],
+        args=[A("production_day__pk")],
         verbose_name=_("Production Day"),
     )
     customer = tables.TemplateColumn(
         template_name="tables/customer_order_customer_column.html",
         verbose_name=_("Customer"),
     )
+    # Shown under the customer, a column of its own only in the export.
     email = tables.TemplateColumn(
-        "{{ record.customer.user.email }}", verbose_name=_("eMail"), orderable=False
+        "{{ record.customer.user.email }}",
+        verbose_name=_("eMail"),
+        orderable=False,
+        visible=False,
     )
     positions = tables.TemplateColumn(
         template_name="tables/customer_order_positions_column.html",
@@ -159,9 +195,10 @@ class CustomerOrderTable(tables.Table):
         orderable=False,
     )
     price_total = tables.TemplateColumn(
-        "{% if record.price_total %}<nobr>{{ record.price_total }} €</nobr>{% endif %}",
+        "{% if record.price_total %}{{ record.price_total }} €{% endif %}",
         verbose_name=_("Sum"),
         orderable=False,
+        attrs=NUMBER_ATTRS,
     )
     collected = tables.TemplateColumn(
         template_name="tables/customer_order_collected_column.html",
@@ -174,15 +211,12 @@ class CustomerOrderTable(tables.Table):
     first_order = tables.Column(
         empty_values=(), verbose_name=_("First order"), visible=False
     )
-    actions = tables.TemplateColumn(
-        template_name="tables/customer_order_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
-    )
+    actions = actions_column("tables/customer_order_actions_column.html")
     note = tables.TemplateColumn(
         "{{ record.notes.first.content|default:'' }}",
         verbose_name=_("Note"),
         orderable=False,
+        attrs=WRAP_ATTRS,
     )
 
     class Meta:
@@ -198,6 +232,7 @@ class CustomerOrderTable(tables.Table):
             "note",
             "first_order",
         )
+        sequence = ("number", "...")
 
     def value_customer(self, record):
         return record.customer or ""
@@ -214,7 +249,7 @@ class CustomerOrderTable(tables.Table):
                 "{}x {}{}".format(
                     position.quantity,
                     position.product,
-                    " {}".format(position.price_total) or "",
+                    " {}".format(position.price_total) if position.price_total else "",
                 )
                 for position in value.all()
             ]

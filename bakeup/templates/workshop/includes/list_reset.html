@@ -1,0 +1,2 @@
+{% load i18n %}
+<span id="list-reset" class="list-reset">{% if is_filtered %}<a href="{{ request.path }}?reset-filters" class="btn btn-surface"><i class="fas fa-times" aria-hidden="true"></i> {% trans "Reset" %}</a>{% endif %}</span>
