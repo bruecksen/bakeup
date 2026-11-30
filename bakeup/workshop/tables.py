@@ -99,6 +99,11 @@ class ProductTable(tables.Table):
         orderable=False,
         attrs=NUMBER_ATTRS,
     )
+    # In how many recipes an ingredient or a dough is: what is still needed
+    # and what can go.
+    used_in = tables.Column(
+        verbose_name=_("Used in"), attrs=NUMBER_ATTRS, empty_values=(None, 0)
+    )
     action = actions_column("tables/product_action_column.html")
 
     class Meta:

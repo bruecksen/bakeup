@@ -776,6 +776,9 @@ class RecipeListView(StaffPermissionsMixin, ProductListMixin):
     def get_queryset(self):
         return super().get_queryset().filter(is_sellable=True)
 
+    def get_table_kwargs(self):
+        return {"exclude": ("used_in",)}
+
 
 class ProductListView(StaffPermissionsMixin, ProductListMixin):
     add_url = reverse_lazy("workshop:product-add")
@@ -790,7 +793,14 @@ class ProductListView(StaffPermissionsMixin, ProductListMixin):
         return _("Ingredients & doughs")
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        # The recipes it is in, not their copies in the production plans.
+        used_in = Count(
+            "childs",
+            filter=Q(childs__parent__product_template__isnull=True),
+            distinct=True,
+        )
+        # Counting drops the order of the model.
+        qs = super().get_queryset().annotate(used_in=used_in).order_by("name")
         # The category and tag links also list the products that are sold.
         if "all" not in self.request.GET:
             qs = qs.filter(is_sellable=False)

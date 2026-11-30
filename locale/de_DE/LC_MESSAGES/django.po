@@ -3334,3 +3334,6 @@ msgstr "Intern"
 
 msgid "Primary point of sale"
 msgstr "Primär"
+
+msgid "Used in"
+msgstr "Verwendet in"

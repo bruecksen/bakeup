@@ -18,7 +18,7 @@ from bakeup.shop.tests.factories import (
 )
 from bakeup.users.tests.factories import UserFactory
 from bakeup.workshop.models import Category, Product, ProductPrice
-from bakeup.workshop.tests.factories import ProductFactory, create_categories
+from bakeup.workshop.tests.factories import ProductFactory, add, create_categories
 
 LISTS = [
     "recipe-list",
@@ -725,5 +725,28 @@ def test_product_range_shows_what_a_product_weighs_and_costs(
         "Name": "Roggenmehl",
         "Beschreibung": "—",
         "Kategorie": "Rye",
+        "Verwendet in": "—",
         "": "Bearbeiten Löschen",
     }
+
+
+def test_ingredient_list_counts_the_recipes_an_ingredient_is_in(
+    client, staff_user, products
+):
+    # Roggenmehl is in Brötchen and Käsestange, Salz in Brötchen only. The
+    # copy of Brötchen for a production plan isn't another recipe.
+    add(products["Brötchen"], products["Roggenmehl"], 50)
+    add(products["Brötchen"], products["Salz"], 1)
+    add(products["Käsestange"], products["Roggenmehl"], 60)
+    Product.duplicate(Product.objects.get(pk=products["Brötchen"].pk))
+    ProductFactory(name="Zimt")
+    client.force_login(staff_user)
+    url = reverse("workshop:product-list")
+
+    response = client.get(url)
+
+    assert [
+        (row.record.name, row.record.used_in)
+        for row in response.context["table"].paginated_rows
+    ] == [("Roggenmehl", 2), ("Salz", 1), ("Zimt", 0)]
+    assert names(client.get(url, {"sort": "-used_in"}))[0] == "Roggenmehl"
