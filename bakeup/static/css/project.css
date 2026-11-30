@@ -19162,10 +19162,31 @@ i.step-check-all {
   .list-head .list-title {
     font-size: 1.5rem;
   }
+  .list-toolbar {
+    -ms-flex-wrap: wrap;
+        flex-wrap: wrap;
+  }
   .list-toolbar .list-search {
     -webkit-box-flex: 1;
-        -ms-flex: 1 1 100%;
-            flex: 1 1 100%;
+        -ms-flex: 1 1 0px;
+            flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .list-toolbar .list-button-label {
+    display: none;
+  }
+  .list-toolbar .btn {
+    -webkit-box-flex: 0;
+        -ms-flex: 0 0 auto;
+            flex: 0 0 auto;
+    min-width: 2.75rem;
+  }
+  .list-toolbar .list-export {
+    margin-left: 0;
+  }
+  .list-toolbar .list-export .dropdown-toggle::after {
+    display: none;
   }
   .row-actions > .btn {
     width: 2.75rem;

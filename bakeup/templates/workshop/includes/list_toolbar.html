@@ -10,7 +10,7 @@
   </div>
   {% endif %}
   {% if filter_fields %}
-  <button type="button" class="btn btn-surface list-filter-toggle d-lg-none" data-bs-toggle="collapse" data-bs-target="#list-filters" aria-expanded="false" aria-controls="list-filters"><i class="fas fa-sliders" aria-hidden="true"></i> {% trans "Filter" %}{% include "workshop/includes/list_filter_count.html" %}</button>
+  <button type="button" class="btn btn-surface list-filter-toggle d-lg-none" title="{% trans "Filter" %}" aria-label="{% trans "Filter" %}" data-bs-toggle="collapse" data-bs-target="#list-filters" aria-expanded="false" aria-controls="list-filters"><i class="fas fa-sliders" aria-hidden="true"></i> <span class="list-button-label">{% trans "Filter" %}</span>{% include "workshop/includes/list_filter_count.html" %}</button>
   <div id="list-filters" class="list-filters collapse">
     {% for field in filter_fields %}
     {% bootstrap_field field size='sm' show_label=False wrapper_class='list-filter' success_css_class='' %}

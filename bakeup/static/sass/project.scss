@@ -4730,9 +4730,28 @@ i.step-check-all {
     .list-head .list-title {
         font-size: 1.5rem;
     }
+    // The search and its buttons share one row: the buttons are their
+    // icons, the filter with the number of the ones that are set.
     .list-toolbar {
+        flex-wrap: wrap;
+
         .list-search {
-            flex: 1 1 100%;
+            flex: 1 1 0;
+            width: auto;
+            min-width: 0;
+        }
+        .list-button-label {
+            display: none;
+        }
+        .btn {
+            flex: 0 0 auto;
+            min-width: 2.75rem;
+        }
+        .list-export {
+            margin-left: 0;
+        }
+        .list-export .dropdown-toggle::after {
+            display: none;
         }
     }
     .row-actions > .btn {
