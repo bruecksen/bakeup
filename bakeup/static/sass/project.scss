@@ -4782,3 +4782,140 @@ i.step-check-all {
         margin-left: ($depth - 1) * 1.5rem;
     }
 }
+
+// The pages of an entry of the workshop (workshop/base.html): above the
+// title a quiet way back to its list, the title with at most one filled
+// button and a menu on the same line, then what the entry is as cards.
+.page-head {
+    margin-top: .5rem;
+
+    .page-head-row {
+        margin-top: 0;
+    }
+    .page-back + .page-head-row {
+        margin-top: .125rem;
+    }
+}
+.page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    color: $text-muted;
+    font-size: .875rem;
+    text-decoration: none;
+
+    &:hover {
+        color: $primary;
+    }
+    i {
+        font-size: .75em;
+    }
+}
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: .75rem;
+    align-items: start;
+
+    .day-pane-card + .day-pane-card {
+        margin-top: 0;
+    }
+}
+.detail-card {
+    padding: 1rem 1.25rem;
+}
+.detail-card-title,
+.detail-section-title {
+    margin: 0 0 .625rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.detail-section {
+    margin-top: 1.25rem;
+}
+.detail-section-figures {
+    margin-left: .375rem;
+    color: $text-muted;
+    font-size: .875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+// Label and value pairs, the label muted in front of its value and on a
+// phone above it.
+.detail-list {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) 1fr;
+    gap: .375rem 1.25rem;
+    margin: 0;
+    font-size: .9375rem;
+
+    dt {
+        color: $text-muted;
+        font-weight: 400;
+    }
+    dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+@include media-breakpoint-down(sm) {
+    .detail-list {
+        grid-template-columns: 1fr;
+        gap: 0;
+
+        dt {
+            font-size: .8125rem;
+        }
+        dd {
+            margin-bottom: .5rem;
+        }
+    }
+}
+@include media-breakpoint-down(md) {
+    .page-head .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+    }
+}
+// On a phone the head of a page is the bar beside the menu button: the
+// title of a list, or the way back of an entry with its title under it,
+// and the actions as their icons at the end.
+@include media-breakpoint-down(md) {
+    .list-page > .list-head,
+    .page-head {
+        margin-top: -3rem;
+    }
+    .list-page > .list-head,
+    .page-head > :first-child {
+        min-height: 3rem;
+        margin-bottom: .5rem;
+        padding-left: 2.75rem;
+    }
+    .page-head > .page-back:first-child {
+        display: flex;
+    }
+    .page-head > .page-back + .page-head-row {
+        margin-top: 0;
+    }
+    .list-head {
+        flex-wrap: nowrap;
+
+        .list-title {
+            font-size: 1.25rem;
+            line-height: 1.2;
+        }
+        .action-bar {
+            flex: 0 0 auto;
+        }
+        .action-label {
+            display: none;
+        }
+        .btn {
+            min-width: 2.75rem;
+        }
+    }
+}

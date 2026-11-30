@@ -3337,3 +3337,21 @@ msgstr "Primär"
 
 msgid "Used in"
 msgstr "Verwendet in"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Member since"
+msgstr "Mitglied seit"
+
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+msgid "No subscription yet."
+msgstr "Noch kein Abo."
+
+#, python-format
+msgid "%(counter)s position"
+msgid_plural "%(counter)s positions"
+msgstr[0] "%(counter)s Position"
+msgstr[1] "%(counter)s Positionen"

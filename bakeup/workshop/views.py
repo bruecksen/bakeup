@@ -3471,6 +3471,33 @@ class CustomerDetailView(StaffPermissionsMixin, DetailView):
     def get_queryset(self):
         return super().get_queryset().with_first_order_date()
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_actions"] = Actions(
+            [
+                Action(
+                    _("Edit"),
+                    reverse("workshop:customer-update", kwargs={"pk": self.object.pk}),
+                    icon="fas fa-edit",
+                    kind="primary",
+                ),
+                Action(
+                    _("Delete"),
+                    reverse(
+                        "workshop:customer-delete", kwargs={"pk": self.object.user.pk}
+                    ),
+                    icon="fas fa-trash-can",
+                    danger=True,
+                ),
+            ]
+        )
+        context["orders"] = (
+            self.object.orders.select_related("production_day", "point_of_sale")
+            .prefetch_related("positions__product", "positions__production_plan")
+            .order_by("-production_day__day_of_sale", "-pk")
+        )
+        return context
+
 
 class CustomerUpdateView(StaffPermissionsMixin, UpdateView):
     template_name = "workshop/customer_form.html"

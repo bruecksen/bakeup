@@ -750,3 +750,53 @@ def test_ingredient_list_counts_the_recipes_an_ingredient_is_in(
         for row in response.context["table"].paginated_rows
     ] == [("Roggenmehl", 2), ("Salz", 1), ("Zimt", 0)]
     assert names(client.get(url, {"sort": "-used_in"}))[0] == "Roggenmehl"
+
+
+def detail_url(customer):
+    return reverse("workshop:customer-detail", kwargs={"pk": customer.pk})
+
+
+def test_anonymous_user_is_redirected_to_login_from_customer_detail(client, orders):
+    response = client.get(detail_url(orders["müller"].customer))
+
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("account_login"))
+
+
+def test_customer_cannot_see_customer_detail(client, orders):
+    client.force_login(UserFactory(is_staff=False))
+
+    response = client.get(detail_url(orders["müller"].customer))
+
+    assert response.status_code == 403
+
+
+def test_customer_detail_shows_the_orders_of_the_customer_newest_first(
+    client, staff_user, orders
+):
+    customer = orders["müller"].customer
+    later = CustomerOrderFactory(
+        customer=customer,
+        production_day=orders["nguyen"].production_day,
+        point_of_sale=orders["müller"].point_of_sale,
+    )
+    client.force_login(staff_user)
+
+    response = client.get(detail_url(customer))
+
+    assert response.status_code == 200
+    assert list(response.context["orders"]) == [later, orders["müller"]]
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert [a["href"] for a in soup.select("tbody tr td:first-child a")] == [
+        reverse("workshop:order-update", kwargs={"pk": order.pk})
+        for order in [later, orders["müller"]]
+    ]
+    # One filled button, deleting is in the menu.
+    head = soup.select_one(".page-head")
+    assert [a["href"] for a in head.select("a.btn-primary")] == [
+        reverse("workshop:customer-update", kwargs={"pk": customer.pk})
+    ]
+    assert [a["href"] for a in head.select(".dropdown-menu a")] == [
+        reverse("workshop:customer-delete", kwargs={"pk": customer.user.pk})
+    ]
+    assert head.select_one(".page-back")["href"] == reverse("workshop:customer-list")
