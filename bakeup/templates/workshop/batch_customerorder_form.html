@@ -3,34 +3,17 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% trans "Update orders" %}{% endblock %}
-{% block page_heading %}
-{% trans "Update orders for" %} <small class="text-muted">{{ production_day }}</small>
-{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}{% endblock %}
+{% block page_heading %}{% trans "Update orders" %}{% endblock %}
 
 {% block page_content %}
 <div class="row">
   <div class="col col-sm-12">
-    <form class="form-horizontal" method="post">
+    <form class="form-page" method="post">
       {% csrf_token %}
-      <div class="row mb-4">
-        <div class="col">
-          <div class="control-group">
-            <div class="controls">
-              <button type="submit" class="btn btn-primary float-end" name="add-new">
-                {% trans "Update orders" %}
-              </button>
-              {% if next %}
-              <a href="{{ next }}" class="btn btn-outline-primary float-end me-2">
-              {% else %}
-              <a href="{{ production_day.get_absolute_url }}" class="btn btn-outline-primary float-end me-2">
-              {% endif %}{% trans "Cancel" %}</a>
-            </div>
-          </div>
-          </div>
-      </div>
       <input type="hidden" name="next" value="{{ next }}" />
       {{ formset.management_form }}
-      <div class="card p-3 mb-3 formset-container">
+      <div class="form-section form-scroll formset-container">
       {% for form in formset %}
         <div class="formset">
           <div class="row">
@@ -55,22 +38,7 @@
         {% endfor %}
         <span id="formset-before-element"></span>
       </div>
-      <div class="row mt-4">
-        <div class="col">
-          <div class="control-group">
-            <div class="controls">
-              <button type="submit" class="btn btn-primary float-end" name="add-new">
-                {% trans "Update orders" %}
-              </button>
-              {% if next %}
-              <a href="{{ next }}" class="btn btn-outline-primary float-end me-2">
-              {% else %}
-              <a href="{{ production_day.get_absolute_url }}" class="btn btn-outline-primary float-end me-2">
-              {% endif %}{% trans "Cancel" %}</a>
-            </div>
-          </div>
-          </div>
-      </div>
+      {% include "workshop/includes/form_actions.html" with cancel_url=production_day.get_absolute_url submit_label=_("Update orders") %}
     </form>
   </div>
 </div>

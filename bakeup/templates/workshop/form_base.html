@@ -1,0 +1,16 @@
+{% extends "workshop/base.html" %}
+{% load i18n crispy_forms_tags %}
+
+{% block page_content %}
+<form class="form-page form-page-narrow" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <section class="form-section">
+    {% block form_intro %}{% endblock %}
+    {% block form_fields %}{{ form|crispy }}{% endblock %}
+  </section>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary" name="add-new">{% block submit_label %}{% trans "Save" %}{% endblock %}</button>
+    <a class="btn btn-surface" href="{% block cancel_url %}{% endblock %}">{% trans "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

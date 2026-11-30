@@ -1,24 +1,23 @@
 {% extends "workshop/base.html" %}
-{% load django_bootstrap5 %}
+{% load i18n django_bootstrap5 %}
 
-{% block title %}Manage customer abos{% endblock %}
-{% block page_heading %}
-Manage customer abos
-{% endblock %}
+{% block title %}{% trans "Customer abos" %}{% endblock %}
+{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endblock %}
+{% block page_heading %}{% trans "Customer abos" %}{% endblock %}
 
 {% block page_content %}
 <div class="row">
   <div class="col col-sm-12">
-    <form class="form-horizontal" method="post">
+    <form class="form-page" method="post">
       {% csrf_token %}
       {{ formset.management_form }}
-      <div class="card p-3 mb-3 formset-container">
+      <div class="form-section form-scroll formset-container">
       {% for form in formset %}
         <div class="formset">
           <div class="row">
             <div class="col">
               {% if forloop.first %}
-              <label class="form-label fw-bold">Customer</label>
+              <label class="form-label fw-bold">{% trans "Customer" %}</label>
               {% endif %}
               {% bootstrap_field form.customer_name show_label='skip' %}
               <input type="hidden" name="{{ form.customer_name.html_name }}" value="{{ form.customer_name.value }}">
@@ -38,18 +37,7 @@ Manage customer abos
         {% endfor %}
         <span id="formset-before-element"></span>
       </div>
-      <div class="row mt-4">
-        <div class="col">
-          <div class="control-group">
-            <div class="controls">
-              <button type="submit" class="btn btn-primary float-end" name="add-new">
-                Save
-              </button>
-              <a href="{% url 'workshop:customer-list' %}" class="btn btn-outline-primary float-end me-2">Cancel</a>
-            </div>
-          </div>
-          </div>
-      </div>
+      {% url 'workshop:customer-list' as cancel_url %}{% include "workshop/includes/form_actions.html" %}
     </form>
   </div>
 </div>

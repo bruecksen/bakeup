@@ -15,7 +15,7 @@
   </div>
   <div class="col-2 col-sm-1">
     <span class="d-none">{{ pickup_time_form.DELETE }}</span>
-    <button type="button" class="btn btn-outline-secondary" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fa-solid fa-trash-can"></i></button>
+    <button type="button" class="btn btn-surface" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fa-solid fa-trash-can"></i></button>
   </div>
   {% for error in pickup_time_form.non_field_errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}
 </div>

@@ -809,7 +809,7 @@ msgstr "Menü öffnen"
 #: bakeup/templates/workshop/batch_customerorder_form.html:20
 #: bakeup/templates/workshop/batch_customerorder_form.html:63
 msgid "Update orders"
-msgstr "Ändere Bestellungen"
+msgstr "Bestellungen bearbeiten"
 
 #: bakeup/templates/workshop/batch_customerorder_form.html:7
 msgid "Update orders for"
@@ -1326,7 +1326,7 @@ msgstr "Einloggen"
 #: bakeup/templates/workshop/instruction_form.html:5
 #: bakeup/templates/workshop/instruction_form.html:7
 msgid "Update Instructions"
-msgstr "Anweisungen korrigieren"
+msgstr "Anweisungen bearbeiten"
 
 #: bakeup/templates/workshop/order_list.html:21
 msgid "Export easybill"
@@ -1368,7 +1368,7 @@ msgstr ""
 #: bakeup/templates/workshop/product_detail.html:13
 #: bakeup/templates/workshop/recipe_detail.html:15
 msgid "Edit product"
-msgstr "Produkt ändern"
+msgstr "Produkt bearbeiten"
 
 #: bakeup/templates/workshop/product_detail.html:16
 #: bakeup/templates/workshop/product_form.html:11
@@ -1679,7 +1679,7 @@ msgstr "Menge"
 #: bakeup/templates/workshop/productionday_form.html:8
 #: bakeup/templates/workshop/productionday_form.html:61
 msgid "Update production day"
-msgstr "Ändere Produktionstag"
+msgstr "Produktionstag bearbeiten"
 
 #: bakeup/templates/workshop/productionday_form.html:6
 #: bakeup/templates/workshop/productionday_form.html:8
@@ -3355,3 +3355,45 @@ msgid "%(counter)s position"
 msgid_plural "%(counter)s positions"
 msgstr[0] "%(counter)s Position"
 msgstr[1] "%(counter)s Positionen"
+
+msgid "Edit customer"
+msgstr "Kunde bearbeiten"
+
+msgid "Edit category"
+msgstr "Kategorie bearbeiten"
+
+msgid "Edit tag"
+msgstr "Schlagwort bearbeiten"
+
+msgid "Edit group"
+msgstr "Gruppe bearbeiten"
+
+msgid "Edit point of sale"
+msgstr "Abholstelle bearbeiten"
+
+msgid "Edit order"
+msgstr "Bestellung bearbeiten"
+
+msgid "Create production plans"
+msgstr "Produktionspläne erstellen"
+
+msgid "Creates all production plans of a production day. A plan that exists and is still planned is updated."
+msgstr "Erstellt alle Produktionspläne eines Produktionstags. Ein vorhandener Plan, der noch geplant ist, wird aktualisiert."
+
+msgid "Select abo products"
+msgstr "Abo-Produkte auswählen"
+
+msgid "Source product"
+msgstr "Ausgangsprodukt"
+
+msgid "Create customer orders"
+msgstr "Bestellungen anlegen"
+
+msgid "Creates the orders of all customers with a running abo, unless a customer already has an order for this production day."
+msgstr "Legt die Bestellungen aller Kunden mit laufendem Abo an, sofern ein Kunde für diesen Produktionstag noch keine Bestellung hat."
+
+msgid "Previous product mappings"
+msgstr "Bisherige Zuordnungen"
+
+msgid "No previous product mappings yet."
+msgstr "Noch keine Zuordnungen."

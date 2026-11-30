@@ -1,29 +1,7 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/form_base.html" %}
 {% load i18n %}
-{% load crispy_forms_tags %}
 
-{% block title %}{% trans "Add new category" %}{% endblock %}
-{% block page_heading %}
-{% if object %}
-<h1>{% trans "Update tag" %}: {{ object.name }}</h1>
-{% else %}
-<h2>{% trans "Add new tag" %}</h2>
-{% endif %}
-{% endblock %}
-
-{% block page_content %}
-
-  <form class="form-horizontal" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form|crispy }}
-    <div class="control-group">
-      <div class="controls">
-        <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-        <button type="submit" class="btn btn-primary" name="add-new">
-          {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
-        </button>
-      </div>
-    </div>
-  </form>
-
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit tag" %}{% else %}{% trans "Add new tag" %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:tag-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Tags") %}{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit tag" %} <span class="page-title-figure">{{ object.name }}</span>{% else %}{% trans "Add new tag" %}{% endif %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:tag-list' %}{% endblock %}

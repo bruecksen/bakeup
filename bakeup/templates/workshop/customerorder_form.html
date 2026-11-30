@@ -2,23 +2,22 @@
 {% load i18n %}
 {% load django_bootstrap5 %}
 
-{% block title %}{% trans "Add neworder" %}{% endblock %}
-{% block page_heading %}
-{% if object %}{% trans "Update customer order" %}{% else %}{% trans "Add order" %}{% endif %}
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit order" %}{% else %}{% trans "Add order" %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Orders") %}{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit order" %} <span class="page-title-figure">#{{ object.pk }}</span>{% else %}{% trans "Add order" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<form class="form-horizontal" method="post">
+<form class="form-page" method="post">
   {{ form.media }}
-<div class="row mb-4">
-  <div class="col-6">
-    <div class="card p-3 mb-3">
-      <ul class="list-unstyled mt-3 mb-3">
+<div class="row">
+  <div class="col-12 col-lg-6">
+    <div class="form-section">
+      <ul class="list-unstyled form-facts">
       {% if 'production_day' not in form.fields %}
-        <li><i class="fa-solid fa-calendar-day fa-fw"></i>{{ production_day }}</li>
+        <li><i class="fa-solid fa-calendar-day fa-fw" aria-hidden="true"></i> {{ production_day }}</li>
       {% endif %}
       {% if 'customer' not in form.fields %}
-        <li><i class="fa-solid fa-user fa-fw"></i>{{ object.customer }}</li>
+        <li><i class="fa-solid fa-user fa-fw" aria-hidden="true"></i> {{ object.customer|default:"—" }}</li>
       {% endif %}
       </ul>
       {% if 'production_day' in form.fields %}
@@ -36,7 +35,7 @@
   <div class="col col-sm-12">
       {% csrf_token %}
       {{ formset.management_form }}
-      <div class="card p-3 mb-3 formset-container">
+      <div class="form-section formset-container">
       {% for form in formset %}
         <div class="formset">
           <div class="row">
@@ -55,24 +54,8 @@
         {% endfor %}
         <span id="formset-before-element"></span>
       </div>
-      <div class="row">
-        <div class="col">
-          <a id="add-form" class="btn btn-dark d-inline float-end"><i class="fa-solid fa-circle-plus"></i> {% trans "Add another product" %}</a>
-        </div>
-      </div>
-
-      <div class="row mt-4">
-        <div class="col">
-          <div class="control-group">
-            <div class="controls">
-              <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-              <button type="submit" class="btn btn-primary" name="add-new">
-                {% if object %}{% trans "Update customer order" %}{% else %}{% trans "Add new order" %}{% endif %}
-              </button>
-            </div>
-          </div>
-          </div>
-      </div>
+      <div class="form-add-row"><a id="add-form" class="btn btn-surface"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
+      {% include "workshop/includes/form_actions.html" %}
     </div>
   </div>
 </form>

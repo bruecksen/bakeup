@@ -4,18 +4,17 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
-{% block page_heading %}
-{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}
-{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=cancel_url label=_("Production days") %}{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<form class="form-horizontal" method="POST">
+<form class="form-page" method="POST">
   <input type="hidden" name="next" value="{{ next }}" />
 <div class="row">
-  <div class="col col-sm-4">
+  <div class="col-12 col-md-6 col-xl-4">
       {% csrf_token %}
       {{ formset.management_form }}
-      <div class="card p-3 mb-3">
+      <div class="form-section">
         {% bootstrap_field form.day_of_sale %}
         {% if form.point_of_sales %}
         {% bootstrap_field form.point_of_sales %}
@@ -26,8 +25,8 @@
 </div>
 <div class="row">
   <div class="col">
-    <div class="card p-3 mb-3 formset-container">
-      <p class="text-muted small">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
+    <div class="form-section formset-container">
+      <p class="form-hint">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
       {% for formset_form in formset %}
         <div class="row formset border-bottom mb-2">
           <div class="col">
@@ -49,22 +48,11 @@
         </div>
       {% endfor %}
       <span id="formset-before-element"></span>
-      <a id="add-form" class="btn btn-dark d-inline"><i class="fa-solid fa-circle-plus"></i> {% trans "Add another product" %}</a>
+      <div class="form-add-row"><a id="add-form" class="btn btn-surface"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
     </div>
   </div>
 </div>
-<div class="row">
-  <div class="col">
-    <div class="control-group">
-      <div class="controls">
-        <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-        <button type="submit" class="btn btn-primary" name="add-new">
-          {% if object %}{% trans "Update production day" %}{% else %}{% trans "Create production day" %}{% endif %}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+{% include "workshop/includes/form_actions.html" %}
 </form>
 {% include "workshop/includes/formset.html" %}
 {% endblock %}

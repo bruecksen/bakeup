@@ -3636,25 +3636,91 @@ i.step-check-all {
 }
 
 // Product form: the fields in sections, each a white panel with its title.
-.product-form {
-    max-width: 60rem;
+// The forms of the workshop (workshop/form_base.html): the fields in white
+// cards under the head of the page, then the button that saves and the
+// quiet way back.
+.form-page {
+    max-width: 72rem;
 
+    &.form-page-narrow,
+    &.product-form {
+        max-width: 60rem;
+    }
+    &.form-page-narrow {
+        max-width: 40rem;
+    }
     .form-section {
         margin-bottom: 1rem;
         padding: 1rem 1.25rem .25rem;
         background-color: $white;
-        border-radius: .75rem;
+        border-radius: $border-radius;
+        box-shadow: $box-shadow-sm;
 
         .form-section-title {
             margin-bottom: .75rem;
-            font-size: 1.125rem;
-            font-weight: 700;
+            font-size: 1.0625rem;
+            font-weight: 600;
         }
+    }
+    // Two cards side by side where there is room, e.g. the fields of a
+    // point of sale and its map.
+    .form-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+        gap: 0 1rem;
+        align-items: start;
+
+        .form-section {
+            padding-bottom: 1rem;
+        }
+    }
+    // A wide grid of fields scrolls in its card, not the page.
+    .form-scroll {
+        overflow-x: auto;
+
+        .formset > .row {
+            flex-wrap: nowrap;
+            min-width: max-content;
+        }
+        .formset .col {
+            min-width: 9rem;
+        }
+    }
+    // A select2 field keeps to its column.
+    .select2-container {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+    .form-hint {
+        color: $text-muted;
+        font-size: .875rem;
+    }
+    .form-facts {
+        margin-bottom: .75rem;
+        color: $text-muted;
+
+        i {
+            margin-right: .25rem;
+        }
+    }
+    .form-add-row {
+        padding-bottom: .75rem;
     }
     .form-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: .5rem;
         margin-bottom: 2rem;
+    }
+}
+@include media-breakpoint-down(md) {
+    .form-page .form-actions .btn,
+    .form-page .form-add-row .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 }
 

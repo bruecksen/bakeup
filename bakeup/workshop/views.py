@@ -1756,6 +1756,8 @@ class CustomerOrderCreationMixin(object):
             )
             context["formset"].extra = self.extra_formset
         context["production_day"] = self.get_production_day()
+        # Back to where the form was opened from, a day or the list.
+        context["cancel_url"] = self.get_next_page() or reverse("workshop:order-list")
         return context
 
     def get_production_day(self):
@@ -2595,7 +2597,21 @@ class ProductionDayMixin(object):
             context["form"] = ProductionDayForm(
                 instance=self.object, initial=self.get_initial()
             )
+        context["cancel_url"] = self.get_cancel_url()
         return context
+
+    def get_cancel_url(self):
+        # Back to the day that is edited, or to where a new one was started.
+        if getattr(self, "object", None) and self.object.pk:
+            return self.object.get_absolute_url()
+        # The checked "next" of the request, the views send a new day to its
+        # own page.
+        next_page = (
+            GetNextPageMixin.get_next_page(self)
+            if isinstance(self, GetNextPageMixin)
+            else None
+        )
+        return next_page or reverse("workshop:production-day-next")
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()

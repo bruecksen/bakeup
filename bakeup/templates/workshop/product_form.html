@@ -3,20 +3,13 @@
 
 {% load crispy_forms_tags %}
 
-{% block title %}Add new product{% endblock %}
-{% block page_heading %}
-{% if object %}
-<h1>{% trans "Update product" %}: {{ object.name }}</h1>
-{% elif original_product %}
-<h1>{% trans "Copy product" %}: {{ original_product_name }}</h1>
-{% else %}
-<h2>{% trans "Add new product" %}</h2>
-{% endif %}
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit product" %}{% elif original_product %}{% trans "Copy product" %}{% else %}{% trans "Add new product" %}{% endif %}{% endblock %}
+{% block page_back %}{% if object %}{% url 'workshop:product-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name %}{% elif original_product %}{% url 'workshop:product-detail' pk=original_product.pk as url %}{% include "workshop/includes/page_back.html" with label=original_product_name %}{% elif "sellable" in request.GET %}{% url 'workshop:recipe-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Product range") %}{% else %}{% url 'workshop:product-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Ingredients & doughs") %}{% endif %}{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit product" %}{% elif original_product %}{% trans "Copy product" %} <span class="page-title-figure">{{ original_product_name }}</span>{% else %}{% trans "Add new product" %}{% endif %}{% endblock %}
 
 {% block page_content %}
 
-  <form class="product-form" method="post" enctype="multipart/form-data">
+  <form class="product-form form-page" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.media }}
     <section class="form-section">
@@ -102,12 +95,8 @@
         </div>
       </div>
     </section>
-    <div class="form-actions">
-      <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-      <button type="submit" class="btn btn-primary" name="add-new">
-        {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
-      </button>
-    </div>
+    {% if object %}{% url 'workshop:product-detail' pk=object.pk as cancel_url %}{% elif original_product %}{% url 'workshop:product-detail' pk=original_product.pk as cancel_url %}{% elif "sellable" in request.GET %}{% url 'workshop:recipe-list' as cancel_url %}{% else %}{% url 'workshop:product-list' as cancel_url %}{% endif %}
+    {% include "workshop/includes/form_actions.html" %}
   </form>
 
 {% endblock %}
