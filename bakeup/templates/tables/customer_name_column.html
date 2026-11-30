@@ -1,0 +1,2 @@
+<div><a href="{% url 'workshop:customer-detail' pk=record.pk %}">{{ record.user.get_full_name|default:record.user.email }}</a></div>
+{% if record.user.get_full_name and record.user.email %}<div class="day-order-email">{{ record.user.email }}</div>{% endif %}

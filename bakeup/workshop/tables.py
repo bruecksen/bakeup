@@ -1,7 +1,6 @@
 import django_filters
 import django_tables2 as tables
 from django import forms
-from django.conf import settings
 from django.contrib.auth.models import Group
 from django.db.models import Q
 from django.db.models.functions import Lower, TruncMonth
@@ -19,9 +18,12 @@ from bakeup.shop.models import (
     ProductionDay,
 )
 from bakeup.workshop.models import Category, Product, ProductionPlan
+from bakeup.workshop.templatetags.workshop_tags import clever_unit
 
 NUMBER_ATTRS = {"th": {"class": "col-number"}, "td": {"class": "col-number"}}
 WRAP_ATTRS = {"td": {"class": "col-wrap"}}
+# A name wraps instead of pushing the other columns out of the table.
+NAME_ATTRS = {"td": {"class": "col-name"}}
 
 
 def actions_column(template_name):
@@ -43,6 +45,14 @@ class TruncatedColumn(tables.Column):
         return format_html(
             '<span class="cell-truncate" title="{}">{}</span>', value, value
         )
+
+
+class NameSearchFilter(django_filters.FilterSet):
+    """The search of a list that is found by its name only."""
+
+    search = django_filters.filters.CharFilter(
+        field_name="name", lookup_expr="icontains", label=_("Search")
+    )
 
 
 class ProductFilter(django_filters.FilterSet):
@@ -77,15 +87,26 @@ class ProductFilter(django_filters.FilterSet):
 
 
 class ProductTable(tables.Table):
-    pk = tables.LinkColumn("workshop:product-detail", args=[A("pk")], verbose_name="#")
-    name = tables.LinkColumn("workshop:product-detail", args=[A("pk")])
-    action = tables.TemplateColumn(
-        template_name="tables/product_action_column.html", verbose_name=""
+    name = tables.TemplateColumn(
+        template_name="tables/product_name_column.html", attrs=NAME_ATTRS
     )
+    description = TruncatedColumn()
+    category = tables.Column(accessor="category__name", verbose_name=_("Category"))
+    weight = tables.Column(attrs=NUMBER_ATTRS)
+    price = tables.Column(
+        accessor="sale_price__price",
+        verbose_name=_("Price"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
+    )
+    action = actions_column("tables/product_action_column.html")
 
     class Meta:
         model = Product
-        fields = ("pk", "name", "description", "category", "is_recurring")
+        fields = ("name", "description", "category")
+
+    def render_weight(self, value):
+        return clever_unit(value)
 
 
 class ProductionPlanTable(tables.Table):
@@ -276,14 +297,15 @@ class ProductionDayExportTable(tables.Table):
 
 
 class GroupTable(tables.Table):
+    name = tables.LinkColumn("workshop:group-update", args=[A("pk")])
     token = tables.TemplateColumn(
-        "{% load workshop_tags %}{% token_url record.token %}",
+        template_name="tables/group_token_column.html",
         verbose_name=_("Signup url"),
     )
-    user_count = tables.Column(empty_values=(), verbose_name=_("Users"))
-    actions = tables.TemplateColumn(
-        template_name="tables/group_actions_column.html", verbose_name=""
+    user_count = tables.Column(
+        empty_values=(), verbose_name=_("Users"), orderable=False, attrs=NUMBER_ATTRS
     )
+    actions = actions_column("tables/group_actions_column.html")
 
     class Meta:
         model = Group
@@ -294,13 +316,28 @@ class GroupTable(tables.Table):
 
 
 class CustomerTable(tables.Table):
-    customer_number = tables.Column(verbose_name="#", order_by="pk")
-    email = tables.LinkColumn(
-        "workshop:customer-detail",
-        args=[A("pk")],
-        text=lambda record: record.user.email,
-        verbose_name=_("eMail"),
-        order_by="user__email",
+    # The name leads to the customer, the number is a column of the export.
+    customer_number = tables.Column(verbose_name="#", visible=False)
+    # The name with the email under it, the export has a column for each.
+    name = tables.TemplateColumn(
+        template_name="tables/customer_name_column.html",
+        verbose_name=_("Name"),
+        order_by=("user__last_name", "user__first_name"),
+        exclude_from_export=True,
+    )
+    email = tables.Column(
+        accessor="user__email", verbose_name=_("eMail"), visible=False
+    )
+    first_name = tables.Column(accessor="user__first_name", visible=False)
+    last_name = tables.Column(accessor="user__last_name", visible=False)
+    date_joined = tables.DateColumn(accessor="user__date_joined")
+    first_order_date = tables.DateColumn(verbose_name=_("First order"))
+    is_active = tables.BooleanColumn(accessor="user__is_active", visible=False)
+    inactive = tables.TemplateColumn(
+        template_name="tables/customer_inactive_column.html",
+        verbose_name="",
+        orderable=False,
+        exclude_from_export=True,
     )
     abos = tables.TemplateColumn(
         template_name="tables/customer_abos_column.html",
@@ -308,29 +345,29 @@ class CustomerTable(tables.Table):
         exclude_from_export=True,
         orderable=False,
     )
-    actions = tables.TemplateColumn(
-        template_name="tables/customer_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
-    )
+    actions = actions_column("tables/customer_actions_column.html")
     street = tables.Column(visible=False)
     postal_code = tables.Column(visible=False)
     city = tables.Column(visible=False)
     telephone_number = tables.Column(visible=False)
-    first_order_date = tables.DateColumn(verbose_name=_("First order"))
 
     class Meta:
         model = Customer
-        fields = (
+        fields = ("point_of_sale",)
+        sequence = (
             "customer_number",
+            "name",
             "email",
-            "user__first_name",
-            "user__last_name",
-            "user__date_joined",
+            "first_name",
+            "last_name",
+            "date_joined",
             "first_order_date",
-            "user__is_active",
+            "is_active",
+            "inactive",
             "point_of_sale",
             "abos",
+            "actions",
+            "...",
         )
 
     def value_street(self, record):
@@ -338,17 +375,10 @@ class CustomerTable(tables.Table):
 
 
 class CustomerFilter(django_filters.FilterSet):
-    meta_product = django_filters.ModelChoiceFilter(
-        method="filter_meta_products",
-        queryset=Product.objects.filter(
-            category__name__iexact=settings.META_PRODUCT_CATEGORY_NAME
-        ),
-        empty_label="Select Meta Product",
-    )
     abo_product = django_filters.ModelChoiceFilter(
         method="filter_abo_products",
         queryset=Product.objects.filter(is_recurring=True, is_sellable=True),
-        empty_label="Select Abo Product",
+        empty_label=_("Select a subscription product"),
     )
     point_of_sale = django_filters.ModelChoiceFilter(
         queryset=PointOfSale.objects.all(), empty_label=_("Select a point of sale")
@@ -365,9 +395,6 @@ class CustomerFilter(django_filters.FilterSet):
     class Meta:
         model = Customer
         fields = ("point_of_sale",)
-
-    # def filter_meta_products(self, queryset, name, value):
-    #     return queryset.filter(order_templates__positions__product=value)
 
     def filter_abo_products(self, queryset, name, value):
         return queryset.filter(
@@ -401,52 +428,88 @@ class ProductionPlanFilter(django_filters.FilterSet):
         fields = ("production_day",)
 
 
-class PointOfSaleTable(tables.Table):
-    name = tables.LinkColumn("workshop:point-of-sale-update", args=[A("pk")])
-    customers = tables.TemplateColumn(
-        "{{ record.get_customer_count }}", verbose_name=_("Customers")
-    )
-    actions = tables.TemplateColumn(
-        template_name="tables/point_of_sale_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
+class PointOfSaleFilter(django_filters.FilterSet):
+    search = django_filters.filters.CharFilter(
+        method="filter_search", label=_("Search")
     )
 
-    class Meta:
-        model = PointOfSale
-        order_by = "production_day"
-        fields = (
-            "name",
-            "short_name",
-            "city",
-            "is_primary",
-            "is_internal",
-            "customers",
-            "actions",
+    def filter_search(self, queryset, name, value):
+        return queryset.filter(
+            Q(name__icontains=value)
+            | Q(short_name__icontains=value)
+            | Q(city__icontains=value)
         )
 
 
+class PointOfSaleTable(tables.Table):
+    name = tables.TemplateColumn(
+        template_name="tables/point_of_sale_name_column.html", attrs=NAME_ATTRS
+    )
+    customers = tables.TemplateColumn(
+        "{{ record.get_customer_count }}",
+        verbose_name=_("Customers"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
+    )
+    actions = actions_column("tables/point_of_sale_actions_column.html")
+
+    class Meta:
+        model = PointOfSale
+        fields = ("name", "short_name", "city", "customers")
+
+
 class CustomerOrderTemplateTable(tables.Table):
-    # token = tables.TemplateColumn(
-    #     "{% load workshop_tags %}{% token_url record.token %}",
-    #     verbose_name=_("Signup url"),
-    # )
+    name = tables.LinkColumn("workshop:product-detail", args=[A("pk")])
+    max_recurring_order_qty = tables.Column(attrs=NUMBER_ATTRS)
     abo_count = tables.TemplateColumn(
         "<a href='{% url 'workshop:customer-list'"
         " %}?abo_product={{record.pk}}'>{{record.abo_count}}</a>",
         verbose_name=_("Subscriptions"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
     )
-    abo_qty_count = tables.Column(empty_values=(), verbose_name=_("Quantity"))
-    # actions = tables.TemplateColumn(
-    #     template_name="tables/group_actions_column.html", verbose_name=""
-    # )
+    abo_qty_count = tables.Column(
+        empty_values=(),
+        verbose_name=_("Quantity"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
+    )
 
     class Meta:
         model = Product
         fields = ("name", "max_recurring_order_qty")
 
-    # def render_user_count(self, value, record):
-    #     return record.customerorderposition_positions.count()
-
     def render_abo_qty_count(self, value, record):
         return record.abo_sum
+
+
+class CategoryTable(tables.Table):
+    """The categories as the tree they are: in the order of the tree, a
+    child indented under its parent, so the columns don't sort."""
+
+    name = tables.TemplateColumn(template_name="tables/category_name_column.html")
+    products = tables.TemplateColumn(
+        template_name="tables/category_products_column.html",
+        verbose_name=_("Products"),
+        attrs=NUMBER_ATTRS,
+    )
+    actions = actions_column("tables/category_actions_column.html")
+
+    class Meta:
+        model = Category
+        fields = ("name",)
+        orderable = False
+
+
+class TagTable(tables.Table):
+    name = tables.LinkColumn("workshop:tag-update", args=[A("pk")])
+    num_times = tables.TemplateColumn(
+        template_name="tables/tag_products_column.html",
+        verbose_name=_("Products"),
+        attrs=NUMBER_ATTRS,
+    )
+    actions = actions_column("tables/tag_actions_column.html")
+
+    class Meta:
+        model = Tag
+        fields = ("name",)

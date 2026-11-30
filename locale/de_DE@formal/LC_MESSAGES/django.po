@@ -999,15 +999,15 @@ msgstr ""
 
 #: bakeup/templates/workshop/customer_list.html:22
 msgid "Export Ready2Order"
-msgstr ""
+msgstr "Ready2Order-Export"
 
 #: bakeup/templates/workshop/customer_list.html:23
 msgid "Export sevDesk"
-msgstr ""
+msgstr "sevDesk-Export"
 
 #: bakeup/templates/workshop/customer_list.html:24
 msgid "Export billbee"
-msgstr ""
+msgstr "billbee-Export"
 
 #: bakeup/templates/workshop/customer_list.html:48
 #: bakeup/templates/workshop/group_list.html:39
@@ -1334,7 +1334,7 @@ msgstr "Produkte"
 #: bakeup/templates/workshop/tag_list.html:6
 #: bakeup/templates/workshop/tag_list.html:7
 msgid "Tags"
-msgstr ""
+msgstr "Schlagwörter"
 
 #: bakeup/templates/workshop/includes/sidebar.html:65
 msgid "CMS"
@@ -1359,7 +1359,7 @@ msgstr ""
 
 #: bakeup/templates/workshop/order_list.html:21
 msgid "Export easybill"
-msgstr ""
+msgstr "easybill-Export"
 
 #: bakeup/templates/workshop/point_of_sale_form.html:5
 #: bakeup/templates/workshop/product_detail.html:15
@@ -2313,10 +2313,6 @@ msgstr "Produktionstage"
 
 #~ msgid "Sold out"
 #~ msgstr "Ausverkauft"
-
-#, fuzzy
-#~ msgid "Subscription"
-#~ msgstr "Dauer"
 
 #~ msgid "The following planned orders will be deleted"
 #~ msgstr "Die folgenden offenen Bestellungen werden storniert"
@@ -3376,3 +3372,66 @@ msgstr "Als nicht abgeholt markieren"
 
 msgid "Select a month"
 msgstr "Wählen Sie einen Monat"
+
+msgid "No products yet."
+msgstr "Noch keine Produkte."
+
+msgid "Products are what you sell in the shop."
+msgstr "Produkte sind das, was Sie im Shop verkaufen."
+
+msgid "No ingredients or doughs yet."
+msgstr "Noch keine Zutaten oder Teige."
+
+msgid "Ingredients and doughs are what your products are made of."
+msgstr "Aus Zutaten und Teigen bestehen Ihre Produkte."
+
+msgid "No categories yet."
+msgstr "Noch keine Kategorien."
+
+msgid "Categories sort your products, ingredients and doughs."
+msgstr "Kategorien ordnen Ihre Produkte, Zutaten und Teige."
+
+msgid "No tags yet."
+msgstr "Noch keine Schlagwörter."
+
+msgid "Tags mark products across the categories."
+msgstr "Schlagwörter kennzeichnen Produkte über die Kategorien hinweg."
+
+msgid "No customers yet."
+msgstr "Noch keine Kunden."
+
+msgid "Customers sign up in the shop, or you add them here."
+msgstr "Kunden registrieren sich im Shop, oder Sie legen sie hier an."
+
+msgid "No groups yet."
+msgstr "Noch keine Gruppen."
+
+msgid "Customers join a group with its signup link."
+msgstr "Kunden treten einer Gruppe über ihren Registrierungslink bei."
+
+msgid "No points of sale yet."
+msgstr "Noch keine Abholstellen."
+
+msgid "Points of sale are where your customers pick up their orders."
+msgstr "An Abholstellen holen Ihre Kunden ihre Bestellungen ab."
+
+msgid "No products to subscribe to yet."
+msgstr "Noch keine Produkte im Abo."
+
+msgid "A product of your range can be subscribed to once it is an abo product."
+msgstr "Ein Produkt aus Ihrem Sortiment kann abonniert werden, sobald es ein Abo-Produkt ist."
+
+msgid "Select a subscription product"
+msgstr "Wählen Sie ein Abo-Produkt"
+
+msgid "Subscription"
+msgstr "Abo"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Internal"
+msgstr "Intern"
+
+msgid "Primary point of sale"
+msgstr "Primär"

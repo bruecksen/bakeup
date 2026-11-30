@@ -1,0 +1,1 @@
+{% load i18n %}<a href="{% url 'workshop:point-of-sale-update' pk=record.pk %}">{{ record.name }}</a>{% if record.is_primary %} <span class="list-chip">{% trans "Primary point of sale" %}</span>{% endif %}{% if record.is_internal %} <span class="list-chip">{% trans "Internal" %}</span>{% endif %}

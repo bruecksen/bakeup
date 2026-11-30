@@ -1,17 +1,24 @@
 from datetime import date
 
 import pytest
+from bs4 import BeautifulSoup
+from django.contrib.auth.models import Group
 from django.urls import reverse
+from djmoney.money import Money
+from taggit.models import Tag
 
-from bakeup.shop.models import CustomerOrder
+from bakeup.shop.models import CustomerOrder, PointOfSale
 from bakeup.shop.tests.factories import (
     CustomerOrderFactory,
     CustomerOrderPositionFactory,
+    CustomerOrderTemplateFactory,
+    CustomerOrderTemplatePositionFactory,
     PointOfSaleFactory,
     ProductionDayFactory,
 )
 from bakeup.users.tests.factories import UserFactory
-from bakeup.workshop.tests.factories import ProductFactory
+from bakeup.workshop.models import Category, Product, ProductPrice
+from bakeup.workshop.tests.factories import ProductFactory, create_categories
 
 LISTS = [
     "recipe-list",
@@ -61,7 +68,7 @@ def test_staff_user_sees_list(client, staff_user, name):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("name", ["order-list"])
+@pytest.mark.parametrize("name", LISTS)
 def test_list_answers_htmx_with_the_table_only(client, staff_user, name):
     client.force_login(staff_user)
     url = reverse(f"workshop:{name}")
@@ -295,3 +302,428 @@ def test_marking_a_missing_order_as_collected_is_not_found(client, staff_user, o
 
     assert response.status_code == 404
     assert CustomerOrder.objects.count() == 3
+
+
+def names(response, attribute="name"):
+    return listed(response, attribute)
+
+
+@pytest.fixture
+def products(tenant_db):
+    """Two products of the range and two ingredients:
+
+    - Brötchen (sold, abo product, in Bread, tagged "vegan")
+    - Käsestange (sold, in Bread, described as "mit Bergkäse")
+    - Roggenmehl (ingredient, in Ingredients > Flour > Rye, tagged "vegan")
+    - Salz (ingredient, no category)
+    """
+    categories = create_categories()
+    products = {
+        "Brötchen": ProductFactory(
+            name="Brötchen",
+            category=categories["bread"],
+            is_sellable=True,
+            is_recurring=True,
+        ),
+        "Käsestange": ProductFactory(
+            name="Käsestange",
+            description="mit Bergkäse",
+            category=categories["bread"],
+            is_sellable=True,
+        ),
+        "Roggenmehl": ProductFactory(name="Roggenmehl", category=categories["rye"]),
+        "Salz": ProductFactory(name="Salz"),
+    }
+    products["Brötchen"].tags.add("vegan")
+    products["Roggenmehl"].tags.add("vegan")
+    return products
+
+
+@pytest.mark.parametrize(
+    "name, params, expected",
+    [
+        ("recipe-list", {}, ["Brötchen", "Käsestange"]),
+        ("product-list", {}, ["Roggenmehl", "Salz"]),
+        (
+            "product-list",
+            {"all": "1"},
+            ["Brötchen", "Käsestange", "Roggenmehl", "Salz"],
+        ),
+        ("recipe-list", {"search": "KÄSE"}, ["Käsestange"]),
+        ("recipe-list", {"search": "bergkäse"}, ["Käsestange"]),
+        ("product-list", {"search": "käse"}, []),
+    ],
+)
+def test_product_lists_show_and_search_their_products(
+    client, staff_user, products, name, params, expected
+):
+    client.force_login(staff_user)
+
+    response = client.get(reverse(f"workshop:{name}"), {"sort": "name", **params})
+
+    assert names(response) == expected
+
+
+@pytest.mark.parametrize(
+    "name, category, expected",
+    [
+        # A category lists the products of its descendants.
+        ("product-list", "Ingredients", ["Roggenmehl"]),
+        ("product-list", "Flour", ["Roggenmehl"]),
+        ("product-list", "Wheat", []),
+        ("recipe-list", "Bread", ["Brötchen", "Käsestange"]),
+    ],
+)
+def test_product_lists_filter_by_category(
+    client, staff_user, products, name, category, expected
+):
+    client.force_login(staff_user)
+    params = {"category": Category.objects.get(name=category).pk, "sort": "name"}
+
+    response = client.get(reverse(f"workshop:{name}"), params)
+
+    assert names(response) == expected
+
+
+def test_product_list_filters_all_products_by_tag(client, staff_user, products):
+    client.force_login(staff_user)
+    params = {"all": "1", "tag": Tag.objects.get(name="vegan").pk, "sort": "name"}
+
+    response = client.get(reverse("workshop:product-list"), params)
+
+    assert names(response) == ["Brötchen", "Roggenmehl"]
+    # The toolbar keeps listing all products while it filters.
+    assert '<input type="hidden" name="all" value="1">' in response.content.decode()
+
+
+def test_product_range_marks_abo_products(client, staff_user, products):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:recipe-list"))
+
+    content = response.content.decode()
+    assert content.count('<span class="list-chip">Abo</span>') == 1
+
+
+def test_category_list_is_the_tree_with_the_products_of_each_branch(
+    client, staff_user, products
+):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:category-list"))
+
+    assert [
+        (row.record.depth, row.record.name, row.record.get_product_count())
+        for row in response.context["table"].paginated_rows
+    ] == [
+        (1, "Bread", 2),
+        (1, "Dough", 0),
+        (2, "Main dough", 0),
+        (2, "Pre dough", 0),
+        (1, "Ingredients", 1),
+        (2, "Flour", 1),
+        (3, "Rye", 1),
+        (3, "Wheat", 0),
+        (2, "Liquids", 0),
+        (2, "Salt", 0),
+        (2, "Starter", 0),
+        # Created with the tenant.
+        (1, "META PRODUCTS", 0),
+    ]
+
+
+def test_category_list_search_finds_categories_of_every_level(
+    client, staff_user, products
+):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:category-list"), {"search": "dough"})
+
+    assert names(response) == ["Dough", "Main dough", "Pre dough"]
+
+
+def test_tag_list_counts_and_searches_tags(client, staff_user, products):
+    products["Salz"].tags.add("Bio")
+    client.force_login(staff_user)
+    url = reverse("workshop:tag-list")
+
+    response = client.get(url)
+
+    assert [
+        (row.record.name, row.record.num_times)
+        for row in response.context["table"].paginated_rows
+    ] == [("Bio", 1), ("vegan", 2)]
+    assert names(client.get(url, {"search": "VEG"})) == ["vegan"]
+
+
+@pytest.fixture
+def customers(tenant_db, products):
+    """Three customers:
+
+    - Jörg Müller, joerg@example.org, Hofladen, in the group Stammkunden,
+      with a running abo of Brötchen
+    - Zoë O'Neil, zoe@example.com, Markt
+    - Thị Nguyễn, thi@example.org, no point of sale, inactive
+    """
+    hofladen = PointOfSaleFactory(name="Hofladen", short_name="Hof", city="Leipzig")
+    markt = PointOfSaleFactory(name="Markt", is_primary=True)
+    regulars = Group.objects.create(name="Stammkunden")
+    Group.objects.create(name="Mitarbeiter")
+    people = {
+        "müller": ("Jörg", "Müller", "joerg@example.org", hofladen, True),
+        "o_neil": ("Zoë", "O'Neil", "zoe@example.com", markt, True),
+        "nguyen": ("Thị", "Nguyễn", "thi@example.org", None, False),
+    }
+    customers = {}
+    for key, (first, last, email, point_of_sale, is_active) in people.items():
+        user = UserFactory(
+            username=key,
+            first_name=first,
+            last_name=last,
+            email=email,
+            is_active=is_active,
+        )
+        customers[key] = user.customer
+        customers[key].point_of_sale = point_of_sale
+        customers[key].save()
+    customers["müller"].user.groups.add(regulars)
+    abo = CustomerOrderTemplateFactory(customer=customers["müller"])
+    CustomerOrderTemplatePositionFactory(
+        order_template=abo, product=products["Brötchen"], quantity=3
+    )
+    return customers
+
+
+def customer_keys(response):
+    return [
+        row.record.user.username for row in response.context["table"].paginated_rows
+    ]
+
+
+@pytest.mark.parametrize(
+    "params, expected",
+    [
+        (lambda c: {}, ["müller", "nguyen", "o_neil"]),
+        (lambda c: {"search": "o'neil"}, ["o_neil"]),
+        (lambda c: {"search": "example.org"}, ["müller", "nguyen"]),
+        (lambda c: {"point_of_sale": c["o_neil"].point_of_sale_id}, ["o_neil"]),
+        (lambda c: {"group": Group.objects.get(name="Stammkunden").pk}, ["müller"]),
+        (lambda c: {"group": Group.objects.get(name="Mitarbeiter").pk}, []),
+        (
+            lambda c: {"abo_product": Product.objects.get(name="Brötchen").pk},
+            ["müller"],
+        ),
+        (
+            lambda c: {
+                "search": "example.org",
+                "point_of_sale": c["müller"].point_of_sale_id,
+            },
+            ["müller"],
+        ),
+    ],
+)
+def test_customer_list_search_and_filters(
+    client, staff_user, customers, params, expected
+):
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:customer-list"), {"sort": "name", **params(customers)}
+    )
+
+    # The staff user is no customer of the fixture and has no name to match.
+    assert [key for key in customer_keys(response) if key != "baker"] == expected
+
+
+def test_customer_list_shows_name_email_and_inactive_customers(
+    client, staff_user, customers
+):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:customer-list"), {"search": "nguy"})
+
+    cells = BeautifulSoup(response.content, "html.parser").select("tbody tr td")
+    detail_url = reverse(
+        "workshop:customer-detail", kwargs={"pk": customers["nguyen"].pk}
+    )
+    assert cells[0].a["href"] == detail_url
+    assert cells[0].get_text(" ", strip=True) == "Thị Nguyễn thi@example.org"
+    assert [chip.get_text() for chip in cells[3].select(".list-chip")] == ["Inaktiv"]
+
+
+def test_customer_export_keeps_its_columns(client, staff_user, customers):
+    client.force_login(staff_user)
+    customers["müller"].street = "Große Gasse"
+    customers["müller"].street_number = "12a"
+    customers["müller"].save()
+
+    response = client.get(
+        reverse("workshop:customer-list"), {"search": "jörg", "_export": "csv"}
+    )
+
+    header, row = [line.split(",") for line in response.content.decode().splitlines()]
+    number = str(customers["müller"].customer_number)
+    assert dict(zip(header, row), **{"Mitglied seit": ""}) == {
+        "#": number,
+        "E-Mail": "joerg@example.org",
+        "Vorname": "Jörg",
+        "Nachname": "Müller",
+        "Mitglied seit": "",
+        "Erstbestellung": "—",
+        "Aktiv": "True",
+        "Abholstelle": "Hof",
+        "Straße": "Große Gasse 12a",
+        "PLZ": "",
+        "Stadt": "",
+        "Telefonnummer": "",
+    }
+
+
+@pytest.mark.parametrize(
+    "search, expected",
+    [
+        # Editors and Moderators are created with the tenant.
+        ("", ["Editors", "Mitarbeiter", "Moderators", "Stammkunden"]),
+        ("STAMM", ["Stammkunden"]),
+        ("xyz", []),
+    ],
+)
+def test_group_list_search(client, staff_user, customers, search, expected):
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:group-list"), {"search": search, "sort": "name"}
+    )
+
+    assert names(response) == expected
+
+
+@pytest.mark.parametrize(
+    "search, expected",
+    [
+        ("", ["Hofladen", "Markt"]),
+        ("hofl", ["Hofladen"]),
+        ("HOF", ["Hofladen"]),
+        ("leipzig", ["Hofladen"]),
+        ("kiosk", []),
+    ],
+)
+def test_point_of_sale_list_search_matches_name_short_name_and_city(
+    client, staff_user, customers, search, expected
+):
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:point-of-sale-list"), {"search": search, "sort": "name"}
+    )
+
+    assert names(response) == expected
+
+
+def test_point_of_sale_list_marks_the_primary_and_counts_customers(
+    client, staff_user, customers
+):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:point-of-sale-list"), {"search": "markt"})
+
+    cells = BeautifulSoup(response.content, "html.parser").select("tbody tr td")
+    assert cells[0].get_text(" ", strip=True) == "Markt Primär"
+    assert cells[3].get_text(strip=True) == "1"
+
+
+def test_subscription_list_shows_abo_products_with_their_subscriptions(
+    client, staff_user, customers
+):
+    client.force_login(staff_user)
+    url = reverse("workshop:customer-order-template-overview")
+
+    response = client.get(url)
+
+    # Käsestange is sold but can't be subscribed to.
+    assert [
+        (row.record.name, row.record.abo_count, row.record.abo_sum)
+        for row in response.context["table"].paginated_rows
+    ] == [("Brötchen", 1, 3)]
+    assert names(client.get(url, {"search": "bröt"})) == ["Brötchen"]
+    assert names(client.get(url, {"search": "käse"})) == []
+
+
+@pytest.mark.parametrize(
+    "name, record, entry",
+    [
+        ("recipe-list", lambda: Product.objects.get(name="Brötchen"), "product-detail"),
+        ("product-list", lambda: Product.objects.get(name="Salz"), "product-detail"),
+        ("category-list", lambda: Category.objects.get(name="Rye"), "category-update"),
+        ("tag-list", lambda: Tag.objects.get(name="vegan"), "tag-update"),
+        (
+            "customer-order-template-overview",
+            lambda: Product.objects.get(name="Brötchen"),
+            "product-detail",
+        ),
+        ("group-list", lambda: Group.objects.get(name="Stammkunden"), "group-update"),
+        (
+            "point-of-sale-list",
+            lambda: PointOfSale.objects.get(name="Hofladen"),
+            "point-of-sale-update",
+        ),
+    ],
+)
+def test_first_column_of_a_list_leads_to_its_entry(
+    client, staff_user, customers, name, record, entry
+):
+    client.force_login(staff_user)
+    record = record()
+
+    response = client.get(reverse(f"workshop:{name}"), {"search": record.name})
+
+    [row] = BeautifulSoup(response.content, "html.parser").select("tbody tr")
+    link = row.select_one("td").a
+    assert link["href"] == reverse(f"workshop:{entry}", kwargs={"pk": record.pk})
+    assert link.get_text(strip=True) == record.name
+
+
+def test_first_column_of_the_order_list_leads_to_the_order(client, staff_user, orders):
+    client.force_login(staff_user)
+    order = orders["müller"]
+
+    response = client.get(reverse("workshop:order-list"), {"search": "jörg"})
+
+    [row] = BeautifulSoup(response.content, "html.parser").select("tbody tr")
+    link = row.select_one("td").a
+    assert link["href"] == reverse("workshop:order-update", kwargs={"pk": order.pk})
+    assert link.get_text(strip=True) == str(order.pk)
+
+
+def test_product_range_shows_what_a_product_weighs_and_costs(
+    client, staff_user, products
+):
+    # Ingredients and doughs aren't sold by the piece.
+    products["Brötchen"].weight = 80
+    products["Brötchen"].save()
+    ProductPrice.objects.create(
+        product=products["Brötchen"], price=Money("0.45", "EUR")
+    )
+    client.force_login(staff_user)
+
+    def cells(name, search):
+        response = client.get(reverse(f"workshop:{name}"), {"search": search})
+        soup = BeautifulSoup(response.content, "html.parser")
+        headers = [th.get_text(strip=True) for th in soup.select("thead th")]
+        values = [td.get_text(" ", strip=True) for td in soup.select("tbody tr td")]
+        return dict(zip(headers, values))
+
+    assert cells("recipe-list", "brötchen") == {
+        "Name": "Brötchen Abo",
+        "Beschreibung": "—",
+        "Kategorie": "Bread",
+        "Gewicht": "80\xa0g",
+        "Preis": "0,45\xa0€",
+        "": "Bearbeiten Löschen",
+    }
+    assert cells("product-list", "roggen") == {
+        "Name": "Roggenmehl",
+        "Beschreibung": "—",
+        "Kategorie": "Rye",
+        "": "Bearbeiten Löschen",
+    }

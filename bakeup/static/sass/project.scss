@@ -4597,6 +4597,11 @@ i.step-check-all {
         text-align: right;
         font-variant-numeric: tabular-nums;
     }
+    // A long name wraps, down to a width that still reads.
+    .col-name {
+        min-width: 11rem;
+        white-space: normal;
+    }
     // Free text takes the room it needs and wraps.
     .col-wrap {
         min-width: 9rem;
@@ -4747,5 +4752,14 @@ i.step-check-all {
             flex: 0 0 auto;
             min-width: 6.5rem;
         }
+    }
+}
+// The categories are a tree: a child is indented under its parent.
+.tree-name {
+    display: inline-block;
+}
+@for $depth from 2 through 6 {
+    .tree-depth-#{$depth} {
+        margin-left: ($depth - 1) * 1.5rem;
     }
 }

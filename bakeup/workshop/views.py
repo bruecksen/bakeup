@@ -37,12 +37,11 @@ from django.views.generic import (
     DeleteView,
     DetailView,
     FormView,
-    ListView,
     TemplateView,
     UpdateView,
 )
 from django_filters.views import FilterView
-from django_tables2 import SingleTableMixin, SingleTableView
+from django_tables2 import SingleTableMixin
 from django_tables2.export import ExportMixin as TableExportMixin
 from taggit.models import Tag
 from treebeard.forms import movenodeform_factory
@@ -145,16 +144,20 @@ from bakeup.workshop.reminders import (
     take_back_mail,
 )
 from bakeup.workshop.tables import (
+    CategoryTable,
     CustomerFilter,
     CustomerOrderFilter,
     CustomerOrderTable,
     CustomerOrderTemplateTable,
     CustomerTable,
     GroupTable,
+    NameSearchFilter,
+    PointOfSaleFilter,
     PointOfSaleTable,
     ProductFilter,
     ProductionPlanFilter,
     ProductTable,
+    TagTable,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_rounding
 
@@ -750,30 +753,41 @@ class WorkshopListMixin:
         return response
 
 
-class RecipeListView(StaffPermissionsMixin, SingleTableMixin, FilterView):
+class ProductListMixin(WorkshopListMixin, SingleTableMixin, FilterView):
     model = Product
     table_class = ProductTable
     filterset_class = ProductFilter
     template_name = "workshop/product_list.html"
+    empty_icon = "fas fa-cookie-bite"
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(is_sellable=True)
-        return qs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["object_name_plural"] = _("Product range")
-        context["add_label"] = _("Add new product")
-        context["add_url"] = reverse("workshop:product-add") + "?sellable"
-        return context
+        return super().get_queryset().prefetch_related("sale_prices")
 
 
-class ProductListView(StaffPermissionsMixin, SingleTableMixin, FilterView):
-    model = Product
-    table_class = ProductTable
-    filterset_class = ProductFilter
-    template_name = "workshop/product_list.html"
+class RecipeListView(StaffPermissionsMixin, ProductListMixin):
+    list_title = _("Product range")
+    add_label = _("Add new product")
+    empty_title = _("No products yet.")
+    empty_text = _("Products are what you sell in the shop.")
+
+    def get_add_url(self):
+        return reverse("workshop:product-add") + "?sellable"
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_sellable=True)
+
+
+class ProductListView(StaffPermissionsMixin, ProductListMixin):
+    add_url = reverse_lazy("workshop:product-add")
+    add_label = _("Add new ingredient")
+    empty_icon = "fas fa-wheat-awn"
+    empty_title = _("No ingredients or doughs yet.")
+    empty_text = _("Ingredients and doughs are what your products are made of.")
+
+    def get_list_title(self):
+        if "all" in self.request.GET:
+            return _("All products")
+        return _("Ingredients & doughs")
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -782,15 +796,11 @@ class ProductListView(StaffPermissionsMixin, SingleTableMixin, FilterView):
             qs = qs.filter(is_sellable=False)
         return qs
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
+    def get_table_kwargs(self):
+        # Ingredients and doughs aren't sold by the piece.
         if "all" in self.request.GET:
-            context["object_name_plural"] = _("All products")
-        else:
-            context["object_name_plural"] = _("Ingredients & doughs")
-        context["add_label"] = _("Add new ingredient")
-        context["add_url"] = reverse("workshop:product-add")
-        return context
+            return {}
+        return {"exclude": ("weight", "price")}
 
 
 @staff_member_required(login_url="login")
@@ -1563,13 +1573,25 @@ class ProductionPlanDeleteView(StaffPermissionsMixin, DeleteView):
         return reverse("workshop:production-plan-next")
 
 
-class CategoryListView(StaffPermissionsMixin, ListView):
+class CategoryListView(
+    StaffPermissionsMixin, WorkshopListMixin, SingleTableMixin, FilterView
+):
     model = Category
+    table_class = CategoryTable
+    filterset_class = NameSearchFilter
+    template_name = "workshop/category_list.html"
+    # The whole tree on one page.
+    table_pagination = False
+    list_title = _("Categories")
+    add_url = reverse_lazy("workshop:category-add")
+    add_label = _("Add new category")
+    empty_icon = "fas fa-list"
+    empty_title = _("No categories yet.")
+    empty_text = _("Categories sort your products, ingredients and doughs.")
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["categories"] = Category.get_root_nodes()
-        return context
+    def get_queryset(self):
+        # In the order of the tree, a parent before its children.
+        return Category.objects.order_by("path")
 
 
 class CategoryAddView(StaffPermissionsMixin, CreateView):
@@ -1601,18 +1623,27 @@ class CategoryDeleteView(StaffPermissionsMixin, DeleteView):
         return context
 
 
-class TagListView(StaffPermissionsMixin, ListView):
+class TagListView(
+    StaffPermissionsMixin, WorkshopListMixin, SingleTableMixin, FilterView
+):
     model = Tag
+    table_class = TagTable
+    filterset_class = NameSearchFilter
     template_name = "workshop/tag_list.html"
+    list_title = _("Tags")
+    add_url = reverse_lazy("workshop:tag-add")
+    add_label = _("Add new tag")
+    empty_icon = "fas fa-tags"
+    empty_title = _("No tags yet.")
+    empty_text = _("Tags mark products across the categories.")
 
     def get_queryset(self) -> QuerySet[Any]:
-        qs = (
+        return (
             super()
             .get_queryset()
             .annotate(num_times=Count("taggit_taggeditem_items"))
             .order_by(Lower("name"))
         )
-        return qs
 
 
 class TagAddView(StaffPermissionsMixin, CreateView):
@@ -3297,12 +3328,22 @@ class ProductionDayMetaProductView(StaffPermissionsMixin, NextUrlMixin, CreateVi
 
 
 class CustomerListView(
-    StaffPermissionsMixin, TableExportMixin, SingleTableMixin, FilterView
+    StaffPermissionsMixin,
+    WorkshopListMixin,
+    TableExportMixin,
+    SingleTableMixin,
+    FilterView,
 ):
     model = Customer
     table_class = CustomerTable
     filterset_class = CustomerFilter
     template_name = "workshop/customer_list.html"
+    list_title = _("Customers")
+    add_url = reverse_lazy("workshop:customer-add")
+    add_label = _("Add Customer")
+    empty_icon = "fas fa-user"
+    empty_title = _("No customers yet.")
+    empty_text = _("Customers sign up in the shop, or you add them here.")
 
     def get_queryset(self):
         return super().get_queryset().with_first_order_date()
@@ -3310,6 +3351,34 @@ class CustomerListView(
     @property
     def export_name(self):
         return "customers-{}".format(now().strftime("%Y%m%d-%H%M%S"))
+
+    def get_list_actions(self):
+        actions = super().get_list_actions()
+        actions += [
+            Action(_("Groups"), reverse("workshop:group-list"), icon="fas fa-users"),
+            Action(
+                _("Customer abo overview"),
+                reverse("workshop:customer-order-template-overview"),
+                icon="fas fa-repeat",
+            ),
+            Action(
+                _("Customer abos"),
+                reverse("workshop:customer-abo"),
+                icon="fas fa-pen-to-square",
+            ),
+        ]
+        return actions
+
+    def get_list_exports(self):
+        return [(_("Export as CSV"), self.get_export_url(_export="csv"))] + [
+            (label, self.get_export_url(reverse(f"workshop:customer-export-{name}")))
+            for label, name in [
+                (_("Export Ready2Order"), "ready-2-order"),
+                (_("Export sevDesk"), "sevdesk"),
+                (_("Export billbee"), "billbee"),
+                (_("Export easybill"), "easybill"),
+            ]
+        ]
 
 
 class CustomerCreateView(StaffPermissionsMixin, CreateView):
@@ -3472,10 +3541,19 @@ class GroupDeleteView(StaffPermissionsMixin, DeleteView):
             return redirect(success_url)
 
 
-class GroupListView(StaffPermissionsMixin, SingleTableView):
+class GroupListView(
+    StaffPermissionsMixin, WorkshopListMixin, SingleTableMixin, FilterView
+):
     model = Group
     table_class = GroupTable
+    filterset_class = NameSearchFilter
     template_name = "workshop/group_list.html"
+    list_title = _("Groups")
+    add_url = reverse_lazy("workshop:group-add")
+    add_label = _("Add group")
+    empty_icon = "fas fa-users"
+    empty_title = _("No groups yet.")
+    empty_text = _("Customers join a group with its signup link.")
 
 
 class GroupCreateView(StaffPermissionsMixin, CreateView):
@@ -3799,10 +3877,19 @@ class PointOfSaleCreateView(PointOfSaleFormMixin, StaffPermissionsMixin, CreateV
     pass
 
 
-class PointOfSaleListView(StaffPermissionsMixin, SingleTableView):
+class PointOfSaleListView(
+    StaffPermissionsMixin, WorkshopListMixin, SingleTableMixin, FilterView
+):
     model = PointOfSale
     table_class = PointOfSaleTable
+    filterset_class = PointOfSaleFilter
     template_name = "workshop/point_of_sale_list.html"
+    list_title = _("Points of sale")
+    add_url = reverse_lazy("workshop:point-of-sale-add")
+    add_label = _("Add point of sale")
+    empty_icon = "fas fa-warehouse"
+    empty_title = _("No points of sale yet.")
+    empty_text = _("Points of sale are where your customers pick up their orders.")
 
 
 class PointOfSaleUpdateView(PointOfSaleFormMixin, StaffPermissionsMixin, UpdateView):
@@ -3825,19 +3912,22 @@ class PointOfSaleDeleteView(StaffPermissionsMixin, DeleteView):
         return reverse("workshop:point-of-sale-list")
 
 
-class CustomerOrderTemplateOverview(StaffPermissionsMixin, SingleTableView):
+class CustomerOrderTemplateOverview(
+    StaffPermissionsMixin, WorkshopListMixin, SingleTableMixin, FilterView
+):
     template_name = "workshop/customerorder_template_overview.html"
     model = Product
     table_class = CustomerOrderTemplateTable
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        return context
+    filterset_class = NameSearchFilter
+    list_title = _("Subscriptions")
+    empty_icon = "fas fa-repeat"
+    empty_title = _("No products to subscribe to yet.")
+    empty_text = _(
+        "A product of your range can be subscribed to once it is an abo product."
+    )
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(is_recurring=True, is_sellable=True)
-        return qs
+        return super().get_queryset().filter(is_recurring=True, is_sellable=True)
 
 
 class CustomSelect2ViewMixin(Select2ViewMixin):

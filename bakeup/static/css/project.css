@@ -19004,6 +19004,11 @@ i.step-check-all {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.list-table .col-name {
+  min-width: 176px;
+  min-width: 11rem;
+  white-space: normal;
+}
 .list-table .col-wrap {
   min-width: 144px;
   min-width: 9rem;
@@ -19183,4 +19188,32 @@ i.step-check-all {
             flex: 0 0 auto;
     min-width: 6.5rem;
   }
+}
+.tree-name {
+  display: inline-block;
+}
+
+.tree-depth-2 {
+  margin-left: 24px;
+  margin-left: 1.5rem;
+}
+
+.tree-depth-3 {
+  margin-left: 48px;
+  margin-left: 3rem;
+}
+
+.tree-depth-4 {
+  margin-left: 72px;
+  margin-left: 4.5rem;
+}
+
+.tree-depth-5 {
+  margin-left: 96px;
+  margin-left: 6rem;
+}
+
+.tree-depth-6 {
+  margin-left: 120px;
+  margin-left: 7.5rem;
 }
