@@ -554,7 +554,38 @@ class ProductDetailView(StaffPermissionsMixin, DetailView):
             context["key_figures_form"] = ProductKeyFiguresForm(
                 initial=self.get_key_figures_inital_data()
             )
+        context["page_actions"] = self.get_page_actions()
         return context
+
+    def get_page_actions(self):
+        pk = self.object.pk
+        add_url = reverse("workshop:product-add")
+        return Actions(
+            [
+                Action(
+                    _("Edit"),
+                    reverse("workshop:product-update", kwargs={"pk": pk}),
+                    icon="fas fa-edit",
+                    kind="primary",
+                ),
+                Action(
+                    _("Copy product"),
+                    reverse("workshop:product-copy", kwargs={"pk_copy": pk}),
+                    icon="fas fa-copy",
+                ),
+                Action(
+                    _("Add new product"),
+                    add_url + ("?sellable" if self.object.is_sellable else ""),
+                    icon="fas fa-plus",
+                ),
+                Action(
+                    _("Delete"),
+                    reverse("workshop:product-delete", kwargs={"pk": pk}),
+                    icon="fas fa-trash-can",
+                    danger=True,
+                ),
+            ]
+        )
 
 
 def product_normalize_view(request, pk):

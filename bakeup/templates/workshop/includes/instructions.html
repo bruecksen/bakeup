@@ -1,9 +1,9 @@
 {% load i18n %}
-<div id="instructions-{{ product.pk }}" class="card instructions mt-4 mb-4">
+<div id="instructions-{{ product.pk }}" class="card instructions recipe-list mt-3 mb-4">
   <div class="card-header bg-transparent d-flex align-items-center justify-content-between py-3">
-    <h5 class="mb-0">{% trans "Instructions" %}</h5>
+    <h2 class="detail-card-title mb-0">{% trans "Instructions" %}</h2>
     {% if not editing %}
-    <a href="{% url 'workshop:product-instructions-update' pk=product.pk %}" class="btn btn-sm btn-outline-primary"
+    <a href="{% url 'workshop:product-instructions-update' pk=product.pk %}" class="btn btn-sm btn-surface"
       hx-get="{% url 'workshop:product-instructions-update' pk=product.pk %}?edit=1"
       hx-target="#instructions-{{ product.pk }}"
       hx-swap="outerHTML"><i class="fas fa-edit"></i> {% trans "Edit" %}</a>
@@ -20,7 +20,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
         <small class="text-muted">{% trans "Ctrl+Enter saves, Esc cancels." %}</small>
         <div>
-          <button type="button" class="btn btn-sm btn-link instructions-cancel"
+          <button type="button" class="btn btn-sm btn-surface instructions-cancel"
             hx-get="{% url 'workshop:product-instructions-update' pk=product.pk %}"
             hx-target="#instructions-{{ product.pk }}"
             hx-swap="outerHTML">{% trans "Cancel" %}</button>
@@ -34,7 +34,7 @@
     {% else %}
     <div class="text-center text-muted py-3">
       <p class="mb-2">{% trans "No instructions yet!" %}</p>
-      <button type="button" class="btn btn-sm btn-primary"
+      <button type="button" class="btn btn-sm btn-surface"
         hx-get="{% url 'workshop:product-instructions-update' pk=product.pk %}?edit=1"
         hx-target="#instructions-{{ product.pk }}"
         hx-swap="outerHTML"><i class="fas fa-plus"></i> {% trans "Add instructions" %}</button>

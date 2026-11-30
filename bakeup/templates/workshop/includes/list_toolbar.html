@@ -1,5 +1,5 @@
 {% load i18n django_bootstrap5 %}
-{% if search_field or filter_fields or list_exports %}
+{% if search_field or filter_fields %}
 <form id="list-filter-form" class="section-toolbar list-toolbar d-print-none" action="{{ request.path }}" method="get" role="search"{% if filters_are_kept %} data-filters-kept{% endif %}
   hx-get="{{ request.path }}" hx-trigger="input delay:300ms from:#list-search, change from:#list-filters, submit" hx-sync="this:replace" hx-target="#list-region" hx-select="#list-region" hx-select-oob="#list-filter-count,#list-reset,#list-export" hx-swap="outerHTML" hx-push-url="true">
   {% block list_hidden_fields %}{% if "all" in request.GET %}<input type="hidden" name="all" value="1">{% endif %}{% endblock %}
@@ -19,6 +19,5 @@
   {% endif %}
   {% include "workshop/includes/list_reset.html" %}
   <noscript><button type="submit" class="btn btn-surface">{% trans "Filter" %}</button></noscript>
-  {% include "workshop/includes/list_export.html" %}
 </form>
 {% endif %}

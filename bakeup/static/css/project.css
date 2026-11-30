@@ -18926,8 +18926,23 @@ i.step-check-all {
 .list-toolbar .list-reset:empty {
   display: none;
 }
-.list-toolbar .list-export {
+
+.list-head-actions {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-flex: 0;
+      -ms-flex: 0 0 auto;
+          flex: 0 0 auto;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  gap: 8px;
+  gap: 0.5rem;
   margin-left: auto;
+}
+.list-head-actions .list-export:empty {
+  display: none;
 }
 
 @media (min-width: 992px) {
@@ -19173,19 +19188,14 @@ i.step-check-all {
     width: auto;
     min-width: 0;
   }
-  .list-toolbar .list-button-label {
-    display: none;
-  }
   .list-toolbar .btn {
     -webkit-box-flex: 0;
         -ms-flex: 0 0 auto;
             flex: 0 0 auto;
     min-width: 2.75rem;
   }
-  .list-toolbar .list-export {
-    margin-left: 0;
-  }
-  .list-toolbar .list-export .dropdown-toggle::after {
+  .list-page .list-button-label,
+  .list-export .dropdown-toggle::after {
     display: none;
   }
   .row-actions > .btn {
@@ -19385,7 +19395,8 @@ i.step-check-all {
         flex-wrap: nowrap;
   }
   .list-head .list-title {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
+    font-weight: 600;
     line-height: 1.2;
   }
   .list-head .action-bar {
@@ -19399,4 +19410,82 @@ i.step-check-all {
   .list-head .btn {
     min-width: 2.75rem;
   }
+}
+.page-title-figure {
+  color: #6c757d;
+  font-size: 0.625em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.product-facts {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+  gap: 16px 24px;
+  gap: 1rem 1.5rem;
+}
+.product-facts .product-facts-text {
+  -webkit-box-flex: 1;
+      -ms-flex: 1 1 288px;
+          flex: 1 1 288px;
+  -ms-flex: 1 1 18rem;
+      flex: 1 1 18rem;
+  min-width: 0;
+}
+.product-facts .product-chips {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+  gap: 6px;
+  gap: 0.375rem;
+}
+.product-facts .product-chips:not(:empty) {
+  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
+}
+.product-facts .product-chips .list-chip i {
+  color: #6c757d;
+}
+.product-facts .product-description {
+  max-width: 736px;
+  max-width: 46rem;
+  margin: 12px 0 0;
+  margin: 0.75rem 0 0;
+  color: #6c757d;
+  font-size: 15px;
+  font-size: 0.9375rem;
+}
+.product-facts .product-media {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+  gap: 8px;
+  gap: 0.5rem;
+  -webkit-box-align: start;
+      -ms-flex-align: start;
+          align-items: flex-start;
+}
+.product-facts .product-video {
+  width: 256px;
+  width: 16rem;
+  max-width: 100%;
+  border-radius: 0.375rem;
+}
+
+.recipe-list.card {
+  border: 0;
+  -webkit-box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+          box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+#add-ingredient .select2-container {
+  width: 100% !important;
+  min-width: 0;
 }

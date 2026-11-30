@@ -3760,7 +3760,7 @@ def test_product_detail_shows_shop_details_only_for_sellable_products(
 
     assert response.status_code == 200
     content = response.content.decode()
-    vat = f"{product.get_vat_rate_display()}</li>"
+    vat = f"<dd>{product.get_vat_rate_display()}</dd>"
     assert (vat in content) == is_sellable, "VAT rate only for sellable products"
     # A dough temperature that is set shows either way.
     assert "24,5 °C" in content or "24.5 °C" in content
