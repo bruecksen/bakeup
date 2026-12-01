@@ -3480,3 +3480,6 @@ msgstr "Infos für Kund:innen"
 
 msgid "Not collected yet"
 msgstr "Noch nicht abgeholt"
+
+msgid "Details"
+msgstr "Details"

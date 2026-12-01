@@ -8,6 +8,7 @@
 {% block page_content %}
 <div class="detail-stack">
   <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title"><i class="fas fa-receipt" aria-hidden="true"></i> {% trans "Details" %}</h2>
     <dl class="detail-list">
       <dt>{% trans "Production Day" %}</dt>
       <dd><a href="{% url 'workshop:production-day-detail' pk=object.production_day.pk %}">{{ object.production_day.day_of_sale|date:"l, j. F Y" }}</a></dd>
