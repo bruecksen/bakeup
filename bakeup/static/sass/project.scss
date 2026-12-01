@@ -5352,3 +5352,49 @@ i.step-check-all {
         }
     }
 }
+// In the calendar of the date of a production day the days that exist are
+// marked and can't be chosen.
+.datepicker-cell.day-taken {
+    position: relative;
+    color: $gray-500;
+    cursor: not-allowed;
+
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: .25rem;
+        left: 50%;
+        width: .3125rem;
+        height: .3125rem;
+        margin-left: -.15625rem;
+        background-color: $primary;
+        border-radius: 50%;
+    }
+}
+// The product of a row with its search looks like the fields beside it.
+.form-row-product .select2-container .select2-selection--single {
+    display: flex;
+    align-items: center;
+    height: calc(#{$input-height}) !important;
+    border-color: $input-border-color !important;
+    border-radius: $input-border-radius;
+
+    .select2-selection__rendered {
+        padding-left: $input-padding-x;
+    }
+}
+// The calendar of a date field in the colours of the workshop.
+.form-page .datepicker {
+    .datepicker-cell.selected,
+    .datepicker-cell.selected:hover {
+        color: $white;
+        background-color: $primary;
+    }
+    .datepicker-cell.today:not(.selected) {
+        color: $body-color;
+        background-color: mix($primary, $white, 15%);
+    }
+    .datepicker-cell.focused:not(.selected) {
+        background-color: $gray-200;
+    }
+}

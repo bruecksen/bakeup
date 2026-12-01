@@ -2604,6 +2604,15 @@ class ProductionDayMixin(object):
                 instance=self.object, initial=self.get_initial()
             )
         context["cancel_url"] = self.get_cancel_url()
+        # The days that exist, marked in the calendar of the date field and
+        # not to be chosen again.
+        days = ProductionDay.objects.all()
+        if getattr(self, "object", None) and self.object.pk:
+            days = days.exclude(pk=self.object.pk)
+        context["taken_days"] = [
+            day.strftime("%d.%m.%Y")
+            for day in days.values_list("day_of_sale", flat=True)
+        ]
         return context
 
     def get_cancel_url(self):

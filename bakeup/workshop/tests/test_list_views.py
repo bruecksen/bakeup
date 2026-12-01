@@ -7,7 +7,7 @@ from django.urls import reverse
 from djmoney.money import Money
 from taggit.models import Tag
 
-from bakeup.shop.models import CustomerOrder, PointOfSale
+from bakeup.shop.models import CustomerOrder, PointOfSale, ProductionDay
 from bakeup.shop.tests.factories import (
     CustomerOrderFactory,
     CustomerOrderPositionFactory,
@@ -991,3 +991,35 @@ def test_product_page_has_a_recipe_tab_and_a_product_tab(client, staff_user, pro
         chip.get_text(" ", strip=True)
         for chip in soup.select(".product-head-chips .list-chip")
     ] == ["Bread", "0,45\xa0€", "Abo"]
+
+
+def test_production_day_form_marks_the_days_that_exist(client, staff_user, tenant_db):
+    edited = ProductionDayFactory(day_of_sale=date(2031, 3, 4))
+    ProductionDayFactory(day_of_sale=date(2031, 3, 11))
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:production-day-update", kwargs={"pk": edited.pk})
+    )
+
+    # The day that is edited can keep its date, the other one is taken.
+    assert response.context["taken_days"] == ["11.03.2031"]
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.select_one("#id_day_of_sale")["value"] == "04.03.2031"
+    assert soup.select_one("#taken-days").string == '["11.03.2031"]'
+
+
+@pytest.mark.parametrize("day_of_sale", ["18.03.2031", "2031-03-18"])
+def test_production_day_form_takes_the_date_of_the_calendar_and_the_iso_date(
+    client, staff_user, tenant_db, production_day_form_data, day_of_sale
+):
+    client.force_login(staff_user)
+    data = production_day_form_data(date(2031, 3, 18), [])
+    data["day_of_sale"] = day_of_sale
+
+    response = client.post(reverse("workshop:production-day-add"), data)
+
+    assert response.status_code == 302
+    assert list(ProductionDay.objects.values_list("day_of_sale", flat=True)) == [
+        date(2031, 3, 18)
+    ]

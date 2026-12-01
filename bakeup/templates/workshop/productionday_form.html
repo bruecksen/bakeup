@@ -14,6 +14,7 @@
   {{ formset.management_form }}
   <section class="form-section">
     <h2 class="form-section-title">{% trans "Day" %}</h2>
+    {{ taken_days|json_script:"taken-days" }}
     {% bootstrap_field form.day_of_sale %}
     {% if form.point_of_sales %}
     {% bootstrap_field form.point_of_sales %}
@@ -43,5 +44,6 @@
   </section>
   {% include "workshop/includes/form_actions.html" %}
 </form>
+{% include "workshop/includes/typeahead.html" %}
 {% include "workshop/includes/formset.html" %}
 {% endblock %}

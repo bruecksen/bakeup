@@ -123,12 +123,15 @@ class ProductionDayForm(forms.ModelForm):
         model = ProductionDay
         fields = ["day_of_sale", "description", "point_of_sales"]
         widgets = {
+            # A text field with the calendar of the workshop, which shows
+            # the days that exist (data-day-picker in project.js).
             "day_of_sale": forms.DateInput(
-                format="%Y-%m-%d",
+                format="%d.%m.%Y",
                 attrs={
                     "class": "form-control",
                     "placeholder": _("Select a date"),
-                    "type": "date",
+                    "autocomplete": "off",
+                    "data-day-picker": "",
                 },
             ),
             "description": forms.Textarea(attrs={"rows": 3}),

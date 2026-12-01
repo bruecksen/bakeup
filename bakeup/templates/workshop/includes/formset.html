@@ -12,6 +12,16 @@
         e.preventDefault();
 
         var newForm = formset[0].cloneNode(true);
+        // The copy of a select with a search is a plain select again, the
+        // search is set up for it once it is in the page.
+        newForm.querySelectorAll('.select2-container').forEach(function(el) { el.remove(); });
+        newForm.querySelectorAll('select').forEach(function(select) {
+            select.classList.remove('select2-hidden-accessible');
+            select.removeAttribute('data-select2-id');
+            select.removeAttribute('tabindex');
+            select.removeAttribute('aria-hidden');
+            select.querySelectorAll('option').forEach(function(option) { option.removeAttribute('data-select2-id'); });
+        });
         var formRegex = RegExp(`form-(\\d){1}-`,'g');
 
         formNum++;
@@ -41,5 +51,6 @@
         if (published) {
             published.checked = false;
         }
+        document.dispatchEvent(new CustomEvent('formset:added', {detail: {row: newForm}}));
     }
   </script>

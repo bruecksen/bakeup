@@ -1945,3 +1945,43 @@ document.addEventListener("DOMContentLoaded", function() {
     var tab = document.querySelector(".product-tabs [data-bs-target='#product']");
     if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
 });
+
+// Production day form: the date is chosen in a calendar that marks the days
+// that exist, #taken-days lists them, and doesn't let them be chosen again.
+document.addEventListener("DOMContentLoaded", function() {
+    var input = document.querySelector("[data-day-picker]");
+    if (!input || !window.Datepicker) return;
+    var list = document.getElementById("taken-days");
+    var taken = list ? JSON.parse(list.textContent) : [];
+    new Datepicker(input, {
+        format: "dd.mm.yyyy",
+        language: "de",
+        weekStart: 1,
+        autohide: true,
+        todayHighlight: true,
+        buttonClass: "btn",
+        beforeShowDay: function(date) {
+            var day = ("0" + date.getDate()).slice(-2) + "." + ("0" + (date.getMonth() + 1)).slice(-2) + "." + date.getFullYear();
+            if (taken.indexOf(day) < 0) return true;
+            return {enabled: false, classes: "day-taken"};
+        }
+    });
+});
+// Forms with rows of products: the product is searched by typing. A row
+// that is added gets the search once it is in the page (formset:added).
+function initProductSearch(root) {
+    if (!window.jQuery || !jQuery.fn.select2) return;
+    jQuery(root).find(".form-row-product select").not(".select2-hidden-accessible").select2({
+        width: "100%",
+        language: "de"
+    });
+}
+document.addEventListener("DOMContentLoaded", function() { initProductSearch(document); });
+document.addEventListener("formset:added", function(event) { initProductSearch(event.detail.row); });
+// select2 opens without the cursor in its search field with jQuery 3.6.
+if (window.jQuery) {
+    jQuery(document).on("select2:open", function() {
+        var field = document.querySelector(".select2-container--open .select2-search__field");
+        if (field) field.focus();
+    });
+}

@@ -45,7 +45,7 @@
     <div class="form-rows-head" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Quantity" %}</span><span></span></div>
     {% for form in formset %}
     <div class="formset form-row-line" data-formset-row>
-      {% bootstrap_field form.product show_label=False wrapper_class='form-row-field' required_css_class='required' %}
+      {% bootstrap_field form.product show_label=False wrapper_class='form-row-field form-row-product' required_css_class='required' %}
       {% bootstrap_field form.quantity show_label=False wrapper_class='form-row-field' required_css_class='required' %}
       <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
       <div hidden>{{ form.DELETE }}{{ form.id }}</div>
@@ -56,5 +56,6 @@
   </section>
   {% include "workshop/includes/form_actions.html" %}
 </form>
+{% include "workshop/includes/typeahead.html" %}
 {% include "workshop/includes/formset.html" %}
 {% endblock %}
