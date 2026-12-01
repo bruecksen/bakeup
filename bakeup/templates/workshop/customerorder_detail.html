@@ -8,23 +8,23 @@
 {% block page_content %}
 <div class="detail-stack">
   <section class="day-pane-card detail-card">
-    <dl class="detail-list detail-list-icons">
-      <dt><i class="fas fa-calendar-day fa-fw" aria-hidden="true"></i> {% trans "Production Day" %}</dt>
+    <dl class="detail-list">
+      <dt>{% trans "Production Day" %}</dt>
       <dd><a href="{% url 'workshop:production-day-detail' pk=object.production_day.pk %}">{{ object.production_day.day_of_sale|date:"l, j. F Y" }}</a></dd>
-      <dt><i class="fas fa-user fa-fw" aria-hidden="true"></i> {% trans "Customer" %}</dt>
+      <dt>{% trans "Customer" %}</dt>
       <dd>{% if object.customer %}<a href="{% url 'workshop:customer-detail' pk=object.customer.pk %}">{{ object.customer }}</a>{% else %}—{% endif %}</dd>
       {% if object.customer.user.email %}
-      <dt><i class="fas fa-envelope fa-fw" aria-hidden="true"></i> {% trans "Email" %}</dt>
+      <dt>{% trans "Email" %}</dt>
       <dd><a href="mailto:{{ object.customer.user.email }}">{{ object.customer.user.email }}</a></dd>
       {% endif %}
-      <dt><i class="fas fa-warehouse fa-fw" aria-hidden="true"></i> {% trans "Point of sale" %}</dt>
+      <dt>{% trans "Point of sale" %}</dt>
       <dd>{% if object.point_of_sale %}<a href="{% url 'workshop:point-of-sale-detail' pk=object.point_of_sale.pk %}">{{ object.point_of_sale.name }}</a>{% else %}—{% endif %}</dd>
-      <dt><i class="fas fa-bag-shopping fa-fw" aria-hidden="true"></i> {% trans "Collected" %}</dt>
+      <dt>{% trans "Collected" %}</dt>
       <dd>{% if object.is_picked_up %}<span class="list-chip"><i class="fas fa-check list-check" aria-hidden="true"></i> {% trans "Collected" %}</span>{% else %}<span class="list-chip">{% trans "Not collected yet" %}</span>{% endif %}</dd>
-      <dt><i class="far fa-clock fa-fw" aria-hidden="true"></i> {% trans "Ordered on" %}</dt>
+      <dt>{% trans "Ordered on" %}</dt>
       <dd>{{ object.created|date:"j. F Y, H:i" }}</dd>
       {% for note in object.notes.all %}
-      <dt><i class="far fa-note-sticky fa-fw" aria-hidden="true"></i> {% trans "Note" %}</dt>
+      <dt>{% trans "Note" %}</dt>
       <dd>{{ note.content|linebreaksbr }}</dd>
       {% endfor %}
     </dl>

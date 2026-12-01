@@ -5211,12 +5211,9 @@ i.step-check-all {
 .detail-stack {
     max-width: 44rem;
 }
-// Labels that start with their icon.
-.detail-list-icons dt i,
+// The title of a card may start with an icon, its rows don't.
 .detail-card-title i {
     margin-right: .25rem;
     color: rgba($primary, .75);
-}
-.detail-card-title i {
     font-size: .875em;
 }
