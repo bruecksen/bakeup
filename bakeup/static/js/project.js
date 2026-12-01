@@ -2002,7 +2002,7 @@ function initDayPickers() {
             language: "de",
             weekStart: 1,
             autohide: true,
-            todayHighlight: !allow,
+            todayHighlight: true,
             clearBtn: allow,
             buttonClass: "btn",
             beforeShowDay: function(date) {

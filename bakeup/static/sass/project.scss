@@ -5352,25 +5352,6 @@ i.step-check-all {
         }
     }
 }
-// In the calendar of the date of a production day the days that exist are
-// marked and can't be chosen.
-.datepicker-cell.day-taken {
-    position: relative;
-    color: $gray-500;
-    cursor: not-allowed;
-
-    &::after {
-        content: "";
-        position: absolute;
-        bottom: .25rem;
-        left: 50%;
-        width: .3125rem;
-        height: .3125rem;
-        margin-left: -.15625rem;
-        background-color: $primary;
-        border-radius: 50%;
-    }
-}
 // The product of a row with its search looks like the fields beside it.
 .form-row-product .select2-container .select2-selection--single {
     display: flex;
@@ -5399,9 +5380,13 @@ i.step-check-all {
         background-color: $gray-200;
     }
 }
-// A day that exists, in the calendar of the filter of a list.
-.datepicker-cell.day-exists {
+// A production day that exists looks the same in every calendar of a date
+// field: bold with a dot under it. Where it can't be chosen again, in the
+// form of a day, the cursor says so.
+.datepicker-cell.day-exists,
+.datepicker-cell.day-taken {
     position: relative;
+    color: $body-color;
     font-weight: 600;
 
     &::after {
@@ -5418,6 +5403,15 @@ i.step-check-all {
     &.selected::after {
         background-color: $white;
     }
+}
+.datepicker-cell.day-taken {
+    cursor: not-allowed;
+}
+// The calendars are the same size wherever they open.
+.form-page .datepicker-picker,
+.list-toolbar .datepicker-picker {
+    font-size: .9375rem;
+    font-weight: 400;
 }
 .list-toolbar .day-filter {
     width: 11rem;

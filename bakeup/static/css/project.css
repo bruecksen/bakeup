@@ -19917,27 +19917,6 @@ i.step-check-all {
     align-self: center;
   }
 }
-.datepicker-cell.day-taken {
-  position: relative;
-  color: #adb5bd;
-  cursor: not-allowed;
-}
-.datepicker-cell.day-taken::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  bottom: 0.25rem;
-  left: 50%;
-  width: 5px;
-  width: 0.3125rem;
-  height: 5px;
-  height: 0.3125rem;
-  margin-left: -2.5px;
-  margin-left: -0.15625rem;
-  background-color: #CD6646;
-  border-radius: 50%;
-}
-
 .form-row-product .select2-container .select2-selection--single {
   display: -webkit-box;
   display: -ms-flexbox;
@@ -19971,11 +19950,14 @@ i.step-check-all {
   background-color: #e9ecef;
 }
 
-.datepicker-cell.day-exists {
+.datepicker-cell.day-exists,
+.datepicker-cell.day-taken {
   position: relative;
+  color: #212529;
   font-weight: 600;
 }
-.datepicker-cell.day-exists::after {
+.datepicker-cell.day-exists::after,
+.datepicker-cell.day-taken::after {
   content: "";
   position: absolute;
   bottom: 4px;
@@ -19990,8 +19972,20 @@ i.step-check-all {
   background-color: #CD6646;
   border-radius: 50%;
 }
-.datepicker-cell.day-exists.selected::after {
+.datepicker-cell.day-exists.selected::after,
+.datepicker-cell.day-taken.selected::after {
   background-color: #fff;
+}
+
+.datepicker-cell.day-taken {
+  cursor: not-allowed;
+}
+
+.form-page .datepicker-picker,
+.list-toolbar .datepicker-picker {
+  font-size: 15px;
+  font-size: 0.9375rem;
+  font-weight: 400;
 }
 
 .list-toolbar .day-filter {
