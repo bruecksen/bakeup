@@ -1355,10 +1355,6 @@ def note_delete_view(request, pk):
     return render_notes(request, target)
 
 
-class ProductionPlanDetailView(StaffPermissionsMixin, DetailView):
-    model = ProductionPlan
-
-
 class ProductionPlanAddView(StaffPermissionsMixin, FormView):
     model = ProductionPlan
     form_class = ProductionPlanDayForm

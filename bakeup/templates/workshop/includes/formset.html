@@ -6,7 +6,10 @@
     var formsetBeforeElement = document.querySelector("#formset-before-element");
 
     var formNum = formset.length-1;
-    addButton.addEventListener('click', addForm);
+    // A form with a fixed number of rows has no button for another one.
+    if (addButton) {
+        addButton.addEventListener('click', addForm);
+    }
 
     function addForm(e){
         e.preventDefault();

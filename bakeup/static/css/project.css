@@ -14658,6 +14658,8 @@ li:hover > .row .main-flour-set,
   -webkit-box-align: center;
       -ms-flex-align: center;
           align-items: center;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
   gap: 8px;
   gap: 0.5rem;
   margin-bottom: 12px;

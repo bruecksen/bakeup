@@ -1208,6 +1208,7 @@ $tap-size: 44px;
 .day-calendar-head {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: .5rem;
     margin-bottom: .75rem;
 }
