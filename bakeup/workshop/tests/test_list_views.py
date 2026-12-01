@@ -968,3 +968,26 @@ def test_deleting_a_group_from_its_confirmation_page(client, staff_user, entries
     assert response.status_code == 302
     assert response.url == reverse("workshop:group-list")
     assert not Group.objects.filter(name="Stammkunden").exists()
+
+
+def test_product_page_has_a_recipe_tab_and_a_product_tab(client, staff_user, products):
+    product = products["Brötchen"]
+    ProductPrice.objects.create(product=product, price=Money("0.45", "EUR"))
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:product-detail", kwargs={"pk": product.pk}))
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert [
+        (tab.get_text(strip=True), tab["data-bs-target"], "active" in tab["class"])
+        for tab in soup.select(".product-tabs .nav-link")
+    ] == [("Rezept", "#recipe", True), ("Produkt", "#product", False)]
+    # The recipe is worked on in the first tab, the shop's details are in
+    # the second.
+    assert soup.select_one("#recipe #recipe-figures") is not None
+    assert soup.select_one("#product .product-facts") is not None
+    # Category, price and abo stay in sight under the title.
+    assert [
+        chip.get_text(" ", strip=True)
+        for chip in soup.select(".product-head-chips .list-chip")
+    ] == ["Bread", "0,45\xa0€", "Abo"]

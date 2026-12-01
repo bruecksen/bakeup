@@ -19853,3 +19853,22 @@ i.step-check-all {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+
+.product-head-chips {
+  margin-top: -6px;
+  margin-top: -0.375rem;
+  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
+}
+.product-head-chips .list-chip {
+  background-color: #fff;
+}
+
+.product-tab-content > .tab-pane {
+  padding: 0;
+  background: none;
+}
+
+.product-tab-content #recipe-figures {
+  margin-top: 0;
+}

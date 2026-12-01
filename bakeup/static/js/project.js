@@ -1932,3 +1932,16 @@ document.addEventListener("hidden.bs.modal", function(event) {
     if (event.target.id !== "media-modal") return;
     event.target.querySelector("[data-media-body]").replaceChildren();
 });
+
+// Product page: the open tab is in the hash of the URL, so a reload and a
+// link come back to it.
+document.addEventListener("shown.bs.tab", function(event) {
+    if (!event.target.closest(".product-tabs")) return;
+    var hash = event.target.dataset.bsTarget === "#product" ? "#product" : "";
+    history.replaceState(history.state, "", location.pathname + location.search + hash);
+});
+document.addEventListener("DOMContentLoaded", function() {
+    if (location.hash !== "#product" || !window.bootstrap) return;
+    var tab = document.querySelector(".product-tabs [data-bs-target='#product']");
+    if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+});

@@ -5290,3 +5290,21 @@ i.step-check-all {
     font-size: $font-size-sm;
     font-variant-numeric: tabular-nums;
 }
+// The product page has two tabs like a production day: the recipe the
+// bakery works on, and what the shop shows of the product. The most
+// important of that stays as chips under the title.
+.product-head-chips {
+    margin-top: -.375rem;
+    margin-bottom: .75rem;
+
+    .list-chip {
+        background-color: $white;
+    }
+}
+.product-tab-content > .tab-pane {
+    padding: 0;
+    background: none;
+}
+.product-tab-content #recipe-figures {
+    margin-top: 0;
+}
