@@ -584,8 +584,9 @@ ProductionDayMetaProductformSet = formset_factory(
 
 class ReminderMessageForm(ModelForm):
     """A pickup email in its editor: who it is for, subject and text. points
-    are the points of sale to choose from, dicts of PointOfSale.objects.get_reminder_points. The orders
-    are looked up when it is sent, see ReminderMessage."""
+    are the points of sale to choose from, dicts of
+    ProductionDayReminderView.get_points. The orders are looked up when it is
+    sent, see ReminderMessage."""
 
     ALL = "all"
     POINTS = "points"
