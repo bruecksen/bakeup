@@ -27,10 +27,12 @@ from wagtail.fields import RichTextField
 
 from bakeup.core.models import CommonBaseClass
 from bakeup.workshop.managers import (
+    DismissedTodoManager,
     ProductHierarchyManager,
     ProductionDayProductManager,
     ProductManager,
     ReminderMessageManager,
+    TaskManager,
 )
 from bakeup.workshop.recipe_tools import (
     get_heat_capacity_categories,
@@ -1591,8 +1593,11 @@ def prefetch_product_cards(products):
 
 class DismissedTodo(models.Model):
     """A thing to do of the dashboard that was ticked off, by the key of the
-    fact it is about (see bakeup.workshop.dashboard). Shared by the bakery:
+    fact it is about (see WorkshopView.get_todos). Shared by the bakery:
     once ticked, nobody sees it again."""
+
+    # A tick off is kept two months, far longer than the things to do look back.
+    KEEP_DAYS = 60
 
     key = models.CharField(max_length=100, unique=True)
     user = models.ForeignKey(
@@ -1604,6 +1609,8 @@ class DismissedTodo(models.Model):
     )
     created = models.DateTimeField(auto_now_add=True)
 
+    objects = DismissedTodoManager()
+
     def __str__(self):
         return self.key
 
@@ -1611,7 +1618,7 @@ class DismissedTodo(models.Model):
 class Task(models.Model):
     """A task of the bakery written on the dashboard, beside the things to do
     it finds itself. Shared by the bakery; ticked off it is done, not
-    deleted, see bakeup.workshop.dashboard."""
+    deleted, see mark_done."""
 
     text = models.CharField(max_length=200, verbose_name=_("Task"))
     created_by = models.ForeignKey(
@@ -1631,8 +1638,15 @@ class Task(models.Model):
         related_name="+",
     )
 
+    objects = TaskManager()
+
     class Meta:
         ordering = ["created", "pk"]
 
     def __str__(self):
         return self.text
+
+    def mark_done(self, user):
+        self.done_at = timezone.now()
+        self.done_by = user
+        self.save(update_fields=["done_at", "done_by"])

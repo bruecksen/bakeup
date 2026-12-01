@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+from django.db import models
 from django.db.models import F
 from django.utils.translation import gettext
 
@@ -85,6 +86,15 @@ class ReminderMessageManager(AbstractBaseManager):
             else set()
         )
 
+    def failed_since(self, day):
+        """The emails of the days from day on that didn't reach someone."""
+        return (
+            self.filter(production_day__day_of_sale__gte=day)
+            .exclude(error_log={})
+            .select_related("production_day")
+            .order_by("production_day__day_of_sale", "pk")
+        )
+
     def get_badge(self, production_day, order_ids):
         """The badge of the pickup emails tab: nothing while nothing is sent, a
         check when a mail went to every order, "12 / 14" when to some. Two small
@@ -109,3 +119,36 @@ class ReminderMessageManager(AbstractBaseManager):
             "notified": reached,
             "points": len(orders),
         }
+
+
+class DismissedTodoManager(models.Manager):
+    def dismiss(self, key, user):
+        """Ticks a hint of the dashboard off for the whole bakery."""
+        self.get_or_create(key=key, defaults={"user": user})
+
+    def exclude_dismissed(self, todos):
+        """The things to do without those ticked off."""
+        dismissed = set(
+            self.filter(key__in=[todo["key"] for todo in todos]).values_list(
+                "key", flat=True
+            )
+        )
+        return [todo for todo in todos if todo["key"] not in dismissed]
+
+    def delete_before(self, when):
+        self.filter(created__lt=when).delete()
+
+
+class TaskManager(models.Manager):
+    def get_open(self):
+        """The open tasks written on the dashboard, oldest first, each with who
+        wrote it: the first name, else the username."""
+        tasks = list(self.filter(done_at__isnull=True).select_related("created_by"))
+        for task in tasks:
+            user = task.created_by
+            task.author = (user.first_name or user.username) if user else ""
+            task.key = f"task:{task.pk}"
+        return tasks
+
+    def delete_done_before(self, when):
+        self.filter(done_at__lt=when).delete()
