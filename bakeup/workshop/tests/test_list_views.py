@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from bs4 import BeautifulSoup
@@ -558,18 +558,22 @@ def test_customer_export_keeps_its_columns(client, staff_user, customers):
     customers["müller"].street_number = "12a"
     customers["müller"].save()
 
+    user = customers["müller"].user
+    user.date_joined = datetime(2024, 3, 5, 10, 30, tzinfo=UTC)
+    user.save()
+
     response = client.get(
         reverse("workshop:customer-list"), {"search": "jörg", "_export": "csv"}
     )
 
     header, row = [line.split(",") for line in response.content.decode().splitlines()]
     number = str(customers["müller"].customer_number)
-    assert dict(zip(header, row), **{"Mitglied seit": ""}) == {
+    assert dict(zip(header, row)) == {
         "#": number,
         "E-Mail": "joerg@example.org",
         "Vorname": "Jörg",
         "Nachname": "Müller",
-        "Mitglied seit": "",
+        "Mitglied seit": "2024-03-05 10:30:00+00:00",
         "Erstbestellung": "—",
         "Aktiv": "True",
         "Abholstelle": "Hof",

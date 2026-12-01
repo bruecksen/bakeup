@@ -5547,3 +5547,10 @@ i.step-check-all {
     max-height: 14rem;
     overflow-y: auto;
 }
+
+// A long address or a long name of what is deleted along breaks inside its
+// card instead of widening the page on a narrow phone.
+.detail-card,
+.delete-card {
+  overflow-wrap: anywhere;
+}

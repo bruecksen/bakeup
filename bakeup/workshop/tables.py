@@ -390,6 +390,11 @@ class CustomerTable(tables.Table):
     def value_street(self, record):
         return "{} {}".format(record.street, record.street_number)
 
+    def value_date_joined(self, value):
+        # The export keeps the full timestamp in the form it always had, the
+        # list shows the date only.
+        return str(value)
+
 
 class CustomerFilter(django_filters.FilterSet):
     abo_product = django_filters.ModelChoiceFilter(

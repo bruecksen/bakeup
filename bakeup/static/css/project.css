@@ -20135,3 +20135,8 @@ i.step-check-all {
   max-height: 14rem;
   overflow-y: auto;
 }
+
+.detail-card,
+.delete-card {
+  overflow-wrap: anywhere;
+}
