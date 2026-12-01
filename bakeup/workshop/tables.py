@@ -2,8 +2,9 @@ import django_filters
 import django_tables2 as tables
 from django import forms
 from django.contrib.auth.models import Group
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.db.models.functions import Lower, TruncMonth
+from django.urls import reverse
 from django.utils import formats
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -152,7 +153,9 @@ class ProductionPlanTable(tables.Table):
 
 class CustomerOrderFilter(django_filters.FilterSet):
     customer = django_filters.ModelChoiceFilter(
-        queryset=Customer.objects.all().order_by(Lower("user__last_name")),
+        queryset=Customer.objects.select_related("user").order_by(
+            Lower("user__last_name")
+        ),
         empty_label=_("Select a customer"),
         # Too many to scroll through, searched by typing (project.js).
         widget=forms.Select(attrs={"data-typeahead": ""}),
@@ -245,8 +248,11 @@ class CustomerOrderTable(tables.Table):
         verbose_name=_("Positions"),
         orderable=False,
     )
+    # The sum of the positions, counted with the orders of the list
+    # (for_order_list) and not once more for every row.
     price_total = tables.TemplateColumn(
-        "{% if record.price_total %}{{ record.price_total }} €{% endif %}",
+        "{% if record.list_price_total %}{{ record.list_price_total }} €{% endif %}",
+        accessor="list_price_total",
         verbose_name=_("Sum"),
         orderable=False,
         attrs=NUMBER_ATTRS,
@@ -264,7 +270,7 @@ class CustomerOrderTable(tables.Table):
     )
     actions = actions_column("tables/customer_order_actions_column.html")
     note = tables.TemplateColumn(
-        "{{ record.notes.first.content|default:'' }}",
+        "{{ record.notes.all.0.content|default:'' }}",
         verbose_name=_("Note"),
         orderable=False,
         attrs=WRAP_ATTRS,
@@ -332,17 +338,12 @@ class GroupTable(tables.Table):
         template_name="tables/group_token_column.html",
         verbose_name=_("Signup url"),
     )
-    user_count = tables.Column(
-        empty_values=(), verbose_name=_("Users"), orderable=False, attrs=NUMBER_ATTRS
-    )
+    user_count = tables.Column(verbose_name=_("Users"), attrs=NUMBER_ATTRS)
     actions = actions_column("tables/group_actions_column.html")
 
     class Meta:
         model = Group
         fields = ("name", "token")
-
-    def render_user_count(self, value, record):
-        return record.user_set.count()
 
 
 class CustomerTable(tables.Table):
@@ -475,11 +476,8 @@ class PointOfSaleTable(tables.Table):
     name = tables.TemplateColumn(
         template_name="tables/point_of_sale_name_column.html", attrs=NAME_ATTRS
     )
-    customers = tables.TemplateColumn(
-        "{{ record.get_customer_count }}",
-        verbose_name=_("Customers"),
-        orderable=False,
-        attrs=NUMBER_ATTRS,
+    customers = tables.Column(
+        accessor="customer_count", verbose_name=_("Customers"), attrs=NUMBER_ATTRS
     )
     actions = actions_column("tables/point_of_sale_actions_column.html")
 
@@ -518,10 +516,8 @@ class CategoryTable(tables.Table):
     child indented under its parent, so the columns don't sort."""
 
     name = tables.TemplateColumn(template_name="tables/category_name_column.html")
-    products = tables.TemplateColumn(
-        template_name="tables/category_products_column.html",
-        verbose_name=_("Products"),
-        attrs=NUMBER_ATTRS,
+    products = tables.Column(
+        empty_values=(), verbose_name=_("Products"), attrs=NUMBER_ATTRS
     )
     actions = actions_column("tables/category_actions_column.html")
 
@@ -529,6 +525,34 @@ class CategoryTable(tables.Table):
         model = Category
         fields = ("name",)
         orderable = False
+
+    def get_product_counts(self):
+        """The products of every category with the ones of its descendants,
+        counted once for the whole tree instead of once per row."""
+        if not hasattr(self, "_product_counts"):
+            own = dict(
+                Product.objects.filter(category__isnull=False)
+                .values_list("category")
+                .annotate(count=Count("pk"))
+            )
+            paths = dict(Category.objects.values_list("pk", "path"))
+            self._product_counts = {
+                pk: sum(
+                    count
+                    for other, count in own.items()
+                    if paths.get(other, "").startswith(path)
+                )
+                for pk, path in paths.items()
+            }
+        return self._product_counts
+
+    def render_products(self, record):
+        return format_html(
+            '<a href="{}?all=1&amp;category={}">{}</a>',
+            reverse("workshop:product-list"),
+            record.pk,
+            self.get_product_counts().get(record.pk, 0),
+        )
 
 
 class TagTable(tables.Table):

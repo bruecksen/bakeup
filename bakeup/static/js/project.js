@@ -1983,7 +1983,13 @@ function initProductSearch(root) {
     });
 }
 document.addEventListener("DOMContentLoaded", function() { initProductSearch(document); });
-document.addEventListener("formset:added", function(event) { initProductSearch(event.detail.row); });
+document.addEventListener("formset:added", function(event) {
+    initProductSearch(event.detail.row);
+    // The new row starts with its search open, ready to type.
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery(event.detail.row).find(".form-row-product select").select2("open");
+    }
+});
 // select2 opens without the cursor in its search field with jQuery 3.6.
 if (window.jQuery) {
     jQuery(document).on("select2:open", function() {

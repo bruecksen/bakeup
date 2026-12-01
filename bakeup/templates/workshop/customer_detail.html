@@ -56,7 +56,7 @@
   </section>
 </div>
 <section class="detail-section">
-  <h2 class="detail-section-title">{% trans "Orders" %} <span class="detail-section-figures">{% blocktranslate count counter=orders|length %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %} · {% blocktranslate count counter=object.total_ordered_positions %}{{ counter }} position{% plural %}{{ counter }} positions{% endblocktranslate %}</span></h2>
+  <h2 class="detail-section-title">{% trans "Orders" %} <span class="detail-section-figures">{% blocktranslate count counter=orders|length %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</span></h2>
   <div class="day-pane-card list-card">
     {% if orders %}
     <div class="table-responsive list-scroll">

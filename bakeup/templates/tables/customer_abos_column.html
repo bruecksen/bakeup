@@ -1,5 +1,5 @@
 <ul class="list-unstyled mb-0 order-positions">
-  {% for order_template in record.order_templates.active.all %}
+  {% for order_template in record.active_order_templates %}
   {% for position in order_template.positions.all %}
   <li><span class="quantity">{{ position.quantity }} x</span> <span class="position-name">{{ position.product }}</span></li>
   {% endfor %}

@@ -1070,6 +1070,9 @@ class CustomerOrder(CommonBaseClass):
 
     @property
     def is_picked_up(self):
+        # A list loads the positions of its orders at once.
+        if "positions" in getattr(self, "_prefetched_objects_cache", {}):
+            return all(position.is_picked_up for position in self.positions.all())
         return not self.positions.filter(is_picked_up=False).exists()
 
     @property

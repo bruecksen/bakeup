@@ -13,7 +13,16 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
-from django.db.models import Count, ProtectedError, Q, Sum, prefetch_related_objects
+from django.db.models import (
+    Count,
+    OuterRef,
+    Prefetch,
+    ProtectedError,
+    Q,
+    Subquery,
+    Sum,
+    prefetch_related_objects,
+)
 from django.db.models.functions import Lower
 from django.db.models.query import QuerySet
 from django.http import (
@@ -676,6 +685,24 @@ class RecipeDetailView(StaffPermissionsMixin, DetailView):
         return qs
 
 
+def for_order_list(orders):
+    """The orders of the list with what a row shows of them loaded at once:
+    the day, the customer, the positions, the note and the sum."""
+    price_total = (
+        CustomerOrderPosition.objects.filter(order=OuterRef("pk"))
+        .order_by()
+        .values("order")
+        .annotate(total=Sum("price_total"))
+        .values("total")
+    )
+    return (
+        orders.with_is_first_order()
+        .annotate(list_price_total=Subquery(price_total))
+        .select_related("production_day", "customer__user", "point_of_sale")
+        .prefetch_related("positions__product", "notes")
+    )
+
+
 class WorkshopListMixin:
     """A list of the workshop: the title with the action that adds an entry,
     a toolbar with the search and the filters, the table with its pagination
@@ -792,7 +819,12 @@ class ProductListMixin(WorkshopListMixin, SingleTableMixin, FilterView):
     empty_icon = "fas fa-cookie-bite"
 
     def get_queryset(self):
-        return super().get_queryset().prefetch_related("sale_prices")
+        return (
+            super()
+            .get_queryset()
+            .select_related("category")
+            .prefetch_related("sale_prices")
+        )
 
 
 class RecipeListView(StaffPermissionsMixin, ProductListMixin):
@@ -1547,9 +1579,7 @@ def customer_order_toggle_picked_up_view(request, pk):
     customer_order.positions.all().update(is_picked_up=not customer_order.is_picked_up)
     if "row" in request.GET:
         # From the orders list, which swaps the row of the order.
-        table = CustomerOrderTable(
-            CustomerOrder.objects.filter(pk=pk).with_is_first_order()
-        )
+        table = CustomerOrderTable(for_order_list(CustomerOrder.objects.filter(pk=pk)))
         return render(request, "tables/workshop_table_rows.html", {"table": table})
     return HttpResponse()
 
@@ -3418,7 +3448,21 @@ class CustomerListView(
     empty_text = _("Customers sign up in the shop, or you add them here.")
 
     def get_queryset(self):
-        return super().get_queryset().with_first_order_date()
+        # The rows show the user, the point of sale and the running abos.
+        abos = Prefetch(
+            "order_templates",
+            queryset=CustomerOrderTemplate.objects.active().prefetch_related(
+                "positions__product"
+            ),
+            to_attr="active_order_templates",
+        )
+        return (
+            super()
+            .get_queryset()
+            .with_first_order_date()
+            .select_related("user", "point_of_sale")
+            .prefetch_related(abos)
+        )
 
     @property
     def export_name(self):
@@ -3604,7 +3648,7 @@ class CustomerOrderListView(
     empty_text = _("Orders come in from the shop, or you add them on a production day.")
 
     def get_queryset(self):
-        return super().get_queryset().with_is_first_order()
+        return for_order_list(super().get_queryset())
 
     @property
     def export_name(self):
@@ -3717,6 +3761,15 @@ class GroupListView(
     empty_icon = "fas fa-users"
     empty_title = _("No groups yet.")
     empty_text = _("Customers join a group with its signup link.")
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .select_related("token")
+            .annotate(user_count=Count("user", distinct=True))
+            .order_by("name")
+        )
 
 
 class GroupCreateView(StaffPermissionsMixin, CreateView):
@@ -4060,6 +4113,9 @@ class PointOfSaleListView(
     empty_icon = "fas fa-warehouse"
     empty_title = _("No points of sale yet.")
     empty_text = _("Points of sale are where your customers pick up their orders.")
+
+    def get_queryset(self):
+        return super().get_queryset().annotate(customer_count=Count("customers"))
 
 
 class PointOfSaleDetailView(StaffPermissionsMixin, DetailView):

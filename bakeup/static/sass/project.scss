@@ -5546,3 +5546,9 @@ i.step-check-all {
         }
     }
 }
+// The points of sale of a production day scroll in their box where there
+// are many of them.
+.form-page #id_point_of_sales {
+    max-height: 14rem;
+    overflow-y: auto;
+}

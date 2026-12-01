@@ -20135,3 +20135,8 @@ i.step-check-all {
     font-size: 1rem;
   }
 }
+.form-page #id_point_of_sales {
+  max-height: 224px;
+  max-height: 14rem;
+  overflow-y: auto;
+}
