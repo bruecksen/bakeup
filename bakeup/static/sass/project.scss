@@ -3707,11 +3707,106 @@ i.step-check-all {
     .form-add-row {
         padding-bottom: .75rem;
     }
+    // The end of a form: the way back, then the button that saves, at
+    // the end of the line under the cards.
     .form-actions {
         display: flex;
         flex-wrap: wrap;
+        justify-content: flex-end;
         gap: .5rem;
+        margin-top: 1.25rem;
         margin-bottom: 2rem;
+
+        .btn {
+            min-width: 7.5rem;
+        }
+    }
+    &.form-page-medium {
+        max-width: 44rem;
+    }
+    // What a form is about and doesn't change: label over value, side by
+    // side, above the fields.
+    .form-summary {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid $gray-200;
+    }
+    .form-summary-item {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .form-summary-label {
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .form-summary-value {
+        color: $body-color;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        text-decoration: none;
+
+        i {
+            margin-right: .25rem;
+            color: $primary;
+            font-size: .875em;
+        }
+    }
+    a.form-summary-value:hover {
+        color: $primary;
+    }
+    .form-summary-note {
+        color: $text-muted;
+        font-size: .8125rem;
+        overflow-wrap: anywhere;
+    }
+    // Rows of a form that can be added and removed, e.g. the positions of
+    // an order: the labels once above the rows, a quiet button removes one.
+    .form-rows-head,
+    .form-row-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 7rem 2.5rem;
+        gap: .5rem;
+        align-items: start;
+    }
+    .form-rows-head {
+        margin-bottom: .25rem;
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .form-row-line {
+        margin-bottom: .5rem;
+
+        &[hidden] {
+            display: none;
+        }
+        .form-row-field {
+            margin: 0;
+        }
+    }
+    .form-row-remove {
+        height: calc(#{$input-height});
+        padding: 0;
+
+        i {
+            color: $text-muted;
+        }
+    }
+    .form-add-row {
+        padding-top: .25rem;
+
+        .btn i {
+            margin-right: .25rem;
+        }
     }
 }
 @include media-breakpoint-down(md) {
@@ -3721,6 +3816,13 @@ i.step-check-all {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+    }
+    // On a phone the two buttons share the row.
+    .form-page .form-actions .btn {
+        flex: 1 1 0;
+    }
+    .form-page .form-row-remove {
+        height: 2.75rem;
     }
 }
 

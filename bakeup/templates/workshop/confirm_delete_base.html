@@ -19,8 +19,8 @@
   </section>
   <form class="form-actions" method="post">
     {% csrf_token %}
-    {% block delete_button %}{% if not protected %}<button type="submit" class="btn btn-danger"><i class="fas fa-trash-can" aria-hidden="true"></i> {% trans "Delete" %}</button>{% endif %}{% endblock %}
     <a class="btn btn-surface" href="{% block cancel_url %}{% endblock %}">{% block cancel_label %}{% if protected %}{% trans "Back" %}{% else %}{% trans "Cancel" %}{% endif %}{% endblock %}</a>
+    {% block delete_button %}{% if not protected %}<button type="submit" class="btn btn-danger"><i class="fas fa-trash-can" aria-hidden="true"></i> {% trans "Delete" %}</button>{% endif %}{% endblock %}
   </form>
 </div>
 {% endblock %}

@@ -17834,10 +17834,124 @@ i.step-check-all {
   display: flex;
   -ms-flex-wrap: wrap;
       flex-wrap: wrap;
+  -webkit-box-pack: end;
+      -ms-flex-pack: end;
+          justify-content: flex-end;
   gap: 8px;
   gap: 0.5rem;
+  margin-top: 20px;
+  margin-top: 1.25rem;
   margin-bottom: 32px;
   margin-bottom: 2rem;
+}
+.form-page .form-actions .btn {
+  min-width: 120px;
+  min-width: 7.5rem;
+}
+.form-page.form-page-medium {
+  max-width: 704px;
+  max-width: 44rem;
+}
+.form-page .form-summary {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+  gap: 12px;
+  gap: 0.75rem;
+  margin-bottom: 16px;
+  margin-bottom: 1rem;
+  padding-bottom: 16px;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e9ecef;
+}
+.form-page .form-summary-item {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+  min-width: 0;
+}
+.form-page .form-summary-label {
+  color: #6c757d;
+  font-size: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.form-page .form-summary-value {
+  color: #212529;
+  font-size: 17px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.form-page .form-summary-value i {
+  margin-right: 4px;
+  margin-right: 0.25rem;
+  color: #CD6646;
+  font-size: 0.875em;
+}
+.form-page a.form-summary-value:hover {
+  color: #CD6646;
+}
+.form-page .form-summary-note {
+  color: #6c757d;
+  font-size: 13px;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.form-page .form-rows-head,
+.form-page .form-row-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 2.5rem;
+  gap: 8px;
+  gap: 0.5rem;
+  -webkit-box-align: start;
+      -ms-flex-align: start;
+          align-items: start;
+}
+.form-page .form-rows-head {
+  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
+  color: #6c757d;
+  font-size: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.form-page .form-row-line {
+  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
+}
+.form-page .form-row-line[hidden] {
+  display: none;
+}
+.form-page .form-row-line .form-row-field {
+  margin: 0;
+}
+.form-page .form-row-remove {
+  height: calc(calc(1.5em + 0.75rem + 2px));
+  padding: 0;
+}
+.form-page .form-row-remove i {
+  color: #6c757d;
+}
+.form-page .form-add-row {
+  padding-top: 4px;
+  padding-top: 0.25rem;
+}
+.form-page .form-add-row .btn i {
+  margin-right: 4px;
+  margin-right: 0.25rem;
 }
 
 @media (max-width: 767.98px) {
@@ -17853,6 +17967,14 @@ i.step-check-all {
     -webkit-box-pack: center;
         -ms-flex-pack: center;
             justify-content: center;
+  }
+  .form-page .form-actions .btn {
+    -webkit-box-flex: 1;
+        -ms-flex: 1 1 0px;
+            flex: 1 1 0;
+  }
+  .form-page .form-row-remove {
+    height: 2.75rem;
   }
 }
 .dashboard-head {

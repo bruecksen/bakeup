@@ -9,8 +9,8 @@
     {% block form_fields %}{{ form|crispy }}{% endblock %}
   </section>
   <div class="form-actions">
-    <button type="submit" class="btn btn-primary" name="add-new">{% block submit_label %}{% trans "Save" %}{% endblock %}</button>
     <a class="btn btn-surface" href="{% block cancel_url %}{% endblock %}">{% trans "Cancel" %}</a>
+    <button type="submit" class="btn btn-primary" name="add-new">{% block submit_label %}{% trans "Save" %}{% endblock %}</button>
   </div>
 </form>
 {% endblock %}

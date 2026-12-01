@@ -16,8 +16,9 @@
 
         formNum++;
         newForm.innerHTML = newForm.innerHTML.replace(formRegex, `form-${formNum}-`);
-        console.log(formset, addButton, totalForms, newForm);
-        console.log(`id_form-${formNum}-product`);
+        // A copy of a row that was removed is a new row again.
+        newForm.hidden = false;
+        newForm.querySelectorAll('input[name$="-DELETE"]').forEach(function(input) { input.checked = false; });
         formsetContainer.insertBefore(newForm, formsetBeforeElement);
         var product = document.getElementById(`id_form-${formNum}-product`);
         if (product) {
