@@ -18,7 +18,7 @@ from bakeup.shop.models import (
     PointOfSale,
     ProductionDay,
 )
-from bakeup.workshop.models import Category, Product, ProductionPlan
+from bakeup.workshop.models import Category, Product
 from bakeup.workshop.templatetags.workshop_tags import clever_unit
 
 NUMBER_ATTRS = {"th": {"class": "col-number"}, "td": {"class": "col-number"}}
@@ -135,20 +135,6 @@ class ProductTable(tables.Table):
 
     def render_weight(self, value):
         return clever_unit(value)
-
-
-class ProductionPlanTable(tables.Table):
-    pk = tables.LinkColumn(
-        "workshop:production-plan-detail", args=[A("pk")], verbose_name="#"
-    )
-    action = tables.TemplateColumn(
-        template_name="tables/production_plan_action_column.html", verbose_name=""
-    )
-    product = tables.TemplateColumn("#{{ record.product.pk }} {{ record.product }}")
-
-    class Meta:
-        model = Product
-        fields = ("pk", "start_date", "product", "quantity", "duration")
 
 
 class CustomerOrderFilter(django_filters.FilterSet):
@@ -444,19 +430,6 @@ class CustomerFilter(django_filters.FilterSet):
             | Q(user__last_name__icontains=value)
             | Q(user__email__icontains=value)
         )
-
-
-class ProductionPlanFilter(django_filters.FilterSet):
-    state = django_filters.MultipleChoiceFilter(
-        choices=ProductionPlan.State.choices, widget=forms.CheckboxSelectMultiple
-    )
-    production_day = django_filters.ModelChoiceFilter(
-        queryset=ProductionDay.objects.all(), empty_label=_("Select a production day")
-    )
-
-    class Meta:
-        model = ProductionPlan
-        fields = ("production_day",)
 
 
 class PointOfSaleFilter(django_filters.FilterSet):

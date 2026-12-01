@@ -2,7 +2,7 @@ import calendar
 import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, OrderedDict
+from typing import Any
 from urllib.parse import quote, unquote, urlencode
 
 from dal.views import BaseQuerySetView
@@ -35,7 +35,6 @@ from django.http import (
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.cache import patch_vary_headers
-from django.utils.datastructures import MultiValueDict
 from django.utils.dates import WEEKDAYS_ABBR
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
@@ -164,7 +163,6 @@ from bakeup.workshop.tables import (
     PointOfSaleFilter,
     PointOfSaleTable,
     ProductFilter,
-    ProductionPlanFilter,
     ProductTable,
     TagTable,
 )
@@ -671,20 +669,6 @@ def product_pre_ferment_view(request, pk):
     return redirect(product.get_absolute_url())
 
 
-class RecipeDetailView(StaffPermissionsMixin, DetailView):
-    model = Product
-    template_name = "workshop/recipe_detail.html"
-
-    def get_context_data(self, **kwargs):
-        # raise Exception(self.object.parents.all())
-        return super().get_context_data(**kwargs)
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(is_sellable=True)
-        return qs
-
-
 def for_order_list(orders):
     """The orders of the list with what a row shows of them loaded at once:
     the day, the customer, the positions, the note and the sum."""
@@ -895,7 +879,8 @@ def production_plan_redirect_view(request):
             kwargs={"pk": production_day.pk},
         )
     else:
-        url = reverse("workshop:production-plan-list")
+        # No production day yet, the page of the days offers to add one.
+        url = reverse("workshop:production-day-next")
     return HttpResponseRedirect(url)
 
 
@@ -1368,62 +1353,6 @@ def note_delete_view(request, pk):
     note, target = get_changeable_note(request, pk)
     note.delete()
     return render_notes(request, target)
-
-
-class ProductionPlanListView(StaffPermissionsMixin, FilterView):
-    model = ProductionPlan
-    context_object_name = "production_plans"
-    filterset_class = ProductionPlanFilter
-    template_name = "workshop/productionplan_list.html"
-    ordering = ("-production_day", "product__name")
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        return qs.filter(parent_plan__isnull=True)
-
-    def get_filterset_kwargs(self, filterset_class):
-        kwargs = super().get_filterset_kwargs(filterset_class)
-        if kwargs["data"] is None:
-            filter_values = MultiValueDict()
-        else:
-            filter_values = kwargs["data"].copy()
-
-        if not filter_values:
-            # we need to use `setlist` for multi-valued fields to emulate this coming from a query dict
-            filter_values.setlist("state", ["0", "1"])
-
-        kwargs["data"] = filter_values
-        return kwargs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        table_categories = OrderedDict()
-        for category in (
-            ProductionPlan.objects.filter(parent_plan__isnull=False)
-            .order_by("pk")
-            .values_list("product__category__name", flat=True)
-        ):
-            if category not in table_categories:
-                table_categories[category] = {}
-        production_plans = []
-        for production_plan in context["production_plans"]:
-            plan_dict = OrderedDict()
-            plan_dict["root"] = production_plan
-            for child in ProductionPlan.objects.filter(
-                Q(parent_plan=production_plan)
-                | Q(parent_plan__parent_plan=production_plan)
-                | Q(parent_plan__parent_plan__parent_plan=production_plan)
-                | Q(parent_plan__parent_plan__parent_plan__parent_plan=production_plan)
-            ):
-                plan_dict.setdefault(child.product.category.name, [])
-                plan_dict[child.product.category.name].append(child)
-            production_plans.append(plan_dict)
-        context["table_categories"] = table_categories
-        context["production_plans"] = production_plans
-        context["day_of_sale_selected"] = (
-            context["filter"].form.cleaned_data.get("production_day") or ""
-        )
-        return context
 
 
 class ProductionPlanDetailView(StaffPermissionsMixin, DetailView):

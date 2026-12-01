@@ -59,11 +59,9 @@ from bakeup.workshop.views import (
     ProductionPlanAddView,
     ProductionPlanDeleteView,
     ProductionPlanDetailView,
-    ProductionPlanListView,
     ProductionPlanOfProductionDay,
     ProductListView,
     ProductUpdateView,
-    RecipeDetailView,
     RecipeListView,
     TagAddView,
     TagDeleteView,
@@ -180,7 +178,6 @@ urlpatterns = [
         name="product-instructions-update",
     ),
     path("products/", view=ProductListView.as_view(), name="product-list"),
-    path("recipes/<int:pk>/", view=RecipeDetailView.as_view(), name="recipe-detail"),
     path("recipes/", view=RecipeListView.as_view(), name="recipe-list"),
     path(
         "products/hierarchy/<int:pk>/delete/",
@@ -225,11 +222,6 @@ urlpatterns = [
         "production-plans/production-day/<int:pk>/",
         view=ProductionPlanOfProductionDay.as_view(),
         name="production-plan-production-day",
-    ),
-    path(
-        "production-plans/list/",
-        view=ProductionPlanListView.as_view(),
-        name="production-plan-list",
     ),
     path(
         "production-plans/<int:pk>/",

@@ -394,7 +394,6 @@ PERSISTENT_FILTERS_URLS = [
     # You can use name urls
     reverse_lazy("workshop:product-list"),
     reverse_lazy("workshop:recipe-list"),
-    reverse_lazy("workshop:production-plan-list"),
     reverse_lazy("workshop:order-list"),
     reverse_lazy("workshop:customer-list"),
 ]
