@@ -1,0 +1,24 @@
+name: bakeup
+
+networks:
+  default:
+    name: bakeup
+
+services:
+  postgres:
+    # same major version as Postgres.app, so pg_dump output from the Mac restores as is
+    image: docker.io/library/postgres:18
+    environment:
+      POSTGRES_DB: bakeup
+      POSTGRES_USER: bakeup
+      POSTGRES_PASSWORD: bakeup
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bakeup -d bakeup"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:
