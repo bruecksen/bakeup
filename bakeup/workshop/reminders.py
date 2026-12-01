@@ -13,7 +13,9 @@ Every ReminderMessage of a day is one email:
   the orders it goes to in ReminderMessage.orders, set when it was queued.
   The management command send_reminder_emails sends the queued ones. A
   queued email can be taken back to a draft until the command takes it, see
-  ReminderMessage.claim_for_sending.
+  ReminderMessage.claim_for_sending. An order that came in while the email
+  waited for the command and is among those it is for gets it too, see
+  add_late_orders.
 
 An order is notified once a queued, sending or sent email has it. Emails
 from before the orders were kept go by their point of sale, see
@@ -141,6 +143,21 @@ def queue_mail(mail, orders):
         mail.state = ReminderMessage.State.PLANNED_SENDING
         mail.save(update_fields=["state"])
     return mail
+
+
+def add_late_orders(mail):
+    """Adds the orders that came in since the email was queued and are among
+    those it is for, so the command sends it to them as well and they count
+    as notified. Returns them."""
+    orders = get_day_orders(mail.production_day)
+    kept = set(mail.orders.values_list("pk", flat=True))
+    late = [
+        order
+        for order in resolve_recipients(get_selection(mail), orders)
+        if order.pk not in kept
+    ]
+    mail.orders.add(*late)
+    return late
 
 
 def take_back_mail(mail):
