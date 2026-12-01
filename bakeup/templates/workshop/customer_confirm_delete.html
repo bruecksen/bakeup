@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Delete customer" %}{% endblock %}
-{% block page_back %}{% if object.customer %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.customer.pk as url %}{% include "workshop/includes/page_back.html" with label=object.customer parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}{% endblock %}
+{% block page_back %}{% if object.customer %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.customer.pk as url %}{% include "workshop/includes/page_back.html" with label=object.customer parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% trans "Delete customer" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete customer" %}{% endblock %}
 {% block delete_card %}
 <p>{% blocktranslate with name=object.customer|default:object %}You are about to delete <strong>{{ name }}</strong> and everything that belongs to the customer:{% endblocktranslate %}</p>

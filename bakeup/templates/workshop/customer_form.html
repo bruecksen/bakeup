@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}{% endblock %}
-{% block page_back %}{% if object %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}{% endblock %}
+{% block page_back %}{% if object %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}</span>{% endblock %}
 {% block page_heading %}{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}{% endblock %}
 {% block cancel_url %}{% if object %}{% url 'workshop:customer-detail' pk=object.pk %}{% else %}{% url 'workshop:customer-list' %}{% endif %}{% endblock %}

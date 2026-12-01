@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% trans "Delete group" %}{% endblock %}
-{% block page_back %}{% url 'workshop:group-list' as list_url %}{% if object %}{% url 'workshop:group-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Groups") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Groups") %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:group-list' as list_url %}{% if object %}{% url 'workshop:group-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Groups") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Groups") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% trans "Delete group" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete group" %}{% endblock %}
 {% block cancel_url %}{% url 'workshop:group-detail' pk=object.pk %}{% endblock %}

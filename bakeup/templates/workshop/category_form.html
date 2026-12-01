@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add new category" %}{% endif %}{% endblock %}
-{% block page_back %}{% url 'workshop:category-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Categories") %}{% endblock %}
+{% block page_back %}{% url 'workshop:category-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Categories") %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Edit category" %}{% else %}{% trans "Add new category" %}{% endif %}</span>{% endblock %}
 {% block page_heading %}{% if object %}{% trans "Edit category" %} <span class="page-title-figure">{{ object.name }}</span>{% else %}{% trans "Add new category" %}{% endif %}{% endblock %}
 {% block cancel_url %}{% url 'workshop:category-list' %}{% endblock %}

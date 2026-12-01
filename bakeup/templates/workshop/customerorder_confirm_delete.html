@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% trans "Delete order" %}{% endblock %}
-{% block page_back %}{% url 'workshop:order-list' as list_url %}{% url 'workshop:order-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.pk label_prefix="#" parent_url=list_url parent_label=_("Orders") %}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as list_url %}{% url 'workshop:order-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.pk label_prefix="#" parent_url=list_url parent_label=_("Orders") %}<span class="page-crumb-current" aria-current="page">{% trans "Delete order" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete order" %}{% endblock %}
 {% block cancel_url %}{{ cancel_url }}{% endblock %}

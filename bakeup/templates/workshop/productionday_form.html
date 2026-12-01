@@ -4,7 +4,7 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
-{% block page_back %}{% include "workshop/includes/page_back.html" with url=cancel_url label=_("Production days") %}{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=cancel_url label=_("Production days") %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}</span>{% endblock %}
 {% block page_heading %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
 
 {% block page_content %}

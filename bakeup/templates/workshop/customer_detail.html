@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{{ object }}{% endblock %}
-{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endblock %}
+{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}<span class="page-crumb-current" aria-current="page">{{ object }}</span>{% endblock %}
 {% block page_heading %}{{ object.user.get_full_name|default:object.user.email }}{% if not object.user.is_active %} <span class="list-chip">{% trans "Inactive" %}</span>{% endif %}{% endblock %}
 
 {% block page_content %}

@@ -7,7 +7,7 @@
 {% load workshop_tags %}
 
 {% block title %}{{ object.name }}{% endblock %}
-{% block page_back %}{% if object.is_sellable %}{% url 'workshop:recipe-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Product range") %}{% else %}{% url 'workshop:product-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Ingredients & doughs") %}{% endif %}{% endblock %}
+{% block page_back %}{% if object.is_sellable %}{% url 'workshop:recipe-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Product range") %}{% else %}{% url 'workshop:product-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Ingredients & doughs") %}{% endif %}<span class="page-crumb-current" aria-current="page">{{ object.name }}</span>{% endblock %}
 {% block page_heading %}{{ object.name }} <span class="page-title-figure">{% if object.uom %}{{ object.weight|clever_unit:object.uom.abbreviation }}{% else %}{{ object.weight|clever_unit }}{% endif %}</span>{% endblock %}
 
 {% block page_content %}

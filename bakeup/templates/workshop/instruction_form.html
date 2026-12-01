@@ -2,6 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% trans "Update Instructions" %}{% endblock %}
-{% block page_back %}{% url 'workshop:product-detail' pk=object.product.pk as url %}{% include "workshop/includes/page_back.html" with label=object.product.name %}{% endblock %}
+{% block page_back %}{% url 'workshop:product-detail' pk=object.product.pk as url %}{% include "workshop/includes/page_back.html" with label=object.product.name %}<span class="page-crumb-current" aria-current="page">{% trans "Update Instructions" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Update Instructions" %}{% endblock %}
 {% block cancel_url %}{% url 'workshop:product-detail' pk=object.product.pk %}{% endblock %}

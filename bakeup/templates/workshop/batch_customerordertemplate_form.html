@@ -2,7 +2,7 @@
 {% load i18n django_bootstrap5 %}
 
 {% block title %}{% trans "Customer abos" %}{% endblock %}
-{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endblock %}
+{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}<span class="page-crumb-current" aria-current="page">{% trans "Customer abos" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Customer abos" %}{% endblock %}
 
 {% block page_content %}

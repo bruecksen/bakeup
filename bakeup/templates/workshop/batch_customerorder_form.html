@@ -3,7 +3,7 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% trans "Update orders" %}{% endblock %}
-{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}<span class="page-crumb-current" aria-current="page">{% trans "Update orders" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Update orders" %}{% endblock %}
 
 {% block page_content %}

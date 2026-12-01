@@ -2,7 +2,7 @@
 {% load i18n workshop_tags %}
 
 {% block title %}{{ object.name }}{% endblock %}
-{% block page_back %}{% url 'workshop:group-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Groups") %}{% endblock %}
+{% block page_back %}{% url 'workshop:group-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Groups") %}<span class="page-crumb-current" aria-current="page">{{ object.name }}</span>{% endblock %}
 {% block page_heading %}{{ object.name }}{% endblock %}
 
 {% block page_content %}

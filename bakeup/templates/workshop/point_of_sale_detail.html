@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{{ object.name }}{% endblock %}
-{% block page_back %}{% url 'workshop:point-of-sale-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Points of sale") %}{% endblock %}
+{% block page_back %}{% url 'workshop:point-of-sale-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Points of sale") %}<span class="page-crumb-current" aria-current="page">{{ object.name }}</span>{% endblock %}
 {% block page_heading %}{{ object.name }}{% if object.is_primary %} <span class="list-chip">{% trans "Primary point of sale" %}</span>{% endif %}{% if object.is_internal %} <span class="list-chip">{% trans "Internal" %}</span>{% endif %}{% endblock %}
 
 {% block page_content %}

@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Delete tag" %}{% endblock %}
-{% block page_back %}{% url 'workshop:tag-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Tags") %}{% endblock %}
+{% block page_back %}{% url 'workshop:tag-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Tags") %}<span class="page-crumb-current" aria-current="page">{% trans "Delete tag" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete tag" %}{% endblock %}
 {% block protected_items %}{% for item in protected %}<li><a href="{% url 'workshop:product-detail' pk=item.pk %}">{{ item }}</a></li>{% endfor %}{% endblock %}
 {% block cancel_url %}{% url 'workshop:tag-list' %}{% endblock %}

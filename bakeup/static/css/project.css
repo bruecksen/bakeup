@@ -19333,9 +19333,17 @@ i.step-check-all {
 .page-head .page-head-row {
   margin-top: 0;
 }
-.page-head .page-back + .page-head-row {
-  margin-top: 2px;
-  margin-top: 0.125rem;
+.page-head .page-head-row {
+  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
+}
+.page-head .page-back {
+  margin-bottom: 14px;
+  margin-bottom: 0.875rem;
+}
+.page-head .page-back:empty {
+  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
 }
 
 .page-back {
@@ -19369,6 +19377,12 @@ i.step-check-all {
           flex: 0 0 auto;
   font-size: 0.625em;
   opacity: 0.7;
+}
+.page-back .page-crumb-current {
+  min-width: 0;
+  overflow: hidden;
+  color: #212529;
+  text-overflow: ellipsis;
 }
 
 .detail-grid {
@@ -19470,14 +19484,6 @@ i.step-check-all {
     min-height: 3rem;
     margin-bottom: 0.5rem;
     padding-left: 2.75rem;
-  }
-  .page-head > .page-back:first-child {
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-  }
-  .page-head > .page-back + .page-head-row {
-    margin-top: 0;
   }
   .list-head {
     -ms-flex-wrap: nowrap;

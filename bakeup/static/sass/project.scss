@@ -4863,8 +4863,16 @@ i.step-check-all {
     .page-head-row {
         margin-top: 0;
     }
-    .page-back + .page-head-row {
-        margin-top: .125rem;
+    .page-head-row {
+        margin-bottom: .25rem;
+    }
+    // The breadcrumbs under the title, nothing where a page has none.
+    .page-back {
+        margin-bottom: .875rem;
+
+        &:empty {
+            margin-bottom: .625rem;
+        }
     }
 }
 // The way to a page: its list and, on the form of an entry, the entry.
@@ -4892,6 +4900,12 @@ i.step-check-all {
         flex: 0 0 auto;
         font-size: .625em;
         opacity: .7;
+    }
+    .page-crumb-current {
+        min-width: 0;
+        overflow: hidden;
+        color: $body-color;
+        text-overflow: ellipsis;
     }
 }
 .detail-grid {
@@ -4977,12 +4991,6 @@ i.step-check-all {
         min-height: 3rem;
         margin-bottom: .5rem;
         padding-left: 2.75rem;
-    }
-    .page-head > .page-back:first-child {
-        display: flex;
-    }
-    .page-head > .page-back + .page-head-row {
-        margin-top: 0;
     }
     .list-head {
         flex-wrap: nowrap;

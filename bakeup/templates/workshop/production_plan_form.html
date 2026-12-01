@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Create production plans" %}{% endblock %}
-{% block page_back %}{% url 'workshop:production-day-next' as url %}{% include "workshop/includes/page_back.html" with label=_("Production days") %}{% endblock %}
+{% block page_back %}{% url 'workshop:production-day-next' as url %}{% include "workshop/includes/page_back.html" with label=_("Production days") %}<span class="page-crumb-current" aria-current="page">{% trans "Create production plans" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Create production plans" %}{% endblock %}
 {% block form_intro %}<p class="form-hint">{% trans "Creates all production plans of a production day. A plan that exists and is still planned is updated." %}</p>{% endblock %}
 {% block submit_label %}{% trans "Create production plans" %}{% endblock %}

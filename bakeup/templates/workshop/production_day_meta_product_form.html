@@ -2,7 +2,7 @@
 {% load i18n django_bootstrap5 %}
 
 {% block title %}{% trans "Select abo products" %}{% endblock %}
-{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}<span class="page-crumb-current" aria-current="page">{% trans "Select abo products" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Select abo products" %}{% endblock %}
 
 {% block page_content %}

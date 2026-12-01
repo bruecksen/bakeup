@@ -17,11 +17,11 @@
       <div class="col mb-4 workshop-main">
           {% block page_header %}
           <div class="page-head d-print-none">
-            {% block page_back %}{% endblock %}
             <div class="list-head page-head-row">
               <h1 class="list-title">{% block page_heading %}{% endblock page_heading %}</h1>
               {% block page_heading_action %}{% if page_actions %}{% include "workshop/includes/actions.html" with actions=page_actions %}{% endif %}{% endblock page_heading_action %}
             </div>
+            <nav class="page-back" aria-label="{% trans 'Breadcrumb' %}">{% block page_back %}{% endblock %}</nav>
             {% block page_subheading %}{% endblock %}
           </div>
           {% endblock page_header %}

@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Order" %} #{{ object.pk }}{% endblock %}
-{% block page_back %}{% url 'workshop:order-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Orders") %}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Orders") %}<span class="page-crumb-current" aria-current="page">{% trans "Order" %} #{{ object.pk }}</span>{% endblock %}
 {% block page_heading %}{% trans "Order" %} <span class="page-title-figure">#{{ object.pk }}</span>{% if object.is_first_order %}{% include "workshop/includes/first_order_badge.html" %}{% endif %}{% endblock %}
 
 {% block page_content %}

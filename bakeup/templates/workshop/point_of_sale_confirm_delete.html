@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}{% trans "Delete point of sale" %}{% endblock %}
-{% block page_back %}{% url 'workshop:point-of-sale-list' as list_url %}{% if object %}{% url 'workshop:point-of-sale-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Points of sale") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Points of sale") %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:point-of-sale-list' as list_url %}{% if object %}{% url 'workshop:point-of-sale-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Points of sale") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Points of sale") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% trans "Delete point of sale" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete point of sale" %}{% endblock %}
 {% block protected_items %}{% for item in protected %}<li><a href="{% url 'workshop:order-list' %}?customer={{ item.customer.pk }}">{{ item }}</a></li>{% endfor %}{% endblock %}
 {% block delete_extra %}{% if deletable_objects %}<p>{% trans "This is deleted with it:" %}</p><ul>{{ deletable_objects|unordered_list }}</ul>{% endif %}{% endblock %}
