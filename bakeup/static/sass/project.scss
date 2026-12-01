@@ -5554,3 +5554,24 @@ i.step-check-all {
 .delete-card {
   overflow-wrap: anywhere;
 }
+
+// The positions of a shop order have up to five columns; on a phone the table
+// takes the full width of its card, the cells stand closer and the text is a
+// little smaller so the page does not move sideways.
+@media (max-width: 575.98px) {
+  .shop-order-table {
+    font-size: 0.875rem;
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+    width: calc(100% + 1.5rem);
+  }
+
+  .shop-order-table > :not(caption) > * > * {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+
+  .shop-order-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+}
