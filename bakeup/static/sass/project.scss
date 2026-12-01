@@ -5293,7 +5293,8 @@ i.step-check-all {
         background-color: $white;
     }
 }
-.product-tab-content > .tab-pane {
+.product-tab-content > .tab-pane,
+.page-tab-content > .tab-pane {
     padding: 0;
     background: none;
 }

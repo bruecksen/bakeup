@@ -11,7 +11,7 @@
 {% block page_heading %}{{ object.name }} <span class="page-title-figure">{% if object.uom %}{{ object.weight|clever_unit:object.uom.abbreviation }}{% else %}{{ object.weight|clever_unit }}{% endif %}</span><span class="product-chips product-head-chips">{% if object.category %}<span class="list-chip"><i class="fas fa-list fa-fw" aria-hidden="true"></i> {{ object.category.name }}</span>{% endif %}{% if object.is_sellable and object.sale_price %}<span class="list-chip">{{ object.sale_price.price }}</span>{% endif %}{% if object.is_sellable and object.is_recurring %}<span class="list-chip">{% trans "Subscription" %}</span>{% endif %}</span>{% endblock %}
 
 {% block page_content %}
-<ul class="nav nav-tabs day-tabs product-tabs d-print-none" role="tablist">
+<ul class="nav nav-tabs day-tabs product-tabs d-print-none" role="tablist" data-hash-tabs>
   <li class="nav-item" role="presentation"><button class="nav-link active" id="recipe-tab" data-bs-toggle="tab" data-bs-target="#recipe" type="button" role="tab" aria-controls="recipe" aria-selected="true">{% trans "Recipe" %}</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="product-tab" data-bs-toggle="tab" data-bs-target="#product" type="button" role="tab" aria-controls="product" aria-selected="false">{% trans "Product" %}</button></li>
 </ul>

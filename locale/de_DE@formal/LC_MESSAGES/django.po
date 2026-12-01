@@ -74,7 +74,7 @@ msgstr ""
 
 #: bakeup/newsletter/models.py:163 bakeup/newsletter/models.py:177
 msgid "Newsletter"
-msgstr ""
+msgstr "Newsletter"
 
 #: bakeup/newsletter/models.py:171
 msgid "Content"
@@ -3601,3 +3601,21 @@ msgstr "Alle auswählen"
 
 msgid "Deselect all"
 msgstr "Alle abwählen"
+
+msgid "Master data"
+msgstr "Stammdaten"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Change email"
+msgstr "E-Mail ändern"
+
+msgid "Subscribe to the newsletter or unsubscribe at any time. When you subscribe, you get an email to confirm it."
+msgstr "Melden Sie sich jederzeit zum Newsletter an oder ab. Bei der Anmeldung bekommen Sie eine E-Mail zur Bestätigung."
+
+msgid "Subscribe to the newsletter"
+msgstr "Newsletter abonnieren"
+
+msgid "Subscribed, but not confirmed yet. Please check your emails to confirm the subscription."
+msgstr "Angemeldet, aber noch nicht bestätigt. Bitte schauen Sie in Ihre E-Mails, um die Anmeldung zu bestätigen."

@@ -1045,3 +1045,50 @@ def test_order_list_offers_the_production_days_in_a_calendar(
         "03.12.2030": day.pk,
         "14.01.2031": orders["nguyen"].production_day_id,
     }
+
+
+def test_anonymous_user_is_redirected_to_login_from_the_profile(client, tenant_db):
+    response = client.get(reverse("users:update"))
+
+    assert response.status_code == 302
+
+
+def test_staff_profile_shows_its_forms_as_tabs(client, staff_user):
+    client.force_login(staff_user)
+
+    response = client.get(reverse("users:update"))
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    tabs = [
+        (tab["data-bs-target"], "active" in tab["class"])
+        for tab in soup.select("[data-hash-tabs] .nav-link")
+    ]
+    assert tabs[0] == ("#details", True)
+    assert [target for target, _active in tabs if target != "#newsletter"] == [
+        "#details",
+        "#email",
+        "#password",
+        "#account",
+    ]
+
+
+def test_staff_profile_opens_the_tab_of_the_form_that_is_invalid(client, staff_user):
+    client.force_login(staff_user)
+
+    response = client.post(
+        reverse("users:update"),
+        {
+            "action": "change_password",
+            "oldpassword": "wrong",
+            "password1": "a-new-password-1",
+            "password2": "another-password-2",
+        },
+    )
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert [tab["id"] for tab in soup.select("[data-hash-tabs] .nav-link.active")] == [
+        "password-tab"
+    ]
+    assert soup.select_one("#password.show.active") is not None

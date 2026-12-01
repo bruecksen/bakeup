@@ -1933,17 +1933,21 @@ document.addEventListener("hidden.bs.modal", function(event) {
     event.target.querySelector("[data-media-body]").replaceChildren();
 });
 
-// Product page: the open tab is in the hash of the URL, so a reload and a
-// link come back to it.
+// Tabs of a page ([data-hash-tabs]): the open tab is in the hash of the
+// URL, so a reload, a link and the redirect after saving come back to it.
+// The first tab has no hash.
 document.addEventListener("shown.bs.tab", function(event) {
-    if (!event.target.closest(".product-tabs")) return;
-    var hash = event.target.dataset.bsTarget === "#product" ? "#product" : "";
+    var tabs = event.target.closest("[data-hash-tabs]");
+    if (!tabs) return;
+    var first = tabs.querySelector("[data-bs-target]");
+    var hash = event.target === first ? "" : event.target.dataset.bsTarget;
     history.replaceState(history.state, "", location.pathname + location.search + hash);
 });
 document.addEventListener("DOMContentLoaded", function() {
-    if (location.hash !== "#product" || !window.bootstrap) return;
-    var tab = document.querySelector(".product-tabs [data-bs-target='#product']");
-    if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
+    if (!location.hash || !window.bootstrap) return;
+    document.querySelectorAll("[data-hash-tabs] [data-bs-target]").forEach(function(tab) {
+        if (tab.dataset.bsTarget === location.hash) bootstrap.Tab.getOrCreateInstance(tab).show();
+    });
 });
 
 // Forms with rows of products: the product is searched by typing. A row
