@@ -1946,27 +1946,6 @@ document.addEventListener("DOMContentLoaded", function() {
     if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
 });
 
-// Production day form: the date is chosen in a calendar that marks the days
-// that exist, #taken-days lists them, and doesn't let them be chosen again.
-document.addEventListener("DOMContentLoaded", function() {
-    var input = document.querySelector("[data-day-picker]");
-    if (!input || !window.Datepicker) return;
-    var list = document.getElementById("taken-days");
-    var taken = list ? JSON.parse(list.textContent) : [];
-    new Datepicker(input, {
-        format: "dd.mm.yyyy",
-        language: "de",
-        weekStart: 1,
-        autohide: true,
-        todayHighlight: true,
-        buttonClass: "btn",
-        beforeShowDay: function(date) {
-            var day = ("0" + date.getDate()).slice(-2) + "." + ("0" + (date.getMonth() + 1)).slice(-2) + "." + date.getFullYear();
-            if (taken.indexOf(day) < 0) return true;
-            return {enabled: false, classes: "day-taken"};
-        }
-    });
-});
 // Forms with rows of products: the product is searched by typing. A row
 // that is added gets the search once it is in the page (formset:added).
 function initProductSearch(root) {
@@ -1998,36 +1977,50 @@ if (window.jQuery) {
     });
 }
 
-// Orders list: the production day of the filter is chosen in a calendar in
-// which only the days that exist can be picked (#day-filter-days maps them
-// to their pk). The hidden field of the filter gets the pk and tells the
-// toolbar that it changed.
-function initDayFilter() {
-    var input = document.querySelector("[data-day-filter]");
-    if (!input || input.datepicker || !window.Datepicker) return;
-    var days = JSON.parse(document.getElementById("day-filter-days").textContent);
-    var hidden = input.parentNode.querySelector("input[type='hidden']");
-    new Datepicker(input, {
-        format: "dd.mm.yyyy",
-        language: "de",
-        weekStart: 1,
-        autohide: true,
-        clearBtn: true,
-        buttonClass: "btn",
-        beforeShowDay: function(date) {
+// The calendar of the workshop's date fields (input[data-day-picker]),
+// one setup for all of them. It marks the production days that exist, the
+// element named by data-day-picker-days lists them as JSON:
+// - data-day-picker="block": a list of days that can't be chosen again,
+//   e.g. the date of a production day in its form.
+// - data-day-picker="allow": a map of day to value, only these days can
+//   be chosen and a hidden field beside the input gets the value, e.g. the
+//   production day of a filter, which sends the pk of the day.
+function initDayPickers() {
+    if (!window.Datepicker) return;
+    document.querySelectorAll("input[data-day-picker]").forEach(function(input) {
+        if (input.datepicker) return;
+        var source = document.getElementById(input.dataset.dayPickerDays || "");
+        var days = source ? JSON.parse(source.textContent) : [];
+        var allow = input.dataset.dayPicker === "allow";
+        var hidden = allow ? input.parentNode.querySelector("input[type='hidden']") : null;
+        function known(date) {
             var day = ("0" + date.getDate()).slice(-2) + "." + ("0" + (date.getMonth() + 1)).slice(-2) + "." + date.getFullYear();
-            return days[day] ? {classes: "day-exists"} : false;
+            return allow ? Boolean(days[day]) : days.indexOf(day) >= 0;
         }
-    });
-    input.addEventListener("changeDate", function() {
-        var value = String(days[input.value] || "");
-        if (hidden.value === value) return;
-        hidden.value = value;
-        hidden.dispatchEvent(new Event("change", {bubbles: true}));
+        new Datepicker(input, {
+            format: "dd.mm.yyyy",
+            language: "de",
+            weekStart: 1,
+            autohide: true,
+            todayHighlight: !allow,
+            clearBtn: allow,
+            buttonClass: "btn",
+            beforeShowDay: function(date) {
+                if (allow) return known(date) ? {classes: "day-exists"} : false;
+                return known(date) ? {enabled: false, classes: "day-taken"} : true;
+            }
+        });
+        if (!hidden) return;
+        input.addEventListener("changeDate", function() {
+            var value = String(days[input.value] || "");
+            if (hidden.value === value) return;
+            hidden.value = value;
+            hidden.dispatchEvent(new Event("change", {bubbles: true}));
+        });
     });
 }
-document.addEventListener("DOMContentLoaded", initDayFilter);
-document.addEventListener("htmx:after:swap", initDayFilter);
+document.addEventListener("DOMContentLoaded", initDayPickers);
+document.addEventListener("htmx:after:swap", initDayPickers);
 // A list of checkboxes with buttons that tick all of them or none
 // (data-check-all names the checkboxes, data-check-value is empty for none).
 document.addEventListener("click", function(event) {

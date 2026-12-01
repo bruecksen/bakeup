@@ -50,7 +50,7 @@ class TruncatedColumn(tables.Column):
 
 class ProductionDayPicker(forms.Select):
     """A production day chosen in a calendar instead of a long list: only
-    the days that exist can be picked (data-day-filter in project.js). The
+    the days that exist can be picked (initDayPickers in project.js). The
     value stays the pk of the day."""
 
     template_name = "workshop/widgets/production_day_picker.html"

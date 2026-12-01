@@ -18,7 +18,7 @@
     <div class="mb-3">
       <label class="form-label" for="{{ form.day_of_sale.id_for_label }}">{{ form.day_of_sale.label }}</label>
       <div class="input-group day-picker-group">
-        <span class="input-group-text"><i class="fas fa-calendar-days" aria-hidden="true"></i></span>
+        <span class="input-group-text"><i class="fas fa-calendar-day" aria-hidden="true"></i></span>
         {{ form.day_of_sale }}
       </div>
       {% for error in form.day_of_sale.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}

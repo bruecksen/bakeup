@@ -1037,7 +1037,7 @@ def test_order_list_offers_the_production_days_in_a_calendar(
     assert order_keys(response, orders) == ["müller"]
     soup = BeautifulSoup(response.content, "html.parser")
     # The calendar shows the chosen day, the filter keeps sending its pk.
-    assert soup.select_one("[data-day-filter]")["value"] == "03.12.2030"
+    assert soup.select_one("[data-day-picker]")["value"] == "03.12.2030"
     assert soup.select_one("input[type=hidden][name=production_day]")["value"] == str(
         day.pk
     )

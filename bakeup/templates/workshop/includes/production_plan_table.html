@@ -5,8 +5,8 @@
     <thead class="d-print-none">
         <tr>
             <th><button id="expand-all" class="btn btn-xs btn-outline-primary rounded-circle d-print-none show" type="button" aria-expanded="true">
-                <i class="fa fa-chevron-right fa-fw"></i>
-                <i class="fa fa-chevron-down fa-fw"></i>
+                <i class="fas fa-chevron-right fa-fw"></i>
+                <i class="fas fa-chevron-down fa-fw"></i>
               </button></th>
             <th>{% trans "Day" %}</th>
             <th>{% trans "Qty" %}</th>
@@ -19,8 +19,8 @@
             <tr class="tr-no-border-bottom">
                 <td class="align-middle" width="2%">
                     <button class="btn btn-xs btn-outline-primary rounded-circle d-print-none" type="button" data-bs-toggle="collapse" data-bs-target="#pb-{{ production_plan.root.pk }}" aria-expanded="true" aria-controls="collapseExample">
-                        <i class="fa fa-chevron-right fa-fw"></i>
-                        <i class="fa fa-chevron-down fa-fw"></i>
+                        <i class="fas fa-chevron-right fa-fw"></i>
+                        <i class="fas fa-chevron-down fa-fw"></i>
                     </button>
                 </td>
                 <td class="align-middle" data-bs-toggle="collapse" data-bs-target="#pb-{{ production_plan.root.pk }}" width="5%">{{ production_plan.root.production_day.day_of_sale|date:'d.m.' }}</td>

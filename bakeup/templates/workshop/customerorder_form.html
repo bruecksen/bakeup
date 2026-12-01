@@ -16,14 +16,14 @@
       {% if 'production_day' not in form.fields %}
       <div class="form-summary-item">
         <span class="form-summary-label">{% trans "Production Day" %}</span>
-        <a class="form-summary-value" href="{% url 'workshop:production-day-detail' pk=production_day.pk %}"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> {{ production_day.day_of_sale|date:"l, j. F Y" }}</a>
+        <a class="form-summary-value" href="{% url 'workshop:production-day-detail' pk=production_day.pk %}"><i class="fas fa-calendar-day" aria-hidden="true"></i> {{ production_day.day_of_sale|date:"l, j. F Y" }}</a>
       </div>
       {% endif %}
       {% if 'customer' not in form.fields %}
       <div class="form-summary-item">
         <span class="form-summary-label">{% trans "Customer" %}</span>
         {% if object.customer %}
-        <a class="form-summary-value" href="{% url 'workshop:customer-detail' pk=object.customer.pk %}"><i class="fa-solid fa-user" aria-hidden="true"></i> {{ object.customer }}</a>
+        <a class="form-summary-value" href="{% url 'workshop:customer-detail' pk=object.customer.pk %}"><i class="fas fa-user" aria-hidden="true"></i> {{ object.customer }}</a>
         {% if object.customer.user.email %}<span class="form-summary-note">{{ object.customer.user.email }}</span>{% endif %}
         {% else %}
         <span class="form-summary-value">—</span>

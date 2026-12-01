@@ -2284,7 +2284,7 @@ def get_day_actions(production_day, link):
             _("Abos"),
             reverse("workshop:production-day-meta-product", kwargs={"pk": pk})
             + next_url,
-            "fas fa-retweet",
+            "fas fa-repeat",
         ),
         Action(
             _("Export as CSV"),
@@ -2490,7 +2490,7 @@ class ProductionDayDetailView(StaffPermissionsMixin, DetailView):
                     _("Add order"),
                     reverse("workshop:order-add", kwargs={"production_day": pk})
                     + next_url,
-                    "fas fa-plus-circle",
+                    "fas fa-plus",
                 ),
                 Action(
                     _("Edit orders"),
@@ -3026,7 +3026,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
                 Action(
                     _("Edit"),
                     get_edit_reminder_url(self.production_day, mail),
-                    "fas fa-pen",
+                    "fas fa-edit",
                     kind="secondary",
                 )
             )
@@ -3060,7 +3060,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             actions.append(
                 Action(
                     _("Duplicate"),
-                    icon="far fa-copy",
+                    icon="fas fa-copy",
                     submit_name="duplicate",
                     submit_value=pk,
                     form="reminder-send-form",
@@ -3070,7 +3070,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             actions.append(
                 Action(
                     _("Delete"),
-                    icon="far fa-trash-can",
+                    icon="fas fa-trash-can",
                     danger=True,
                     submit_name="delete",
                     submit_value=pk,
@@ -3480,7 +3480,7 @@ class CustomerListView(
             Action(
                 _("Customer abos"),
                 reverse("workshop:customer-abo"),
-                icon="fas fa-pen-to-square",
+                icon="fas fa-edit",
             ),
         ]
         return actions
