@@ -904,7 +904,7 @@ msgstr ""
 
 #: bakeup/templates/workshop/customer_detail.html:21
 msgid "Account"
-msgstr "Benuzterkonto"
+msgstr "Benutzerkonto"
 
 #: bakeup/templates/workshop/customer_detail.html:24
 msgid "Customer number"
@@ -3483,3 +3483,12 @@ msgstr "Noch nicht abgeholt"
 
 msgid "Details"
 msgstr "Details"
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Pickup"
+msgstr "Abholung"
+
+msgid "Customer account"
+msgstr "Kundenkonto"
