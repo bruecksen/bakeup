@@ -214,6 +214,35 @@ def test_order_list_without_a_match_offers_to_reset_the_filters(
     assert '<p class="reminder-empty-title">Nichts gefunden.</p>' in content
 
 
+def test_order_list_opens_with_the_filters_it_was_left_with(client, staff_user, orders):
+    client.force_login(staff_user)
+    url = reverse("workshop:order-list")
+    client.get(url, {"search": "example.org"})
+
+    response = client.get(url)
+
+    assert response.status_code == 302
+    assert response["Location"] == url + "?search=example.org"
+
+
+def test_going_back_to_the_unfiltered_order_list_shows_it_unfiltered(
+    client, staff_user, orders
+):
+    client.force_login(staff_user)
+    url = reverse("workshop:order-list")
+    everything = order_keys(client.get(url), orders)
+    client.get(url, {"search": "example.org"}, **HTMX)
+
+    # The browser's back button makes htmx ask for the address it left.
+    response = client.get(url, **HTMX, HTTP_HX_HISTORY_RESTORE_REQUEST="true")
+
+    assert response.status_code == 200
+    assert order_keys(response, orders) == everything
+    assert "<html" in response.content.decode(), "going back needs the whole page"
+    # The filters are forgotten, so a reload shows the same list.
+    assert client.get(url).status_code == 200
+
+
 def test_order_list_export_keeps_the_email_column(client, staff_user, orders):
     client.force_login(staff_user)
 
