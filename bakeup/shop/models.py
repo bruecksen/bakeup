@@ -1339,6 +1339,23 @@ class CustomerOrderQuerySet(models.QuerySet):
             is_first_order=Q(customer__isnull=False) & ~Exists(earlier_orders)
         )
 
+    def for_order_list(self):
+        """The orders of the list with what a row shows of them loaded at once:
+        the day, the customer, the positions, the note and the sum."""
+        price_total = (
+            CustomerOrderPosition.objects.filter(order=OuterRef("pk"))
+            .order_by()
+            .values("order")
+            .annotate(total=Sum("price_total"))
+            .values("total")
+        )
+        return (
+            self.with_is_first_order()
+            .annotate(list_price_total=Subquery(price_total))
+            .select_related("production_day", "customer__user", "point_of_sale")
+            .prefetch_related("positions__product", "notes")
+        )
+
 
 class CustomerOrder(CommonBaseClass):
     # order_nr = models.CharField(max_length=255)

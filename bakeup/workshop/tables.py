@@ -27,16 +27,18 @@ WRAP_ATTRS = {"td": {"class": "col-wrap"}}
 NAME_ATTRS = {"td": {"class": "col-name"}}
 
 
-def actions_column(template_name):
+class ActionsColumn(tables.TemplateColumn):
     """The ⋮ menu of a row, the last column. It sticks to the edge of a
     table that scrolls sideways."""
-    return tables.TemplateColumn(
-        template_name=template_name,
-        verbose_name="",
-        orderable=False,
-        exclude_from_export=True,
-        attrs={"th": {"class": "col-actions"}, "td": {"class": "col-actions"}},
-    )
+
+    def __init__(self, template_name):
+        super().__init__(
+            template_name=template_name,
+            verbose_name="",
+            orderable=False,
+            exclude_from_export=True,
+            attrs={"th": {"class": "col-actions"}, "td": {"class": "col-actions"}},
+        )
 
 
 class TruncatedColumn(tables.Column):
@@ -127,7 +129,7 @@ class ProductTable(tables.Table):
     used_in = tables.Column(
         verbose_name=_("Used in"), attrs=NUMBER_ATTRS, empty_values=(None, 0)
     )
-    action = actions_column("tables/product_action_column.html")
+    action = ActionsColumn("tables/product_action_column.html")
 
     class Meta:
         model = Product
@@ -235,7 +237,7 @@ class CustomerOrderTable(tables.Table):
         orderable=False,
     )
     # The sum of the positions, counted with the orders of the list
-    # (for_order_list) and not once more for every row.
+    # (CustomerOrderQuerySet.for_order_list) and not once more for every row.
     price_total = tables.TemplateColumn(
         "{% if record.list_price_total %}{{ record.list_price_total }} €{% endif %}",
         accessor="list_price_total",
@@ -254,7 +256,7 @@ class CustomerOrderTable(tables.Table):
     first_order = tables.Column(
         empty_values=(), verbose_name=_("First order"), visible=False
     )
-    actions = actions_column("tables/customer_order_actions_column.html")
+    actions = ActionsColumn("tables/customer_order_actions_column.html")
     note = tables.TemplateColumn(
         "{{ record.notes.all.0.content|default:'' }}",
         verbose_name=_("Note"),
@@ -325,7 +327,7 @@ class GroupTable(tables.Table):
         verbose_name=_("Signup url"),
     )
     user_count = tables.Column(verbose_name=_("Users"), attrs=NUMBER_ATTRS)
-    actions = actions_column("tables/group_actions_column.html")
+    actions = ActionsColumn("tables/group_actions_column.html")
 
     class Meta:
         model = Group
@@ -362,7 +364,7 @@ class CustomerTable(tables.Table):
         exclude_from_export=True,
         orderable=False,
     )
-    actions = actions_column("tables/customer_actions_column.html")
+    actions = ActionsColumn("tables/customer_actions_column.html")
     street = tables.Column(visible=False)
     postal_code = tables.Column(visible=False)
     city = tables.Column(visible=False)
@@ -457,7 +459,7 @@ class PointOfSaleTable(tables.Table):
     customers = tables.Column(
         accessor="customer_count", verbose_name=_("Customers"), attrs=NUMBER_ATTRS
     )
-    actions = actions_column("tables/point_of_sale_actions_column.html")
+    actions = ActionsColumn("tables/point_of_sale_actions_column.html")
 
     class Meta:
         model = PointOfSale
@@ -497,7 +499,7 @@ class CategoryTable(tables.Table):
     products = tables.Column(
         empty_values=(), verbose_name=_("Products"), attrs=NUMBER_ATTRS
     )
-    actions = actions_column("tables/category_actions_column.html")
+    actions = ActionsColumn("tables/category_actions_column.html")
 
     class Meta:
         model = Category
@@ -540,7 +542,7 @@ class TagTable(tables.Table):
         verbose_name=_("Products"),
         attrs=NUMBER_ATTRS,
     )
-    actions = actions_column("tables/tag_actions_column.html")
+    actions = ActionsColumn("tables/tag_actions_column.html")
 
     class Meta:
         model = Tag
