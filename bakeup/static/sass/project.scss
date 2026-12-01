@@ -5155,11 +5155,77 @@ i.step-check-all {
         gap: .5rem;
         align-items: flex-start;
     }
-    .product-video {
-        width: 16rem;
-        max-width: 100%;
-        border-radius: $border-radius;
+}
+// The pictures and the video of a product are tiles of one size, a click
+// shows them large.
+.product-media-thumb {
+    position: relative;
+    width: 6.5rem;
+    height: 6.5rem;
+    padding: 0;
+    overflow: hidden;
+    background-color: $gray-200;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius;
+    cursor: zoom-in;
+    transition: border-color .15s, box-shadow .15s;
+
+    img,
+    video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
+    &:hover,
+    &:focus-visible {
+        border-color: mix($primary, $gray-300, 60%);
+        box-shadow: $box-shadow-sm;
+    }
+    .product-media-play {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $white;
+        font-size: 1.25rem;
+        background-color: rgba($black, .3);
+    }
+}
+.media-modal {
+    .modal-content {
+        background: none;
+        border: 0;
+    }
+    .btn-close {
+        position: absolute;
+        top: -2.25rem;
+        right: 0;
+        opacity: .9;
+    }
+    .media-modal-body {
+        display: flex;
+        justify-content: center;
+
+        img,
+        video {
+            max-width: 100%;
+            max-height: calc(100vh - 6rem);
+            border-radius: $border-radius;
+        }
+    }
+}
+// The recipe: its key figures as a list of label and field, then the
+// ingredients under them.
+#recipe-figures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.recipe-figures-col {
+    max-width: 24rem;
 }
 // The recipe and its instructions are cards like the others of the page,
 // without the border of a Bootstrap card.
@@ -5216,4 +5282,11 @@ i.step-check-all {
     margin-right: .25rem;
     color: rgba($primary, .75);
     font-size: .875em;
+}
+// The flours of a recipe with their share, read only.
+.flour-list {
+    margin: 0;
+    padding-top: calc(#{$input-padding-y-sm} + 1px);
+    font-size: $font-size-sm;
+    font-variant-numeric: tabular-nums;
 }

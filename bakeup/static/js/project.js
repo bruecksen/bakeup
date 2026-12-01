@@ -1907,3 +1907,28 @@ function initRowMenus() {
 }
 document.addEventListener("DOMContentLoaded", initRowMenus);
 document.addEventListener("htmx:after:swap", initRowMenus);
+
+// Product page: a picture or the video opens large in a layer, closing it
+// stops the video.
+document.addEventListener("click", function(event) {
+    var thumb = event.target.closest && event.target.closest("[data-media-full]");
+    var modal = document.getElementById("media-modal");
+    if (!thumb || !modal || !window.bootstrap) return;
+    var body = modal.querySelector("[data-media-body]");
+    var media;
+    if (thumb.dataset.mediaType === "video") {
+        media = document.createElement("video");
+        media.controls = true;
+        media.autoplay = true;
+    } else {
+        media = document.createElement("img");
+        media.alt = "";
+    }
+    media.src = thumb.dataset.mediaFull;
+    body.replaceChildren(media);
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+});
+document.addEventListener("hidden.bs.modal", function(event) {
+    if (event.target.id !== "media-modal") return;
+    event.target.querySelector("[data-media-body]").replaceChildren();
+});

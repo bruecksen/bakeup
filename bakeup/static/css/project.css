@@ -19689,11 +19689,94 @@ i.step-check-all {
       -ms-flex-align: start;
           align-items: flex-start;
 }
-.product-facts .product-video {
-  width: 256px;
-  width: 16rem;
-  max-width: 100%;
+
+.product-media-thumb {
+  position: relative;
+  width: 104px;
+  width: 6.5rem;
+  height: 104px;
+  height: 6.5rem;
+  padding: 0;
+  overflow: hidden;
+  background-color: #e9ecef;
+  border: 1px solid #dee2e6;
   border-radius: 0.375rem;
+  cursor: -webkit-zoom-in;
+  cursor: zoom-in;
+  -webkit-transition: border-color 0.15s, -webkit-box-shadow 0.15s;
+  transition: border-color 0.15s, -webkit-box-shadow 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, -webkit-box-shadow 0.15s;
+}
+.product-media-thumb img,
+.product-media-thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+.product-media-thumb:hover, .product-media-thumb:focus-visible {
+  border-color: #d49886;
+  -webkit-box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+          box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+.product-media-thumb .product-media-play {
+  position: absolute;
+  inset: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  font-size: 1.25rem;
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+.media-modal .modal-content {
+  background: none;
+  border: 0;
+}
+.media-modal .btn-close {
+  position: absolute;
+  top: -36px;
+  top: -2.25rem;
+  right: 0;
+  opacity: 0.9;
+}
+.media-modal .media-modal-body {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+}
+.media-modal .media-modal-body img,
+.media-modal .media-modal-body video {
+  max-width: 100%;
+  max-height: calc(100vh - 6rem);
+  border-radius: 0.375rem;
+}
+
+#recipe-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  gap: 1rem;
+  margin-top: 16px;
+  margin-top: 1rem;
+}
+
+.recipe-figures-col {
+  max-width: 384px;
+  max-width: 24rem;
 }
 
 .recipe-list.card {
@@ -19761,4 +19844,12 @@ i.step-check-all {
   margin-right: 0.25rem;
   color: rgba(205, 102, 70, 0.75);
   font-size: 0.875em;
+}
+
+.flour-list {
+  margin: 0;
+  padding-top: calc(0.25rem + 1px);
+  font-size: 14px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }

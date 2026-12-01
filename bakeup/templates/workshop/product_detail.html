@@ -35,17 +35,24 @@
   </div>
   {% if object.image or object.image_secondary or object.video_file %}
   <div class="product-media">
-    {% if object.image %}{% thumbnail object.image "150" crop="center" as im %}<img src="{{ im.url }}" width="{{ im.width }}" height="{{ im.height }}" class="img-thumbnail" alt="{{ object.name }}">{% endthumbnail %}{% endif %}
-    {% if object.image_secondary %}{% thumbnail object.image_secondary "150" crop="center" as im %}<img src="{{ im.url }}" width="{{ im.width }}" height="{{ im.height }}" class="img-thumbnail" alt="{{ object.name }}">{% endthumbnail %}{% endif %}
-    {% if object.video_file %}<video controls class="product-video"><source src="{{ object.video_file.url }}" type="video/mp4"></video>{% endif %}
+    {% if object.image %}{% thumbnail object.image "240x240" crop="center" as im %}<button type="button" class="product-media-thumb" data-media-full="{{ object.image.url }}" data-media-type="image" title="{% trans 'Enlarge' %}" aria-label="{% trans 'Enlarge' %}"><img src="{{ im.url }}" alt="{{ object.name }}"></button>{% endthumbnail %}{% endif %}
+    {% if object.image_secondary %}{% thumbnail object.image_secondary "240x240" crop="center" as im %}<button type="button" class="product-media-thumb" data-media-full="{{ object.image_secondary.url }}" data-media-type="image" title="{% trans 'Enlarge' %}" aria-label="{% trans 'Enlarge' %}"><img src="{{ im.url }}" alt="{{ object.name }}"></button>{% endthumbnail %}{% endif %}
+    {% if object.video_file %}<button type="button" class="product-media-thumb" data-media-full="{{ object.video_file.url }}" data-media-type="video" title="{% trans 'Play video' %}" aria-label="{% trans 'Play video' %}"><video src="{{ object.video_file.url }}#t=0.1" preload="metadata" muted playsinline tabindex="-1"></video><span class="product-media-play"><i class="fas fa-play" aria-hidden="true"></i></span></button>{% endif %}
   </div>
   {% endif %}
 </div>
+<div class="modal fade media-modal" id="media-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+      <div class="media-modal-body" data-media-body></div>
+    </div>
+  </div>
+</div>
 {% if add_ingredient_form %}{{ add_ingredient_form.media }}{% endif %}
 <div id="recipe-figures"{% if percent_mode %} class="unit-percent"{% endif %}>
-<div class="row mt-3 mb-3 justify-content-between">
-  {% if key_figures_form %}
-  <div class="col-sm-12 col-md-8 col-lg-6 col-xl-4">
+{% if key_figures_form %}
+<div class="recipe-figures-col">
     <div class="day-pane-card detail-card">
       <h2 class="detail-card-title">{% trans "Key figures" %}</h2>
       <form action="{% url 'workshop:product-normalize' pk=object.pk %}" method="POST">
@@ -127,14 +134,23 @@
         </div>
       </form>
       {% endif %}
-      {% if key_figures_form.wheat and key_figures_form.wheat.value %}{% bootstrap_field key_figures_form.wheat size='sm' wrapper_class='resize-none' layout='horizontal' horizontal_label_class='col-6' horizontal_field_class='col-6' %}{% endif %}
+      {% if key_figures_form.wheat and key_figures_form.wheat.value %}
+      <div class="row">
+        <div class="col-6 col-form-label">{{ key_figures_form.wheat.label }}</div>
+        <div class="col-6">
+          <ul class="list-unstyled flour-list">
+            {% for flour in key_figures_form.wheat.value.splitlines %}<li>{{ flour }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
     </div>
-  </div>
-  {% endif %}
 </div>
-<div class="row mb-4">
-  <div class="col">
+{% endif %}
+<div class="recipe-list-col">
+  <div>
     <div class="d-flex justify-content-end align-items-center mb-2">
+    <h2 class="detail-section-title me-auto mb-0">{% trans "Recipe" %}</h2>
     <button type="button" id="sort-ingredients" class="btn btn-sm btn-surface me-2{% if not ingredients_unsorted %} d-none{% endif %}"
       hx-get="{{ object.get_absolute_url }}?sort=1"
       hx-target="#recipe-figures"

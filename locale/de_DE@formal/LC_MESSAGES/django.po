@@ -2189,9 +2189,6 @@ msgstr "„%(name)s“ neu anlegen"
 
 #, fuzzy
 #~| msgid "Recipes"
-#~ msgid "Recipe"
-#~ msgstr "Rezepte"
-
 #~ msgid "none yet"
 #~ msgstr "noch keine"
 
@@ -3580,3 +3577,12 @@ msgstr "Person"
 
 msgid "Customer account"
 msgstr "Kundenkonto"
+
+msgid "Enlarge"
+msgstr "Vergrößern"
+
+msgid "Play video"
+msgstr "Video abspielen"
+
+msgid "Recipe"
+msgstr "Rezept"
