@@ -125,9 +125,11 @@ from bakeup.workshop.tables import (
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_rounding
 from bakeup.workshop.utils import (
+    WITHOUT_POINT,
     format_amount,
     get_change,
     get_greeting,
+    get_point_key,
     get_preview_order,
     get_relative_day,
     get_short_day,
@@ -3034,7 +3036,7 @@ def production_day_reminder_preview_view(request, production_day):
     orders = production_day.get_orders()
     notified = ReminderMessage.objects.get_notified(production_day, orders)
     form = ReminderMessageForm(
-        request.POST, points=PointOfSale.objects.get_reminder_points(orders, notified)
+        request.POST, points=ProductionDayReminderView.get_points(orders, notified)
     )
     mail = ReminderMessage(
         production_day=production_day,
@@ -3102,6 +3104,60 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
     def get_page_url(self):
         return get_reminder_url(self.production_day)
 
+    @staticmethod
+    def get_points(orders, notified, keys=()):
+        """The points of sale of the orders of the day as the pickup emails
+        show them, in the order of their names, the orders without one last:
+        one dict per point with its orders and how many no email went to yet.
+        keys adds the points a draft was written for that have no orders any
+        more."""
+        points = {}
+        for order in orders:
+            key = get_point_key(order)
+            point = points.setdefault(
+                key,
+                {
+                    "key": key,
+                    "point_of_sale": order.point_of_sale,
+                    "name": order.point_of_sale.name
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "short_name": order.point_of_sale.get_short_name()
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                },
+            )
+            point["orders"] += 1
+            point["open"] += order.pk not in notified
+        missing = [key for key in keys if key not in points]
+        if missing:
+            for point_of_sale in PointOfSale.objects.filter(
+                pk__in=[key for key in missing if key.isdigit()]
+            ):
+                points[str(point_of_sale.pk)] = {
+                    "key": str(point_of_sale.pk),
+                    "point_of_sale": point_of_sale,
+                    "name": point_of_sale.name,
+                    "short_name": point_of_sale.get_short_name(),
+                    "orders": 0,
+                    "open": 0,
+                }
+            if WITHOUT_POINT in missing:
+                points[WITHOUT_POINT] = {
+                    "key": WITHOUT_POINT,
+                    "point_of_sale": None,
+                    "name": gettext("Without point of sale"),
+                    "short_name": gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                }
+        return sorted(
+            points.values(),
+            key=lambda point: (point["key"] == WITHOUT_POINT, point["name"].lower()),
+        )
+
     def get_overview(self, client):
         """The pickup emails of the day: how many orders were notified, per
         point of sale, and every email of the day, the drafts first, then the
@@ -3111,7 +3167,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         sent_mails = [mail for mail in mails if not mail.is_planned]
         mail_orders = ReminderMessage.objects.get_mail_orders(sent_mails, orders)
         notified = set().union(*mail_orders.values()) if mail_orders else set()
-        points = PointOfSale.objects.get_reminder_points(orders, notified)
+        points = self.get_points(orders, notified)
         by_pk = {order.pk: order for order in orders}
         for mail in mails:
             if mail.is_planned:
@@ -3223,9 +3279,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         }
 
     def get_form(self, mail, orders, notified, data=None):
-        points = PointOfSale.objects.get_reminder_points(
-            orders, notified, mail.get_selection() if mail else ()
-        )
+        points = self.get_points(orders, notified, mail.get_selection() if mail else ())
         instance = mail or ReminderMessage(production_day=self.production_day)
         if data is not None:
             return ReminderMessageForm(data, instance=instance, points=points)
