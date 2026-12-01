@@ -9,35 +9,35 @@
 
 {% block page_content %}
 
-  <form class="product-form form-page" method="post" enctype="multipart/form-data">
+  <form class="product-form form-page form-page-medium" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.media }}
     <section class="form-section">
       <h2 class="form-section-title">{% trans "General" %}</h2>
       <div class="row">
-        <div class="col-12 col-md-6">{{ form.name|as_crispy_field }}</div>
-        <div class="col-12 col-md-6">{{ form.display_name|as_crispy_field }}</div>
+        <div class="col-12">{{ form.name|as_crispy_field }}</div>
+        <div class="col-12">{{ form.display_name|as_crispy_field }}</div>
       </div>
       <div class="row">
-        <div class="col-12 col-md-6">{{ form.category|as_crispy_field }}</div>
-        <div class="col-12 col-md-6">{{ form.tags|as_crispy_field }}</div>
+        <div class="col-12">{{ form.category|as_crispy_field }}</div>
+        <div class="col-12">{{ form.tags|as_crispy_field }}</div>
       </div>
       <div class="row">
-        <div class="col-12 col-md-6">
+        <div class="col-12">
           <div id="div_id_weight" class="mb-3">
             <label for="{{ form.weight.id_for_label }}" class="form-label">{{ form.weight.label }}</label>
             <div class="input-group">{{ form.weight }}{{ form.uom }}</div>
             {% for error in form.weight.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
           </div>
         </div>
-        <div class="col-12 col-md-6">{{ form.sku|as_crispy_field }}</div>
+        <div class="col-12">{{ form.sku|as_crispy_field }}</div>
       </div>
     </section>
     <section class="form-section">
       <h2 class="form-section-title">{% trans "Description and images" %}</h2>
       <div class="row">
-        <div class="col-12 col-md-6">{{ form.description|as_crispy_field }}</div>
-        <div class="col-12 col-md-6">
+        <div class="col-12">{{ form.description|as_crispy_field }}</div>
+        <div class="col-12">
           {{ form.image|as_crispy_field }}
           {{ form.image_secondary|as_crispy_field }}
           {{ form.video_file|as_crispy_field }}
@@ -49,7 +49,7 @@
       {{ form.is_sellable|as_crispy_field }}
       <div data-sellable-only{% if not form.is_sellable.value %} hidden{% endif %}>
         <div class="row">
-          <div class="col-12 col-md-4">
+          <div class="col-12 col-sm-4">
             <div id="div_id_price" class="mb-3">
             <label for="{{ form.price.id_for_label }}" class="form-label">{{ form.price.label }}</label>
             <div class="input-group">{{ form.price }}
@@ -59,13 +59,13 @@
             {% if form.price.help_text %}<div class="form-text">{{ form.price.help_text }}</div>{% endif %}
           </div>
           </div>
-          <div class="col-12 col-md-4">{{ form.price_display|as_crispy_field }}</div>
-          <div class="col-12 col-md-4">{{ form.vat_rate|as_crispy_field }}</div>
+          <div class="col-12 col-sm-4">{{ form.price_display|as_crispy_field }}</div>
+          <div class="col-12 col-sm-4">{{ form.vat_rate|as_crispy_field }}</div>
         </div>
         {{ form.is_recurring|as_crispy_field }}
         <div class="row">
-          <div class="col-12 col-md-4">{{ form.max_recurring_order_qty|as_crispy_field }}</div>
-          <div class="col-12 col-md-4">{{ form.max_order_qty|as_crispy_field }}</div>
+          <div class="col-12 col-sm-6">{{ form.max_recurring_order_qty|as_crispy_field }}</div>
+          <div class="col-12 col-sm-6">{{ form.max_order_qty|as_crispy_field }}</div>
         </div>
         {{ form.is_bio_certified|as_crispy_field }}
       </div>
@@ -73,7 +73,7 @@
     <section class="form-section" data-not-sellable-only{% if form.is_sellable.value %} hidden{% endif %}>
       <h2 class="form-section-title">{% trans "Dough" %}</h2>
       <div class="row">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-sm-6">
           <div id="div_id_dough_temperature" class="mb-3">
             <label for="{{ form.dough_temperature.id_for_label }}" class="form-label">{{ form.dough_temperature.label }}</label>
             <div class="input-group">{{ form.dough_temperature }}
@@ -83,7 +83,7 @@
             {% if form.dough_temperature.help_text %}<div class="form-text">{{ form.dough_temperature.help_text }}</div>{% endif %}
           </div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-sm-6">
           <div id="div_id_mixer_warming" class="mb-3">
             <label for="{{ form.mixer_warming.id_for_label }}" class="form-label">{{ form.mixer_warming.label }}</label>
             <div class="input-group">{{ form.mixer_warming }}

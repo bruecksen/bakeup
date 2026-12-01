@@ -3642,10 +3642,6 @@ i.step-check-all {
 .form-page {
     max-width: 72rem;
 
-    &.form-page-narrow,
-    &.product-form {
-        max-width: 60rem;
-    }
     &.form-page-narrow {
         max-width: 40rem;
     }

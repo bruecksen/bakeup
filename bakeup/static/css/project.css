@@ -17753,10 +17753,6 @@ i.step-check-all {
   max-width: 1152px;
   max-width: 72rem;
 }
-.form-page.form-page-narrow, .form-page.product-form {
-  max-width: 960px;
-  max-width: 60rem;
-}
 .form-page.form-page-narrow {
   max-width: 640px;
   max-width: 40rem;
