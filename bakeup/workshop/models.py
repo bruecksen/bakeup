@@ -1204,8 +1204,10 @@ class ReminderMessage(CommonBaseClass):
     error_log = models.JSONField(default=dict)
     sent_date = models.DateTimeField(blank=True, null=True)
     users = models.ManyToManyField("users.User", blank=True)
-    # The orders a mail goes to, set when it is queued. A mail from before
-    # this field has none and goes by its point of sale, see get_orders.
+    # The orders a mail goes to, set when it is queued; the command that
+    # sends it adds those that came in since (reminders.add_late_orders). A
+    # mail from before this field has none and goes by its point of sale,
+    # see get_orders.
     orders = models.ManyToManyField(
         "shop.CustomerOrder", blank=True, related_name="reminder_messages"
     )

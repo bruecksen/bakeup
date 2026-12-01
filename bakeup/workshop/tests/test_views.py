@@ -36,6 +36,7 @@ from bakeup.shop.tests.factories import (
     CustomerOrderTemplateFactory,
     CustomerOrderTemplatePositionFactory,
     CustomerOrderTemplateSkipFactory,
+    PointOfSaleFactory,
 )
 from bakeup.users.models import User
 from bakeup.users.tests.factories import UserFactory
@@ -50,6 +51,12 @@ from bakeup.workshop.models import (
     ReminderMessage,
     Task,
     VatRate,
+)
+from bakeup.workshop.reminders import (
+    get_day_orders,
+    queue_mail,
+    resolve_recipients,
+    store_selection,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_unit
 from bakeup.workshop.tests.factories import (
@@ -4507,4 +4514,55 @@ def test_dashboard_head_shows_today_and_the_way_to_the_shop(client, staff_user):
     assert (
         f'<a class="btn btn-surface btn-sm" href="{add_url}">'
         in days_card[: days_card.index("</section>")]
+    )
+
+
+def order_of(production_day, name, point_of_sale):
+    customer = UserFactory(
+        username=name, email=f"{name}@example.com", last_name=name
+    ).customer
+    return CustomerOrderFactory(
+        production_day=production_day, customer=customer, point_of_sale=point_of_sale
+    )
+
+
+@pytest.mark.parametrize(
+    "chosen, expected",
+    [
+        # Chosen points: only the late order at one of them.
+        (["north"], ["early-north", "late-north"]),
+        # No choice is every order of the day, with and without a point.
+        ([], ["early-north", "early-south", "late-north", "late-nowhere"]),
+    ],
+)
+def test_an_order_entered_after_a_pickup_email_was_queued_gets_it_too(
+    tenant_db, planned_production_day, mailoutbox, chosen, expected
+):
+    points = {
+        "north": PointOfSaleFactory(name="Nord"),
+        "south": PointOfSaleFactory(name="Süd"),
+    }
+    day = planned_production_day
+    order_of(day, "early-north", points["north"])
+    order_of(day, "early-south", points["south"])
+    email = ReminderMessage.objects.create(
+        production_day=day, subject="Abholung", body="Dein Brot ist fertig."
+    )
+    selection = [str(points[key].pk) for key in chosen]
+    store_selection(email, selection)
+    queue_mail(email, resolve_recipients(selection, get_day_orders(day)))
+
+    # Entered while the email waits for the command.
+    order_of(day, "late-north", points["north"])
+    order_of(day, "late-nowhere", None)
+    call_command("send_reminder_emails", stdout=StringIO())
+
+    addresses = [f"{name}@example.com" for name in expected]
+    assert sorted(to for message in mailoutbox for to in message.to) == addresses
+    # The late orders are written down, so they count as notified.
+    email.refresh_from_db()
+    assert email.state == ReminderMessage.State.SENT
+    assert (
+        sorted(email.orders.values_list("customer__user__last_name", flat=True))
+        == expected
     )
