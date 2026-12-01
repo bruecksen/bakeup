@@ -661,11 +661,11 @@ def test_subscription_list_shows_abo_products_with_their_subscriptions(
             lambda: Product.objects.get(name="Brötchen"),
             "product-detail",
         ),
-        ("group-list", lambda: Group.objects.get(name="Stammkunden"), "group-update"),
+        ("group-list", lambda: Group.objects.get(name="Stammkunden"), "group-detail"),
         (
             "point-of-sale-list",
             lambda: PointOfSale.objects.get(name="Hofladen"),
-            "point-of-sale-update",
+            "point-of-sale-detail",
         ),
     ],
 )
@@ -691,7 +691,7 @@ def test_first_column_of_the_order_list_leads_to_the_order(client, staff_user, o
 
     [row] = BeautifulSoup(response.content, "html.parser").select("tbody tr")
     link = row.select_one("td").a
-    assert link["href"] == reverse("workshop:order-update", kwargs={"pk": order.pk})
+    assert link["href"] == reverse("workshop:order-detail", kwargs={"pk": order.pk})
     assert link.get_text(strip=True) == str(order.pk)
 
 
@@ -788,7 +788,7 @@ def test_customer_detail_shows_the_orders_of_the_customer_newest_first(
     assert list(response.context["orders"]) == [later, orders["müller"]]
     soup = BeautifulSoup(response.content, "html.parser")
     assert [a["href"] for a in soup.select("tbody tr td:first-child a")] == [
-        reverse("workshop:order-update", kwargs={"pk": order.pk})
+        reverse("workshop:order-detail", kwargs={"pk": order.pk})
         for order in [later, orders["müller"]]
     ]
     # One filled button, deleting is in the menu.
@@ -799,4 +799,172 @@ def test_customer_detail_shows_the_orders_of_the_customer_newest_first(
     assert [a["href"] for a in head.select(".dropdown-menu a")] == [
         reverse("workshop:customer-delete", kwargs={"pk": customer.user.pk})
     ]
-    assert head.select_one(".page-back")["href"] == reverse("workshop:customer-list")
+    assert [a["href"] for a in head.select(".page-back a")] == [
+        reverse("workshop:customer-list")
+    ]
+
+
+@pytest.fixture
+def entries(orders):
+    """What the pages of an entry are opened with: an order of Jörg Müller
+    at the Hofladen, who is in the group Stammkunden."""
+    order = orders["müller"]
+    group = Group.objects.create(name="Stammkunden")
+    order.customer.user.groups.add(group)
+    return {
+        "order-detail": order.pk,
+        "group-detail": group.pk,
+        "point-of-sale-detail": order.point_of_sale_id,
+        "order-delete": order.pk,
+        "group-delete": group.pk,
+        "point-of-sale-delete": order.point_of_sale_id,
+        "customer-delete": order.customer.user_id,
+        "customer-update": order.customer_id,
+        "order-update": order.pk,
+    }
+
+
+ENTRY_PAGES = [
+    "order-detail",
+    "group-detail",
+    "point-of-sale-detail",
+    "order-delete",
+    "group-delete",
+    "point-of-sale-delete",
+    "customer-delete",
+    "customer-update",
+    "order-update",
+]
+
+
+@pytest.mark.parametrize("name", ENTRY_PAGES)
+def test_anonymous_user_is_redirected_to_login_from_entry_page(client, entries, name):
+    response = client.get(reverse(f"workshop:{name}", kwargs={"pk": entries[name]}))
+
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("account_login"))
+
+
+@pytest.mark.parametrize("name", ENTRY_PAGES)
+def test_customer_cannot_see_entry_page(client, entries, name):
+    client.force_login(UserFactory(is_staff=False))
+
+    response = client.get(reverse(f"workshop:{name}", kwargs={"pk": entries[name]}))
+
+    assert response.status_code == 403
+
+
+def crumbs(response):
+    soup = BeautifulSoup(response.content, "html.parser")
+    return [(a.get_text(strip=True), a["href"]) for a in soup.select(".page-back a")]
+
+
+def test_order_detail_shows_the_order_and_leads_to_its_form(
+    client, staff_user, entries, orders
+):
+    order = orders["müller"]
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:order-detail", kwargs={"pk": order.pk}))
+
+    assert response.status_code == 200
+    assert crumbs(response) == [("Bestellungen", reverse("workshop:order-list"))]
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert [
+        li.get_text(" ", strip=True) for li in soup.select(".detail-positions li")
+    ] == ["2 x Brötchen"]
+    assert [a["href"] for a in soup.select(".page-head a.btn-primary")] == [
+        reverse("workshop:order-update", kwargs={"pk": order.pk})
+    ]
+    assert [a["href"] for a in soup.select(".page-head .dropdown-menu a")] == [
+        reverse("workshop:order-delete", kwargs={"pk": order.pk})
+    ]
+
+
+def test_group_detail_lists_the_customers_of_the_group(client, staff_user, entries):
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:group-detail", kwargs={"pk": entries["group-detail"]})
+    )
+
+    assert response.status_code == 200
+    assert [customer.user.username for customer in response.context["members"]] == [
+        "müller"
+    ]
+
+
+def test_point_of_sale_detail_counts_its_customers_and_orders(
+    client, staff_user, entries
+):
+    client.force_login(staff_user)
+    pk = entries["point-of-sale-detail"]
+
+    response = client.get(reverse("workshop:point-of-sale-detail", kwargs={"pk": pk}))
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert [
+        (a["href"], a.get_text(strip=True)) for a in soup.select(".detail-list dd a")
+    ] == [
+        (reverse("workshop:customer-list") + f"?point_of_sale={pk}", "0"),
+        # Jörg Müller and Zoë O'Neil ordered to the Hofladen.
+        (reverse("workshop:order-list") + f"?point_of_sale={pk}", "2"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "name, cancel",
+    [
+        ("order-update", "order-detail"),
+        ("order-delete", "order-detail"),
+        ("group-delete", "group-detail"),
+        ("customer-update", "customer-detail"),
+    ],
+)
+def test_cancel_of_an_entry_form_leads_back_to_the_entry(
+    client, staff_user, entries, name, cancel
+):
+    client.force_login(staff_user)
+    pk = entries[name]
+
+    response = client.get(reverse(f"workshop:{name}", kwargs={"pk": pk}))
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.select_one(".form-actions a")["href"] == reverse(
+        f"workshop:{cancel}", kwargs={"pk": pk}
+    )
+    # The way to the page: the list, then the entry.
+    assert crumbs(response)[-1][1] == reverse(f"workshop:{cancel}", kwargs={"pk": pk})
+    assert len(crumbs(response)) == 2
+
+
+def test_cancel_of_an_order_form_opened_from_a_day_leads_back_to_the_day(
+    client, staff_user, orders
+):
+    order = orders["müller"]
+    day_url = reverse(
+        "workshop:production-day-detail", kwargs={"pk": order.production_day_id}
+    )
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:order-update", kwargs={"pk": order.pk}), {"next": day_url}
+    )
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.select_one(".form-actions a")["href"] == day_url
+
+
+def test_deleting_a_group_from_its_confirmation_page(client, staff_user, entries):
+    client.force_login(staff_user)
+    url = reverse("workshop:group-delete", kwargs={"pk": entries["group-delete"]})
+
+    page = client.get(url)
+
+    assert 'class="btn btn-danger"' in page.content.decode()
+
+    response = client.post(url)
+
+    assert response.status_code == 302
+    assert response.url == reverse("workshop:group-list")
+    assert not Group.objects.filter(name="Stammkunden").exists()

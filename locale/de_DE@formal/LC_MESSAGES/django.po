@@ -820,7 +820,7 @@ msgstr "Ändere Kategorie"
 
 #: bakeup/templates/workshop/category_confirm_delete.html:5
 msgid "Delete category"
-msgstr "Lösche Kategorie"
+msgstr "Kategorie löschen"
 
 #: bakeup/templates/workshop/category_confirm_delete.html:11
 #: bakeup/templates/workshop/tag_confirm_delete.html:11
@@ -1018,10 +1018,8 @@ msgid "Reset"
 msgstr ""
 
 #: bakeup/templates/workshop/customerorder_confirm_delete.html:5
-#, fuzzy
-#| msgid "Go to products"
 msgid "Delete order"
-msgstr "Zu den Produkte"
+msgstr "Bestellung löschen"
 
 #: bakeup/templates/workshop/customerorder_confirm_delete.html:11
 #, fuzzy, python-format
@@ -1830,10 +1828,8 @@ msgid "Delete relation"
 msgstr "Lösche Kategorie"
 
 #: bakeup/templates/workshop/tag_confirm_delete.html:5
-#, fuzzy
-#| msgid "Go to products"
 msgid "Delete tag"
-msgstr "Zu den Produkte"
+msgstr "Schlagwort löschen"
 
 #: bakeup/templates/workshop/tag_confirm_delete.html:23
 #, fuzzy, python-format
@@ -3492,3 +3488,83 @@ msgstr "Bisherige Zuordnungen"
 
 msgid "No previous product mappings yet."
 msgstr "Noch keine Zuordnungen."
+
+msgid "Breadcrumb"
+msgstr "Navigationspfad"
+
+#, python-format
+msgid "<strong>%(object)s</strong> can't be deleted while it is still used by:"
+msgstr "<strong>%(object)s</strong> kann nicht gelöscht werden, solange es noch verwendet wird von:"
+
+#, python-format
+msgid "You are about to delete <strong>%(object)s</strong>."
+msgstr "Sie löschen <strong>%(object)s</strong>."
+
+msgid "This can't be undone."
+msgstr "Das lässt sich nicht rückgängig machen."
+
+msgid "This is deleted with it:"
+msgstr "Das wird mit gelöscht:"
+
+msgid "These orders are deleted with it:"
+msgstr "Diese Bestellungen werden mit gelöscht:"
+
+msgid "Remove ingredient"
+msgstr "Zutat entfernen"
+
+#, python-format
+msgid "You are about to remove <strong>%(ingredient)s</strong> from <strong>%(product)s</strong>."
+msgstr "Sie entfernen <strong>%(ingredient)s</strong> aus <strong>%(product)s</strong>."
+
+msgid "Delete production day"
+msgstr "Produktionstag löschen"
+
+msgid "Delete production plan"
+msgstr "Produktionsplan löschen"
+
+msgid "Remove product from the day"
+msgstr "Produkt vom Tag entfernen"
+
+#, python-format
+msgid "You are about to remove <strong>%(product)s</strong> from <strong>%(production_day)s</strong>."
+msgstr "Sie entfernen <strong>%(product)s</strong> vom <strong>%(production_day)s</strong>."
+
+msgid "Delete point of sale"
+msgstr "Abholstelle löschen"
+
+msgid "Delete customer"
+msgstr "Kunde löschen"
+
+#, python-format
+msgid "You are about to delete <strong>%(name)s</strong> and everything that belongs to the customer:"
+msgstr "Sie löschen <strong>%(name)s</strong> und alles, was zum Kunden gehört:"
+
+msgid "Order"
+msgstr "Bestellung"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Ordered on"
+msgstr "Bestellt am"
+
+msgid "No positions."
+msgstr "Keine Positionen."
+
+msgid "Who signs up with this link joins the group."
+msgstr "Wer sich über diesen Link registriert, tritt der Gruppe bei."
+
+msgid "No customers in this group yet."
+msgstr "Noch keine Kunden in dieser Gruppe."
+
+msgid "Short name"
+msgstr "Kurzbezeichnung"
+
+msgid "No pick-up times yet."
+msgstr "Noch keine Abholzeiten."
+
+msgid "Info for customers"
+msgstr "Infos für Kund:innen"

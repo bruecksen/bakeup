@@ -5,8 +5,8 @@
 {% load shop_tags %}
 
 {% block title %}{% if object %}{% trans "Edit point of sale" %}{% else %}{% trans "Add point of sale" %}{% endif %}{% endblock %}
-{% block page_back %}{% url 'workshop:point-of-sale-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Points of sale") %}{% endblock %}
-{% block page_heading %}{% if object %}{% trans "Edit point of sale" %} <span class="page-title-figure">{{ object.name }}</span>{% else %}{% trans "Add point of sale" %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:point-of-sale-list' as list_url %}{% if object %}{% url 'workshop:point-of-sale-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Points of sale") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Points of sale") %}{% endif %}{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit point of sale" %}{% else %}{% trans "Add point of sale" %}{% endif %}{% endblock %}
 
 {% block page_content %}
   {% map_style_url as style_url %}
@@ -39,7 +39,7 @@
       </div>
       {% endif %}
     </div>
-    {% url 'workshop:point-of-sale-list' as cancel_url %}{% include "workshop/includes/form_actions.html" %}
+    {% if object %}{% url 'workshop:point-of-sale-detail' pk=object.pk as cancel_url %}{% else %}{% url 'workshop:point-of-sale-list' as cancel_url %}{% endif %}{% include "workshop/includes/form_actions.html" %}
   </form>
 
 {% endblock %}

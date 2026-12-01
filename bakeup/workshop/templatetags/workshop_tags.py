@@ -73,6 +73,14 @@ def token_url(context, token):
         return token.token_url(context.get("request"))
 
 
+@register.simple_tag(takes_context=True)
+def token_address(context, token):
+    # The signup address of a group as text, token_url is the link.
+    if token:
+        return token.get_full_url(context.get("request"))
+    return ""
+
+
 @register.filter
 def model_label(obj):
     return obj._meta.label_lower

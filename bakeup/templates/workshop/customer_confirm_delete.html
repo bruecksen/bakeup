@@ -1,27 +1,17 @@
-{% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
-{% load utils i18n %}
+{% extends "workshop/confirm_delete_base.html" %}
+{% load i18n %}
 
-{% block page_heading %}Delete customer{% endblock page_heading %}
-
-{% block page_content %}
-<div id="content-container" class="container">
-    <div>
-        {% blocktranslate trimmed %}
-        <p>You're about to delete the following customer: <strong>{{ object }}</strong> and all the related objects. Please confirm!</p>
-        {% endblocktranslate %}
-            <ul>
-            {{ deletable_objects|unordered_list }}
-            {{ protected|unordered_list }}
-            </ul>
-            {% blocktranslate %}<p class="fw-bold">This action cannot be reversed.</p>{% endblocktranslate %}
-            <form action="" method="post">
-                {% csrf_token %}
-                <input class="btn btn-link"
-                    type="button" value="{% trans 'Cancel' %}"
-                    onclick="window.history.go(-1);"/>
-                <input class="btn btn-primary" type="submit" value="{% trans 'Confirm' %}"/>
-            </form>
-    </div>
-</div>
+{% block title %}{% trans "Delete customer" %}{% endblock %}
+{% block page_back %}{% if object.customer %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.customer.pk as url %}{% include "workshop/includes/page_back.html" with label=object.customer parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}{% endblock %}
+{% block page_heading %}{% trans "Delete customer" %}{% endblock %}
+{% block delete_card %}
+<p>{% blocktranslate with name=object.customer|default:object %}You are about to delete <strong>{{ name }}</strong> and everything that belongs to the customer:{% endblocktranslate %}</p>
+<ul>
+  {{ deletable_objects|unordered_list }}
+  {{ protected|unordered_list }}
+</ul>
+<p class="form-hint">{% trans "This can't be undone." %}</p>
 {% endblock %}
+{% block delete_button %}<button type="submit" class="btn btn-danger"><i class="fas fa-trash-can" aria-hidden="true"></i> {% trans "Delete" %}</button>{% endblock %}
+{% block cancel_url %}{% if object.customer %}{% url 'workshop:customer-detail' pk=object.customer.pk %}{% else %}{% url 'workshop:customer-list' %}{% endif %}{% endblock %}
+{% block cancel_label %}{% trans "Cancel" %}{% endblock %}

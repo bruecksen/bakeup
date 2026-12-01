@@ -1,0 +1,49 @@
+{% extends "workshop/base.html" %}
+{% load i18n workshop_tags %}
+
+{% block title %}{{ object.name }}{% endblock %}
+{% block page_back %}{% url 'workshop:group-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Groups") %}{% endblock %}
+{% block page_heading %}{{ object.name }}{% endblock %}
+
+{% block page_content %}
+<section class="day-pane-card detail-card">
+  <h2 class="detail-card-title">{% trans "Signup url" %}</h2>
+  {% token_address object.token as signup_url %}
+  {% if signup_url %}
+  <p class="mb-1"><a href="{{ signup_url }}">{{ signup_url }}</a></p>
+  <p class="form-hint mb-0">{% trans "Who signs up with this link joins the group." %}</p>
+  {% else %}
+  <p class="text-muted mb-0">—</p>
+  {% endif %}
+</section>
+<section class="detail-section">
+  <h2 class="detail-section-title">{% trans "Customers" %} <span class="detail-section-figures">{{ members|length }}</span></h2>
+  <div class="day-pane-card list-card">
+    {% if members %}
+    <div class="table-responsive list-scroll">
+      <table class="table align-middle day-orders list-table">
+        <thead>
+          <tr>
+            <th scope="col">{% trans "Name" %}</th>
+            <th scope="col">{% trans "Point of sale" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in members %}
+          <tr>
+            <td>{% include "tables/customer_name_column.html" %}</td>
+            <td>{{ record.point_of_sale|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="reminder-empty list-empty">
+      <i class="fas fa-users reminder-empty-icon" aria-hidden="true"></i>
+      <p class="reminder-empty-title">{% trans "No customers in this group yet." %}</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -190,10 +190,9 @@ class CustomerOrderFilter(django_filters.FilterSet):
 
 
 class CustomerOrderTable(tables.Table):
-    # The first column of a list leads to its entry, an order has no page
-    # but its form.
+    # The first column of a list leads to its entry.
     number = tables.LinkColumn(
-        "workshop:order-update",
+        "workshop:order-detail",
         args=[A("pk")],
         accessor="pk",
         verbose_name="#",
@@ -302,7 +301,7 @@ class ProductionDayExportTable(tables.Table):
 
 
 class GroupTable(tables.Table):
-    name = tables.LinkColumn("workshop:group-update", args=[A("pk")])
+    name = tables.LinkColumn("workshop:group-detail", args=[A("pk")])
     token = tables.TemplateColumn(
         template_name="tables/group_token_column.html",
         verbose_name=_("Signup url"),

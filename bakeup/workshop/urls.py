@@ -25,17 +25,20 @@ from bakeup.workshop.views import (
     CustomerOrderBatchView,
     CustomerOrderCreateView,
     CustomerOrderDeleteView,
+    CustomerOrderDetailView,
     CustomerOrderListView,
     CustomerOrderTemplateOverview,
     CustomerOrderUpdateView,
     CustomerUpdateView,
     GroupCreateView,
     GroupDeleteView,
+    GroupDetailView,
     GroupListView,
     GroupUpdateView,
     IngredientAutocomplete,
     PointOfSaleCreateView,
     PointOfSaleDeleteView,
+    PointOfSaleDetailView,
     PointOfSaleListView,
     PointOfSaleUpdateView,
     ProductAddView,
@@ -426,12 +429,16 @@ urlpatterns = [
         name="order-add",
     ),
     path(
+        "orders/<int:pk>/", view=CustomerOrderDetailView.as_view(), name="order-detail"
+    ),
+    path(
         "orders/<int:pk>/is-picked-up/",
         view=customer_order_toggle_picked_up_view,
         name="order-is-picked-up",
     ),
     path("groups/", view=GroupListView.as_view(), name="group-list"),
     path("groups/add/", view=GroupCreateView.as_view(), name="group-add"),
+    path("groups/<int:pk>/", view=GroupDetailView.as_view(), name="group-detail"),
     path(
         "groups/<int:pk>/delete/", view=GroupDeleteView.as_view(), name="group-delete"
     ),
@@ -478,6 +485,11 @@ urlpatterns = [
     ),
     path(
         "points-of-sale/", view=PointOfSaleListView.as_view(), name="point-of-sale-list"
+    ),
+    path(
+        "points-of-sale/<int:pk>/",
+        view=PointOfSaleDetailView.as_view(),
+        name="point-of-sale-detail",
     ),
     path(
         "points-of-sale/add/",

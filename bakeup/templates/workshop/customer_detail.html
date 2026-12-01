@@ -72,7 +72,7 @@
         <tbody>
           {% for order in orders %}
           <tr>
-            <td><a href="{% url 'workshop:order-update' pk=order.pk %}">{{ order.pk }}</a></td>
+            <td><a href="{% url 'workshop:order-detail' pk=order.pk %}">{{ order.pk }}</a></td>
             <td><a href="{% url 'workshop:production-day-detail' pk=order.production_day.pk %}">{{ order.production_day }}</a></td>
             <td>{{ order.point_of_sale.short_name|default:order.point_of_sale|default:"—" }}</td>
             <td>{% include "workshop/includes/order_positions.html" with positions=order.positions.all %}</td>

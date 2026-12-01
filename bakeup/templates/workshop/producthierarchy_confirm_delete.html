@@ -1,23 +1,8 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/confirm_delete_base.html" %}
 {% load i18n %}
-{% load crispy_forms_tags %}
 
-{% block title %}{% trans "Delete product" %}{% endblock %}
-
-{% block page_content %}
-<div id="content-container" class="container p-none">
-    <div class="side-p">
-        <h3>{% trans "Are you sure?" %}</h3>
-        {% blocktranslate trimmed %}
-        <p>You're about to delete {{ object }}. Please confirm.</p>
-        {% endblocktranslate %}
-        <form action="" method="post">
-            {% csrf_token %}
-            <input class="btn btn-link"
-                   type="button" value="{% trans 'Cancel' %}"
-                   onclick="window.history.go(-1);"/>
-            <input class="btn btn-primary" type="submit" value="{% trans 'Confirm' %}"/>
-        </form>
-    </div>
-</div>
-{% endblock %}
+{% block title %}{% trans "Remove ingredient" %}{% endblock %}
+{% block page_back %}{% url 'workshop:product-detail' pk=object.parent.pk as url %}{% include "workshop/includes/page_back.html" with label=object.parent.name %}{% endblock %}
+{% block page_heading %}{% trans "Remove ingredient" %}{% endblock %}
+{% block delete_text %}{% blocktranslate with ingredient=object.child.name product=object.parent.name %}You are about to remove <strong>{{ ingredient }}</strong> from <strong>{{ product }}</strong>.{% endblocktranslate %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:product-detail' pk=object.parent.pk %}{% endblock %}

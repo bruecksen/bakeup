@@ -1,0 +1,26 @@
+{% extends "workshop/base.html" %}
+{% load i18n %}
+
+{% block page_content %}
+<div class="form-page form-page-narrow">
+  <section class="form-section delete-card">
+    {% block delete_card %}
+    {% if protected %}
+    <p>{% blocktranslate %}<strong>{{ object }}</strong> can't be deleted while it is still used by:{% endblocktranslate %}</p>
+    <ul>
+      {% block protected_items %}{% for item in protected %}<li>{{ item }}</li>{% endfor %}{% endblock %}
+    </ul>
+    {% else %}
+    <p>{% block delete_text %}{% blocktranslate %}You are about to delete <strong>{{ object }}</strong>.{% endblocktranslate %}{% endblock %}</p>
+    {% block delete_extra %}{% endblock %}
+    <p class="form-hint">{% trans "This can't be undone." %}</p>
+    {% endif %}
+    {% endblock %}
+  </section>
+  <form class="form-actions" method="post">
+    {% csrf_token %}
+    {% block delete_button %}{% if not protected %}<button type="submit" class="btn btn-danger"><i class="fas fa-trash-can" aria-hidden="true"></i> {% trans "Delete" %}</button>{% endif %}{% endblock %}
+    <a class="btn btn-surface" href="{% block cancel_url %}{% endblock %}">{% block cancel_label %}{% if protected %}{% trans "Back" %}{% else %}{% trans "Cancel" %}{% endif %}{% endblock %}</a>
+  </form>
+</div>
+{% endblock %}

@@ -1756,8 +1756,14 @@ class CustomerOrderCreationMixin(object):
             )
             context["formset"].extra = self.extra_formset
         context["production_day"] = self.get_production_day()
-        # Back to where the form was opened from, a day or the list.
-        context["cancel_url"] = self.get_next_page() or reverse("workshop:order-list")
+        # Back to where the form was opened from, else to the order or, for
+        # a new one, to the list.
+        order = getattr(self, "object", None)
+        context["cancel_url"] = self.get_next_page() or (
+            reverse("workshop:order-detail", kwargs={"pk": order.pk})
+            if order and order.pk
+            else reverse("workshop:order-list")
+        )
         return context
 
     def get_production_day(self):
@@ -3605,6 +3611,70 @@ class CustomerOrderListView(
         ]
 
 
+class CustomerOrderDetailView(StaffPermissionsMixin, DetailView):
+    model = CustomerOrder
+    template_name = "workshop/customerorder_detail.html"
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .with_is_first_order()
+            .select_related("production_day", "customer__user", "point_of_sale")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_actions"] = Actions(
+            [
+                Action(
+                    _("Edit"),
+                    reverse("workshop:order-update", kwargs={"pk": self.object.pk}),
+                    icon="fas fa-edit",
+                    kind="primary",
+                ),
+                Action(
+                    _("Delete"),
+                    reverse("workshop:order-delete", kwargs={"pk": self.object.pk}),
+                    icon="fas fa-trash-can",
+                    danger=True,
+                ),
+            ]
+        )
+        context["positions"] = self.object.positions.select_related("product")
+        return context
+
+
+class GroupDetailView(StaffPermissionsMixin, DetailView):
+    model = Group
+    template_name = "workshop/group_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_actions"] = Actions(
+            [
+                Action(
+                    _("Edit"),
+                    reverse("workshop:group-update", kwargs={"pk": self.object.pk}),
+                    icon="fas fa-edit",
+                    kind="primary",
+                ),
+                Action(
+                    _("Delete"),
+                    reverse("workshop:group-delete", kwargs={"pk": self.object.pk}),
+                    icon="fas fa-trash-can",
+                    danger=True,
+                ),
+            ]
+        )
+        context["members"] = (
+            Customer.objects.filter(user__groups=self.object)
+            .select_related("user", "point_of_sale")
+            .order_by("user__last_name", "user__first_name")
+        )
+        return context
+
+
 class GroupDeleteView(StaffPermissionsMixin, DeleteView):
     model = Group
     template_name = "workshop/group_confirm_delete.html"
@@ -3795,6 +3865,13 @@ class CustomerOrderDeleteView(StaffPermissionsMixin, GetNextPageMixin, DeleteVie
     def get_success_url(self):
         return self.get_next_page() or reverse("workshop:order-list")
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["cancel_url"] = self.get_next_page() or reverse(
+            "workshop:order-detail", kwargs={"pk": self.object.pk}
+        )
+        return context
+
     def form_valid(self, form):
         # DeleteView deletes in form_valid, it does not call delete().
         success_url = self.get_success_url()
@@ -3974,6 +4051,35 @@ class PointOfSaleListView(
     empty_icon = "fas fa-warehouse"
     empty_title = _("No points of sale yet.")
     empty_text = _("Points of sale are where your customers pick up their orders.")
+
+
+class PointOfSaleDetailView(StaffPermissionsMixin, DetailView):
+    model = PointOfSale
+    template_name = "workshop/point_of_sale_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_actions"] = Actions(
+            [
+                Action(
+                    _("Edit"),
+                    reverse(
+                        "workshop:point-of-sale-update", kwargs={"pk": self.object.pk}
+                    ),
+                    icon="fas fa-edit",
+                    kind="primary",
+                ),
+                Action(
+                    _("Delete"),
+                    reverse(
+                        "workshop:point-of-sale-delete", kwargs={"pk": self.object.pk}
+                    ),
+                    icon="fas fa-trash-can",
+                    danger=True,
+                ),
+            ]
+        )
+        return context
 
 
 class PointOfSaleUpdateView(PointOfSaleFormMixin, StaffPermissionsMixin, UpdateView):

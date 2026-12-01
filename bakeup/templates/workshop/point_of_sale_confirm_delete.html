@@ -1,37 +1,9 @@
-{% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
-{% load utils%}
+{% extends "workshop/confirm_delete_base.html" %}
+{% load i18n %}
 
-{% block page_heading %}Delete point of sale{% endblock page_heading %}
-
-{% block page_content %}
-<div id="content-container" class="container">
-    <div>
-        {% if protected %}
-        <p>The deletion of the selected object: <strong>{{ object }}</strong> would require first the deletion of the protected related objects:</p>
-            <p>
-                <ul>
-                    {% for item in protected %}
-                    <li>{{ item|verbose_name }}: <a href="{% url 'workshop:order-list' %}?customer={{ item.customer.pk }}">{{ item }}</a></li>
-                    {% endfor %}
-                </ul>
-            </p>
-        {% else %}
-            <h3>Are you sure?</h3>
-            <p>You're about to delete the following point of sale: <strong>{{ object }}</strong>. Please confirm.</p>
-            <p>Related objects that will be deleted as well:
-                <ul>
-                {{ deletable_objects|unordered_list }}
-                </ul>
-            </p>
-            <form action="" method="post">
-                {% csrf_token %}
-                <input class="btn btn-link"
-                    type="button" value="Cancel"
-                    onclick="window.history.go(-1);"/>
-                <input class="btn btn-primary" type="submit" value="Confirm"/>
-            </form>
-        {% endif %}
-    </div>
-</div>
-{% endblock %}
+{% block title %}{% trans "Delete point of sale" %}{% endblock %}
+{% block page_back %}{% url 'workshop:point-of-sale-list' as list_url %}{% if object %}{% url 'workshop:point-of-sale-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Points of sale") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Points of sale") %}{% endif %}{% endblock %}
+{% block page_heading %}{% trans "Delete point of sale" %}{% endblock %}
+{% block protected_items %}{% for item in protected %}<li><a href="{% url 'workshop:order-list' %}?customer={{ item.customer.pk }}">{{ item }}</a></li>{% endfor %}{% endblock %}
+{% block delete_extra %}{% if deletable_objects %}<p>{% trans "This is deleted with it:" %}</p><ul>{{ deletable_objects|unordered_list }}</ul>{% endif %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:point-of-sale-detail' pk=object.pk %}{% endblock %}
