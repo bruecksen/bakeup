@@ -47,6 +47,28 @@ class TruncatedColumn(tables.Column):
         )
 
 
+class ProductionDayPicker(forms.Select):
+    """A production day chosen in a calendar instead of a long list: only
+    the days that exist can be picked (data-day-filter in project.js). The
+    value stays the pk of the day."""
+
+    template_name = "workshop/widgets/production_day_picker.html"
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        days = {
+            day.strftime("%d.%m.%Y"): pk
+            for pk, day in self.choices.queryset.values_list("pk", "day_of_sale")
+        }
+        selected = str(value) if value else ""
+        context["days"] = days
+        context["selected"] = selected
+        context["selected_day"] = next(
+            (day for day, pk in days.items() if str(pk) == selected), ""
+        )
+        return context
+
+
 class NameSearchFilter(django_filters.FilterSet):
     """The search of a list that is found by its name only."""
 
@@ -132,9 +154,13 @@ class CustomerOrderFilter(django_filters.FilterSet):
     customer = django_filters.ModelChoiceFilter(
         queryset=Customer.objects.all().order_by(Lower("user__last_name")),
         empty_label=_("Select a customer"),
+        # Too many to scroll through, searched by typing (project.js).
+        widget=forms.Select(attrs={"data-typeahead": ""}),
     )
     production_day = django_filters.ModelChoiceFilter(
-        queryset=ProductionDay.objects.all(), empty_label=_("Select a production day")
+        queryset=ProductionDay.objects.all(),
+        empty_label=_("Select a production day"),
+        widget=ProductionDayPicker,
     )
     point_of_sale = django_filters.ModelChoiceFilter(
         queryset=PointOfSale.objects.all(), empty_label=_("Select a point of sale")

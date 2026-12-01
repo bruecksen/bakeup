@@ -3501,3 +3501,12 @@ msgstr "Grunddaten"
 
 msgid "Pictures and video"
 msgstr "Bilder und Video"
+
+msgid "Search product …"
+msgstr "Produkt suchen …"
+
+msgid "Select all"
+msgstr "Alle auswählen"
+
+msgid "Deselect all"
+msgstr "Alle abwählen"

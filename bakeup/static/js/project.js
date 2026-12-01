@@ -1971,9 +1971,15 @@ document.addEventListener("DOMContentLoaded", function() {
 // that is added gets the search once it is in the page (formset:added).
 function initProductSearch(root) {
     if (!window.jQuery || !jQuery.fn.select2) return;
-    jQuery(root).find(".form-row-product select").not(".select2-hidden-accessible").select2({
-        width: "100%",
-        language: "de"
+    jQuery(root).find(".form-row-product select").not(".select2-hidden-accessible").each(function() {
+        var holder = this.closest("[data-product-placeholder]");
+        jQuery(this).select2({
+            width: "100%",
+            language: "de",
+            placeholder: holder ? holder.dataset.productPlaceholder : "",
+            // The empty choice is the placeholder, not a line of the list.
+            templateResult: function(option) { return option.id ? option.text : null; }
+        });
     });
 }
 document.addEventListener("DOMContentLoaded", function() { initProductSearch(document); });
@@ -1985,3 +1991,67 @@ if (window.jQuery) {
         if (field) field.focus();
     });
 }
+
+// Orders list: the production day of the filter is chosen in a calendar in
+// which only the days that exist can be picked (#day-filter-days maps them
+// to their pk). The hidden field of the filter gets the pk and tells the
+// toolbar that it changed.
+function initDayFilter() {
+    var input = document.querySelector("[data-day-filter]");
+    if (!input || input.datepicker || !window.Datepicker) return;
+    var days = JSON.parse(document.getElementById("day-filter-days").textContent);
+    var hidden = input.parentNode.querySelector("input[type='hidden']");
+    new Datepicker(input, {
+        format: "dd.mm.yyyy",
+        language: "de",
+        weekStart: 1,
+        autohide: true,
+        clearBtn: true,
+        buttonClass: "btn",
+        beforeShowDay: function(date) {
+            var day = ("0" + date.getDate()).slice(-2) + "." + ("0" + (date.getMonth() + 1)).slice(-2) + "." + date.getFullYear();
+            return days[day] ? {classes: "day-exists"} : false;
+        }
+    });
+    input.addEventListener("changeDate", function() {
+        var value = String(days[input.value] || "");
+        if (hidden.value === value) return;
+        hidden.value = value;
+        hidden.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+}
+document.addEventListener("DOMContentLoaded", initDayFilter);
+document.addEventListener("htmx:after:swap", initDayFilter);
+// A list of checkboxes with buttons that tick all of them or none
+// (data-check-all names the checkboxes, data-check-value is empty for none).
+document.addEventListener("click", function(event) {
+    var button = event.target.closest && event.target.closest("[data-check-all]");
+    if (!button) return;
+    var form = button.closest("form") || document;
+    form.querySelectorAll("input[type='checkbox'][name='" + button.dataset.checkAll + "']").forEach(function(box) {
+        box.checked = Boolean(button.dataset.checkValue);
+    });
+});
+
+// A filter of a list with too many choices to scroll through is searched by
+// typing (data-typeahead). Its empty choice is the placeholder and the way
+// to clear it. select2 changes the select with jQuery only, the toolbar
+// listens for the change of the browser.
+function initFilterSearch() {
+    if (!window.jQuery || !jQuery.fn.select2) return;
+    jQuery(".list-toolbar select[data-typeahead]").not(".select2-hidden-accessible").each(function() {
+        var select = this;
+        var empty = select.querySelector("option[value='']");
+        jQuery(select).select2({
+            width: "100%",
+            language: "de",
+            placeholder: empty ? empty.textContent : "",
+            allowClear: true,
+            templateResult: function(option) { return option.id ? option.text : null; }
+        }).on("select2:select select2:clear", function() {
+            select.dispatchEvent(new Event("change", {bubbles: true}));
+        });
+    });
+}
+document.addEventListener("DOMContentLoaded", initFilterSearch);
+document.addEventListener("htmx:after:swap", initFilterSearch);

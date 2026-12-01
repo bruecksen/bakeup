@@ -39,7 +39,7 @@
       <div class="col-12">{% bootstrap_form note_form %}</div>
     </div>
   </section>
-  <section class="form-section formset-container">
+  <section class="form-section formset-container" data-product-placeholder="{% trans 'Search product …' %}">
     <h2 class="form-section-title">{% trans "Positions" %}</h2>
     {{ formset.management_form }}
     <div class="form-rows-head" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Quantity" %}</span><span></span></div>

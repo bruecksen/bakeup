@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -1023,3 +1024,24 @@ def test_production_day_form_takes_the_date_of_the_calendar_and_the_iso_date(
     assert list(ProductionDay.objects.values_list("day_of_sale", flat=True)) == [
         date(2031, 3, 18)
     ]
+
+
+def test_order_list_offers_the_production_days_in_a_calendar(
+    client, staff_user, orders
+):
+    client.force_login(staff_user)
+    day = orders["müller"].production_day
+
+    response = client.get(reverse("workshop:order-list"), {"production_day": day.pk})
+
+    assert order_keys(response, orders) == ["müller"]
+    soup = BeautifulSoup(response.content, "html.parser")
+    # The calendar shows the chosen day, the filter keeps sending its pk.
+    assert soup.select_one("[data-day-filter]")["value"] == "03.12.2030"
+    assert soup.select_one("input[type=hidden][name=production_day]")["value"] == str(
+        day.pk
+    )
+    assert json.loads(soup.select_one("#day-filter-days").string) == {
+        "03.12.2030": day.pk,
+        "14.01.2031": orders["nguyen"].production_day_id,
+    }

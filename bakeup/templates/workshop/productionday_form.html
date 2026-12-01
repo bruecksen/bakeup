@@ -15,13 +15,24 @@
   <section class="form-section">
     <h2 class="form-section-title">{% trans "Day" %}</h2>
     {{ taken_days|json_script:"taken-days" }}
-    {% bootstrap_field form.day_of_sale %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.day_of_sale.id_for_label }}">{{ form.day_of_sale.label }}</label>
+      <div class="input-group day-picker-group">
+        <span class="input-group-text"><i class="fas fa-calendar-days" aria-hidden="true"></i></span>
+        {{ form.day_of_sale }}
+      </div>
+      {% for error in form.day_of_sale.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
     {% if form.point_of_sales %}
+    <div class="form-check-toggle">
+      <button type="button" class="btn btn-link btn-sm" data-check-all="point_of_sales" data-check-value="1">{% trans "Select all" %}</button>
+      <button type="button" class="btn btn-link btn-sm" data-check-all="point_of_sales" data-check-value="">{% trans "Deselect all" %}</button>
+    </div>
     {% bootstrap_field form.point_of_sales %}
     {% endif %}
     {% bootstrap_field form.description %}
   </section>
-  <section class="form-section formset-container">
+  <section class="form-section formset-container" data-product-placeholder="{% trans 'Search product …' %}">
     <h2 class="form-section-title">{% trans "Products" %}</h2>
     <p class="form-hint">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
     <div class="form-rows-head form-rows-day" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Max quantity" %}</span><span>{% trans "Group" %}</span><span>{% trans "Published" %}</span><span></span></div>

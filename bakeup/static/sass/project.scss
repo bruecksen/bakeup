@@ -5384,7 +5384,8 @@ i.step-check-all {
     }
 }
 // The calendar of a date field in the colours of the workshop.
-.form-page .datepicker {
+.form-page .datepicker,
+.list-toolbar .datepicker {
     .datepicker-cell.selected,
     .datepicker-cell.selected:hover {
         color: $white;
@@ -5396,5 +5397,152 @@ i.step-check-all {
     }
     .datepicker-cell.focused:not(.selected) {
         background-color: $gray-200;
+    }
+}
+// A day that exists, in the calendar of the filter of a list.
+.datepicker-cell.day-exists {
+    position: relative;
+    font-weight: 600;
+
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: .25rem;
+        left: 50%;
+        width: .3125rem;
+        height: .3125rem;
+        margin-left: -.15625rem;
+        background-color: $primary;
+        border-radius: 50%;
+    }
+    &.selected::after {
+        background-color: $white;
+    }
+}
+.list-toolbar .day-filter {
+    width: 11rem;
+    flex-wrap: nowrap;
+}
+@include media-breakpoint-down(lg) {
+    .list-toolbar .day-filter {
+        width: 100%;
+    }
+}
+// The calendar opens under its field, the icon in front of it is part of
+// the field.
+.day-picker-group,
+.day-filter {
+    position: relative;
+
+    .input-group-text {
+        color: $primary;
+        background-color: $white;
+    }
+    .form-control {
+        border-left: 0;
+        padding-left: 0;
+    }
+    .datepicker {
+        top: 100% !important;
+        left: 0 !important;
+    }
+}
+// Buttons that tick all or none of a list of checkboxes, at the end of the
+// line of its label.
+.form-check-toggle {
+    float: right;
+    margin-top: -.25rem;
+
+    .btn {
+        padding: 0 .25rem;
+    }
+}
+// The search of a select: the list is a card with the search field on top,
+// the line under the cursor in the tint of the brand colour.
+.select2-container--default {
+    .select2-dropdown {
+        min-width: 16rem;
+        overflow: hidden;
+        border: 1px solid $gray-300;
+        border-radius: $border-radius;
+        box-shadow: $box-shadow;
+    }
+    .select2-search--dropdown {
+        padding: .5rem;
+
+        .select2-search__field {
+            padding: .375rem .625rem;
+            border: 1px solid $gray-300;
+            border-radius: $border-radius-sm;
+            outline: 0;
+
+            &:focus {
+                border-color: mix($primary, $white, 50%);
+                box-shadow: 0 0 0 .2rem rgba($primary, .15);
+            }
+        }
+    }
+    .select2-results__option {
+        padding: .375rem .75rem;
+        font-size: .9375rem;
+    }
+    // Stronger than the stylesheet of select2, which is loaded after this.
+    .select2-results .select2-results__option[aria-selected=true] {
+        font-weight: 600;
+        background-color: $gray-100;
+    }
+    .select2-results .select2-results__option--highlighted[aria-selected] {
+        color: $primary;
+        background-color: mix($primary, $white, 12%);
+    }
+    .select2-selection--single .select2-selection__placeholder {
+        color: $input-placeholder-color;
+    }
+}
+.form-row-product .select2-container .select2-selection--single {
+    background-image: escape-svg($form-select-indicator);
+    background-repeat: no-repeat;
+    background-position: right .75rem center;
+    background-size: 16px 12px;
+
+    .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+}
+// A filter of a list with a search is as high as the selects beside it.
+.list-toolbar .list-filter .select2-container {
+    width: 13rem !important;
+    min-width: 0;
+
+    .select2-selection--single {
+        display: flex;
+        align-items: center;
+        height: calc(#{$input-height-sm}) !important;
+        font-size: $font-size-sm;
+        border-color: $input-border-color !important;
+        border-radius: $border-radius-sm;
+        background-image: escape-svg($form-select-indicator);
+        background-repeat: no-repeat;
+        background-position: right .5rem center;
+        background-size: 16px 12px;
+
+        .select2-selection__rendered {
+            padding-left: $input-padding-x-sm;
+            padding-right: 2.75rem;
+        }
+        .select2-selection__clear {
+            margin-right: 1.25rem;
+            color: $text-muted;
+        }
+    }
+}
+@include media-breakpoint-down(lg) {
+    .list-toolbar .list-filter .select2-container {
+        width: 100% !important;
+
+        .select2-selection--single {
+            height: 2.75rem !important;
+            font-size: 1rem;
+        }
     }
 }
