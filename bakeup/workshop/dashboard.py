@@ -40,14 +40,6 @@ from bakeup.workshop.models import (
     ReminderMessage,
     Task,
 )
-from bakeup.workshop.production_days import (
-    get_calendar_products,
-    get_day_entry_url,
-    get_day_tabs,
-    get_production_day_phase,
-    get_production_day_url,
-    is_production_day_produced,
-)
 from bakeup.workshop.reminders import get_notified
 
 # The days after the next one in their block.
@@ -77,7 +69,7 @@ PHASES = {
     "handing_out": ("bg-warning", gettext_lazy("In production")),
     "produced": ("bg-success", gettext_lazy("Produced")),
 }
-# The tab each phase opens with get_day_entry_url, the others are the quiet
+# The tab each phase opens with ProductionDay.get_entry_url, the others are the quiet
 # links of the next day.
 PHASE_TABS = {"collecting": "overview", "handing_out": "plan", "produced": "orders"}
 STEPS = {
@@ -135,7 +127,7 @@ def with_figures(days):
         # The bar stops at full, the number says how far over it went.
         day.sold_bar = min(day.sold, 100)
         day.sales = day.sales or 0
-        day.entry_url = get_day_entry_url(day)
+        day.entry_url = day.get_entry_url()
         yield day
 
 
@@ -156,15 +148,15 @@ def get_next_day_summary(production_day):
     if production_day is None:
         return None
     (day,) = with_figures(ProductionDay.objects.filter(pk=production_day.pk))
-    if is_production_day_produced(day):
+    if day.is_produced():
         phase = "produced"
     else:
-        phase = get_production_day_phase(day)
+        phase = day.get_phase()
     dot, label = PHASES[phase]
     plans = day.production_plans.filter(parent_plan__isnull=True).exclude(
         state=ProductionPlan.State.CANCELED
     )
-    tabs = {tab["key"]: tab for tab in get_day_tabs(day, None)}
+    tabs = {tab["key"]: tab for tab in day.get_tabs(None)}
     step = PHASE_TABS[phase]
     return {
         "day": day,
@@ -195,7 +187,7 @@ def get_upcoming_days(next_day):
         days = days.exclude(pk=next_day.pk)
     days = list(with_figures(days[:UPCOMING_DAYS]))
     # The products of each day for its popover, as the calendar has them.
-    products = get_calendar_products(days)
+    products = ProductionDayProduct.objects.get_calendar_products(days)
     for day in days:
         day.products = products.get(day.pk, [])
     return days
@@ -230,7 +222,7 @@ def get_dashboard_todos():
                 distinct=True,
             ),
             plan_count=Count("production_plans", filter=root_plans, distinct=True),
-            # Produced as is_production_day_produced has it: plans, and all
+            # Produced as ProductionDay.is_produced has it: plans, and all
             # that weren't cancelled are produced.
             open_plans=Count(
                 "production_plans",
@@ -291,7 +283,7 @@ def get_dashboard_todos():
                     missing,
                 )
                 % {"day": _short_day(day.day_of_sale), "count": missing},
-                get_production_day_url(day, "reminder"),
+                day.get_section_url("reminder"),
             )
 
     failed_mails = (
@@ -315,7 +307,7 @@ def get_dashboard_todos():
                 failed,
             )
             % {"day": _short_day(mail.production_day.day_of_sale), "count": failed},
-            get_production_day_url(mail.production_day, "reminder"),
+            mail.production_day.get_section_url("reminder"),
             tone="danger",
         )
 
@@ -331,7 +323,7 @@ def get_dashboard_todos():
                 "fas fa-clipboard-list",
                 _("%(day)s · no production plan")
                 % {"day": _short_day(day.day_of_sale)},
-                get_production_day_url(day, "plan"),
+                day.get_section_url("plan"),
             )
         if day.orders_without_point:
             add(

@@ -67,7 +67,6 @@ from bakeup.workshop.tests.factories import (
 )
 from bakeup.workshop.tests.test_models import NumberCircleTestCase, RecipeTestCase
 from bakeup.workshop.views import (
-    get_production_day_phase,
     get_production_plan_cards,
     get_production_plan_doughs,
 )
@@ -1657,17 +1656,17 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
         empty = ProductionDay.objects.create(
             day_of_sale=self.next_day.day_of_sale + timedelta(1)
         )
-        self.assertEqual(get_production_day_phase(empty), "collecting")
-        self.assertEqual(get_production_day_phase(self.production_day), "collecting")
+        self.assertEqual(empty.get_phase(), "collecting")
+        self.assertEqual(self.production_day.get_phase(), "collecting")
         self.set_roots(ProductionPlan.State.CANCELED)
-        self.assertEqual(get_production_day_phase(self.production_day), "collecting")
+        self.assertEqual(self.production_day.get_phase(), "collecting")
         self.set_roots(ProductionPlan.State.PRODUCED)
-        self.assertEqual(get_production_day_phase(self.production_day), "handing_out")
+        self.assertEqual(self.production_day.get_phase(), "handing_out")
         # One started product among planned ones is enough.
         roll = self.add_plain_roll()
         self.set_roots(ProductionPlan.State.PLANNED)
         roll.set_production()
-        self.assertEqual(get_production_day_phase(self.production_day), "handing_out")
+        self.assertEqual(self.production_day.get_phase(), "handing_out")
 
     def orders_toolbar(self, response):
         actions = response.context["orders_actions"]

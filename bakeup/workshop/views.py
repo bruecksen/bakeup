@@ -118,15 +118,6 @@ from bakeup.workshop.models import (
     Task,
     prefetch_recipe_trees,
 )
-from bakeup.workshop.production_days import (
-    CALENDAR_LINKS,
-    get_calendar_products,
-    get_day_entry_url,
-    get_day_tabs,
-    get_production_day_phase,
-    get_production_day_url,
-    is_production_day_produced,  # noqa: F401 importable from here as before
-)
 from bakeup.workshop.recipe_tools import get_heat_capacity_categories
 from bakeup.workshop.reminders import (
     duplicate_mail,
@@ -1697,7 +1688,7 @@ def production_day_redirect_view(request):
     if not production_day:
         production_day = ProductionDay.objects.all().first()
     if production_day:
-        url = get_day_entry_url(production_day)
+        url = production_day.get_entry_url()
     else:
         url = reverse("workshop:production-day-add")
     return HttpResponseRedirect(url)
@@ -1847,7 +1838,7 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
     is the week of the day in the head of the page, "overlay" the calendar in
     the layer the date of the head opens.
     """
-    target = CALENDAR_LINKS[link][2]
+    target = ProductionDay.CALENDAR_LINKS[link][2]
     if week:
         monday = week - timedelta(days=week.weekday())
         weeks = [[monday + timedelta(days=offset) for offset in range(7)]]
@@ -1869,7 +1860,13 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
     ).values_list("production_day", "state"):
         states.setdefault(day_pk, set()).add(state)
     is_strip = mode == "strip"
-    products = {} if is_strip else get_calendar_products(production_days.values())
+    products = (
+        {}
+        if is_strip
+        else ProductionDayProduct.objects.get_calendar_products(
+            production_days.values()
+        )
+    )
     today = now().date()
 
     def cell(date):
@@ -1883,7 +1880,7 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
             "day": production_day,
         }
         if production_day:
-            cell["url"] = get_production_day_url(production_day, link)
+            cell["url"] = production_day.get_section_url(link)
             day_states = states.get(production_day.pk, set())
             state = next((s for s in CALENDAR_STATE_ORDER if s in day_states), None)
             if state is not None:
@@ -1980,7 +1977,11 @@ class ProductionDayCalendarView(StaffPermissionsMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         params = self.request.GET
         mode = self.get_mode()
-        link = params.get("link") if params.get("link") in CALENDAR_LINKS else "day"
+        link = (
+            params.get("link")
+            if params.get("link") in ProductionDay.CALENDAR_LINKS
+            else "day"
+        )
         context["calendar"] = get_production_day_calendar(
             parse_date(params.get("month"), "%Y-%m") or now().date(),
             selected=parse_date(params.get("selected"), "%Y-%m-%d"),
@@ -2004,7 +2005,7 @@ def get_day_actions(production_day, link):
     a next comes back to the page it was opened from.
     """
     pk = production_day.pk
-    next_url = "?next=" + get_production_day_url(production_day, link)
+    next_url = "?next=" + production_day.get_section_url(link)
     plans = ProductionPlan.objects.filter(
         production_day=production_day, parent_plan__isnull=True
     )
@@ -2084,7 +2085,7 @@ def get_current_day_url(production_day, link):
     like the sidebar opens it. None on that day itself."""
     current = ProductionDay.objects.upcoming().first() or ProductionDay.objects.first()
     if current and current.pk != production_day.pk:
-        return get_production_day_url(current, link)
+        return current.get_section_url(link)
 
 
 def get_day_switch(production_day, link):
@@ -2102,11 +2103,11 @@ def get_day_switch(production_day, link):
     day = production_day.day_of_sale
     switch = {
         "production_day": production_day,
-        "target": CALENDAR_LINKS[link][2],
+        "target": ProductionDay.CALENDAR_LINKS[link][2],
         "week": get_production_day_calendar(
             day, selected=day, link=link, week=day, mode="strip"
         ),
-        "tabs": get_day_tabs(production_day, link),
+        "tabs": production_day.get_tabs(link),
         "actions": get_day_actions(production_day, link),
         "current_url": get_current_day_url(production_day, link),
     }
@@ -2115,7 +2116,7 @@ def get_day_switch(production_day, link):
         ("next_url", ProductionDay.get_next_by_day_of_sale),
     ]:
         try:
-            switch[key] = get_production_day_url(method(production_day), link)
+            switch[key] = method(production_day).get_section_url(link)
         except ProductionDay.DoesNotExist:
             switch[key] = None
     return switch
@@ -2128,7 +2129,7 @@ def production_day_reminder_redirect_view(request):
     )
     if not production_day:
         return HttpResponseRedirect(reverse("workshop:production-day-add"))
-    return HttpResponseRedirect(get_production_day_url(production_day, "reminder"))
+    return HttpResponseRedirect(production_day.get_section_url("reminder"))
 
 
 # The points of sale of a day are chips in the toolbar of its orders: one
@@ -2340,7 +2341,7 @@ class ProductionDayDetailView(StaffPermissionsMixin, DetailView):
         # The delivery bill is printed only, by point of sale. The same bills
         # are the groups of the orders list.
         context["point_of_sales"] = get_delivery_bills(self.object)
-        phase = get_production_day_phase(self.object)
+        phase = self.object.get_phase()
         groups = get_day_order_groups(self.object, context["point_of_sales"])
         context["phase"] = phase
         context["order_groups"] = groups
