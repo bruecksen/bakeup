@@ -5300,3 +5300,55 @@ i.step-check-all {
 .product-tab-content #recipe-figures {
     margin-top: 0;
 }
+// The products of a production day: product, maximum, group, whether it is
+// published and the button that removes the row. On a phone the product
+// has the row and the rest follows under it.
+.form-page .form-rows-day {
+    grid-template-columns: minmax(0, 1.5fr) 8rem minmax(0, 1fr) 8.5rem 2.5rem;
+
+    .form-row-check {
+        display: flex;
+        align-items: center;
+        gap: .375rem;
+        min-height: calc(#{$input-height});
+        margin: 0;
+        padding-left: 0;
+
+        input {
+            flex: 0 0 auto;
+            width: 1.125rem;
+            height: 1.125rem;
+            margin: 0;
+            accent-color: $primary;
+        }
+        .form-check-label {
+            font-size: $font-size-sm;
+        }
+    }
+    .form-row-errors {
+        grid-column: 1 / -1;
+        margin-top: -.25rem;
+    }
+}
+@include media-breakpoint-down(md) {
+    .form-page .form-rows-head.form-rows-day {
+        display: none;
+    }
+    .form-page .form-row-line.form-rows-day {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 2.75rem;
+        padding-bottom: .5rem;
+        border-bottom: 1px solid $gray-200;
+
+        .form-row-product {
+            grid-column: 1 / -1;
+        }
+        .form-row-check {
+            grid-column: 1 / 3;
+        }
+        .form-row-remove {
+            grid-column: 3;
+            grid-row: 2 / 4;
+            align-self: center;
+        }
+    }
+}

@@ -4,55 +4,44 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
-{% block page_back %}{% include "workshop/includes/page_back.html" with url=cancel_url label=_("Production days") %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}</span>{% endblock %}
+{% block page_back %}{% url 'workshop:production-day-next' as list_url %}{% if object.pk %}{% include "workshop/includes/page_back.html" with url=object.get_absolute_url label=object.day_of_sale|date:"D, j. M Y" parent_url=list_url parent_label=_("Production days") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Production days") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}</span>{% endblock %}
 {% block page_heading %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<form class="form-page" method="POST">
+<form class="form-page form-page-medium" method="POST">
+  {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}" />
-<div class="row">
-  <div class="col-12 col-md-6 col-xl-4">
-      {% csrf_token %}
-      {{ formset.management_form }}
-      <div class="form-section">
-        {% bootstrap_field form.day_of_sale %}
-        {% if form.point_of_sales %}
-        {% bootstrap_field form.point_of_sales %}
-        {% endif %}
-        {% bootstrap_field form.description %}
+  {{ formset.management_form }}
+  <section class="form-section">
+    <h2 class="form-section-title">{% trans "Day" %}</h2>
+    {% bootstrap_field form.day_of_sale %}
+    {% if form.point_of_sales %}
+    {% bootstrap_field form.point_of_sales %}
+    {% endif %}
+    {% bootstrap_field form.description %}
+  </section>
+  <section class="form-section formset-container">
+    <h2 class="form-section-title">{% trans "Products" %}</h2>
+    <p class="form-hint">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
+    <div class="form-rows-head form-rows-day" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Max quantity" %}</span><span>{% trans "Group" %}</span><span>{% trans "Published" %}</span><span></span></div>
+    {% for formset_form in formset %}
+    <div class="formset form-row-line form-rows-day" data-formset-row>
+      {% bootstrap_field formset_form.product show_label=False wrapper_class='form-row-field form-row-product' %}
+      {% bootstrap_field formset_form.max_quantity show_label=False wrapper_class='form-row-field' %}
+      {% bootstrap_field formset_form.group show_label=False wrapper_class='form-row-field' %}
+      <div class="form-row-field form-row-check">
+        {{ formset_form.is_published }}
+        <label class="form-check-label" for="{{ formset_form.is_published.id_for_label }}">{% trans "Published" %}</label>
       </div>
-  </div>
-</div>
-<div class="row">
-  <div class="col">
-    <div class="form-section formset-container">
-      <p class="form-hint">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
-      {% for formset_form in formset %}
-        <div class="row formset border-bottom mb-2">
-          <div class="col">
-            {% bootstrap_field formset_form.product label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.max_quantity label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.group label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.is_published label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.DELETE label_class='fw-bold' %}
-            {% bootstrap_field formset_form.id %}
-          </div>
-        </div>
-      {% endfor %}
-      <span id="formset-before-element"></span>
-      <div class="form-add-row"><a id="add-form" class="btn btn-surface"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
+      <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+      <div hidden>{{ formset_form.DELETE }}{{ formset_form.id }}</div>
+      {% if formset_form.errors %}<div class="form-row-errors invalid-feedback d-block">{% for field, errors in formset_form.errors.items %}{{ errors|join:" " }} {% endfor %}</div>{% endif %}
     </div>
-  </div>
-</div>
-{% include "workshop/includes/form_actions.html" %}
+    {% endfor %}
+    <span id="formset-before-element"></span>
+    <div class="form-add-row"><a id="add-form" class="btn btn-surface btn-sm" href="#"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
+  </section>
+  {% include "workshop/includes/form_actions.html" %}
 </form>
 {% include "workshop/includes/formset.html" %}
 {% endblock %}
