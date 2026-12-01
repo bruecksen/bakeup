@@ -29,6 +29,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS
 from django.utils.safestring import SafeString
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from djmoney.models.fields import MoneyField
 from djmoney.money import Money
@@ -39,9 +40,11 @@ from bakeup.workshop.models import (
     Category,
     Product,
     ProductionPlan,
+    ReminderMessage,
     VatRate,
     prefetch_recipe_trees,
 )
+from bakeup.workshop.utils import WITHOUT_POINT, get_point_key
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +157,15 @@ class ProductionDay(CommonBaseClass):
             )
         return day_url
 
+    def get_orders(self):
+        """The orders of the day as the pickup emails list them: by point of
+        sale, with the customer to write to."""
+        return list(
+            self.customer_orders.select_related(
+                "customer__user", "point_of_sale"
+            ).order_by("point_of_sale__name", "pk")
+        )
+
     def get_section_url(self, link):
         """The page of the day a link of CALENDAR_LINKS leads to."""
         url_name, kwarg, _target = self.CALENDAR_LINKS[link]
@@ -175,8 +187,6 @@ class ProductionDay(CommonBaseClass):
         one is sent. The products are counted in the last row of their table on
         the overview.
         """
-        from bakeup.workshop.reminders import get_reminder_badge
-
         on_day = active == "day"
         day_url = self.get_absolute_url()
         # Every order with its point of sale: their number is the badge of the
@@ -207,7 +217,7 @@ class ProductionDay(CommonBaseClass):
                 }
             )
             if link == "reminder":
-                badge = get_reminder_badge(self, order_points)
+                badge = ReminderMessage.objects.get_badge(self, order_points)
                 if badge:
                     tabs[-1]["badge"] = badge
             if link == "plan":
@@ -852,6 +862,59 @@ class PointOfSaleQuerySet(models.QuerySet):
 
     def public(self):
         return self.filter(is_internal=False)
+
+    def get_reminder_points(self, orders, notified, keys=()):
+        """The points of sale of the orders of the day as the pickup emails
+        show them, in the order of their names, the orders without one last:
+        one dict per point with its orders and how many no email went to yet.
+        keys adds the points a draft was written for that have no orders any
+        more."""
+        points = {}
+        for order in orders:
+            key = get_point_key(order)
+            point = points.setdefault(
+                key,
+                {
+                    "key": key,
+                    "point_of_sale": order.point_of_sale,
+                    "name": order.point_of_sale.name
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "short_name": order.point_of_sale.get_short_name()
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                },
+            )
+            point["orders"] += 1
+            point["open"] += order.pk not in notified
+        missing = [key for key in keys if key not in points]
+        if missing:
+            for point_of_sale in self.filter(
+                pk__in=[key for key in missing if key.isdigit()]
+            ):
+                points[str(point_of_sale.pk)] = {
+                    "key": str(point_of_sale.pk),
+                    "point_of_sale": point_of_sale,
+                    "name": point_of_sale.name,
+                    "short_name": point_of_sale.get_short_name(),
+                    "orders": 0,
+                    "open": 0,
+                }
+            if WITHOUT_POINT in missing:
+                points[WITHOUT_POINT] = {
+                    "key": WITHOUT_POINT,
+                    "point_of_sale": None,
+                    "name": gettext("Without point of sale"),
+                    "short_name": gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                }
+        return sorted(
+            points.values(),
+            key=lambda point: (point["key"] == WITHOUT_POINT, point["name"].lower()),
+        )
 
 
 class PointOfSale(CommonBaseClass):

@@ -12,11 +12,12 @@ from django.db.models import (
     Sum,
     prefetch_related_objects,
 )
-from django.template import Context, Template
+from django.template import Context, Template, TemplateSyntaxError
 from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.safestring import SafeString
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from djmoney.models.fields import MoneyField
 from djmoney.money import Money
@@ -29,6 +30,7 @@ from bakeup.workshop.managers import (
     ProductHierarchyManager,
     ProductionDayProductManager,
     ProductManager,
+    ReminderMessageManager,
 )
 from bakeup.workshop.recipe_tools import (
     get_heat_capacity_categories,
@@ -37,6 +39,7 @@ from bakeup.workshop.recipe_tools import (
     water_temperature,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_rounding
+from bakeup.workshop.utils import WITHOUT_POINT, resolve_recipients
 
 
 class Category(CommonBaseClass, MP_Node):
@@ -1172,11 +1175,37 @@ class ProductionPlan(CommonBaseClass):
 
 
 class ReminderMessage(CommonBaseClass):
+    """A pickup email of a production day: the emails written for it, who
+    they go to and which orders were told already.
+
+    Every ReminderMessage of a day is one email:
+
+    - A draft (PLANNED) keeps its text and who it is for, not its orders: the
+      points of sale chosen in the editor, whether the orders without a point of
+      sale are in, and whether only the orders no email went to yet get it. No
+      choice is every order of the day. The orders are looked up when the email
+      is queued, so a draft written in the morning also reaches the orders that
+      came in later.
+    - Queued (PLANNED_SENDING), being sent (SENDING) or sent (SENT), it keeps
+      the orders it goes to in ReminderMessage.orders, set when it was queued.
+      The management command send_reminder_emails sends the queued ones. A
+      queued email can be taken back to a draft until the command takes it, see
+      claim_for_sending. An order that came in while the email waited for the
+      command and is among those it is for gets it too, see add_late_orders.
+
+    An order is notified once a queued, sending or sent email has it. Emails
+    from before the orders were kept go by their point of sale, see
+    ReminderMessageManager.get_mail_orders.
+    """
+
     class State(models.IntegerChoices):
         PLANNED = 0
         SENT = 1
         PLANNED_SENDING = 2
         SENDING = 3
+
+    # The states of an email that has its orders: it notified them.
+    MAIL_STATES = (State.PLANNED_SENDING, State.SENDING, State.SENT)
 
     state = models.IntegerField(choices=State.choices, default=State.PLANNED)
     subject = models.TextField()
@@ -1205,7 +1234,7 @@ class ReminderMessage(CommonBaseClass):
     sent_date = models.DateTimeField(blank=True, null=True)
     users = models.ManyToManyField("users.User", blank=True)
     # The orders a mail goes to, set when it is queued; the command that
-    # sends it adds those that came in since (reminders.add_late_orders). A
+    # sends it adds those that came in since (add_late_orders). A
     # mail from before this field has none and goes by its point of sale,
     # see get_orders.
     orders = models.ManyToManyField(
@@ -1214,13 +1243,15 @@ class ReminderMessage(CommonBaseClass):
     # Who a mail is for, as chosen in its editor: the orders of these points
     # of sale and, with without_point_of_sale, the orders without one. No
     # choice is every order of the day. The orders are looked up when the mail
-    # is queued, see bakeup/workshop/reminders.py, so a draft also reaches
+    # is queued, see the docstring above, so a draft also reaches
     # the orders that came in after it was written. The point_of_sale above
     # is only read for mails from before.
     points_of_sale = models.ManyToManyField(
         "shop.PointOfSale", blank=True, related_name="+"
     )
     without_point_of_sale = models.BooleanField(default=False)
+
+    objects = ReminderMessageManager()
 
     class Meta:
         ordering = ["-sent_date"]
@@ -1256,6 +1287,138 @@ class ReminderMessage(CommonBaseClass):
             )
         else:
             return self.production_day.customer_orders.all()
+
+    def get_selection(self):
+        """The keys of the points a stored email is for, empty for all."""
+        if not self.pk:
+            return set()
+        keys = {str(point.pk) for point in self.points_of_sale.all()}
+        if self.without_point_of_sale:
+            keys.add(WITHOUT_POINT)
+        if not keys and self.point_of_sale_id:
+            keys.add(str(self.point_of_sale_id))
+        return keys
+
+    def store_selection(self, selection):
+        """Keeps who a saved email is for, see get_selection."""
+        selection = set(selection)
+        self.without_point_of_sale = WITHOUT_POINT in selection
+        self.save(update_fields=["without_point_of_sale"])
+        self.points_of_sale.set([int(key) for key in selection if key.isdigit()])
+
+    def get_recipients(self, orders, notified):
+        """The orders of an email: kept since it was queued, or those it would
+        go to if it was queued now."""
+        if self.is_planned:
+            return resolve_recipients(self.get_selection(), orders)
+        ids = {order.pk for order in self.get_orders()}
+        return [order for order in orders if order.pk in ids]
+
+    def queue(self, orders):
+        """Queues a draft for the command that sends it, with the orders it goes
+        to from now on."""
+        # In one step: the command must not find it queued without its orders.
+        with transaction.atomic():
+            self.orders.set(orders)
+            self.state = ReminderMessage.State.PLANNED_SENDING
+            self.save(update_fields=["state"])
+        return self
+
+    def add_late_orders(self):
+        """Adds the orders that came in since the email was queued and are among
+        those it is for, so the command sends it to them as well and they count
+        as notified. Returns them."""
+        orders = self.production_day.get_orders()
+        kept = set(self.orders.values_list("pk", flat=True))
+        late = [
+            order
+            for order in resolve_recipients(self.get_selection(), orders)
+            if order.pk not in kept
+        ]
+        self.orders.add(*late)
+        return late
+
+    def take_back(self):
+        """A queued email back to a draft, False once the command took it."""
+        taken = ReminderMessage.objects.filter(
+            pk=self.pk, state=ReminderMessage.State.PLANNED_SENDING
+        ).update(state=ReminderMessage.State.PLANNED)
+        if taken:
+            self.orders.clear()
+        return bool(taken)
+
+    def duplicate(self):
+        """A new draft with the text and who it is for of an email."""
+        copy = ReminderMessage.objects.create(
+            production_day=self.production_day,
+            subject=self.subject,
+            body=self.body,
+            state=ReminderMessage.State.PLANNED,
+        )
+        copy.store_selection(self.get_selection())
+        return copy
+
+    def get_recipients_label(self, points):
+        """Who an email is for, in short: "All", or the short names of its
+        points of sale."""
+        selection = self.get_selection()
+        if not selection:
+            return gettext("All")
+        names = {point["key"]: point["short_name"] for point in points}
+        for point_of_sale in self.points_of_sale.all():
+            names.setdefault(str(point_of_sale.pk), point_of_sale.get_short_name())
+        if self.point_of_sale_id:
+            names.setdefault(
+                str(self.point_of_sale_id), self.point_of_sale.get_short_name()
+            )
+        names.setdefault(WITHOUT_POINT, gettext("Without point of sale"))
+        return ", ".join(
+            sorted(
+                (names[key] for key in selection),
+                key=lambda name: (
+                    name == gettext("Without point of sale"),
+                    name.lower(),
+                ),
+            )
+        )
+
+    def render_subject(self, client):
+        """The subject as the list shows it: the shop name and day filled in."""
+        context = Context(
+            {
+                "site_name": client.name,
+                "production_day": self.production_day.day_of_sale.strftime("%d.%m.%Y"),
+            }
+        )
+        try:
+            return Template(self.subject).render(context)
+        except TemplateSyntaxError:
+            return self.subject
+
+    def format_time(self):
+        """The time alone on the day it went out, with the date later on."""
+        when = timezone.localtime(self.sent_date or self.updated or self.created)
+        return when.strftime(
+            "%H:%M" if when.date() == timezone.localdate() else "%d.%m. %H:%M"
+        )
+
+    def fill(self, client, order=None, dummy=None):
+        """Subject and body of the email as a customer gets them: with the order
+        if given, otherwise with the example of dummy (order, user)."""
+        # Filled in by an unsaved email of the day, so the link to the orders
+        # comes out the same for a stored draft and for the editor's text.
+        message = ReminderMessage(production_day=self.production_day)
+        order, user = (order, order.customer.user) if order else dummy
+
+        def fill(value):
+            try:
+                return message.replace_message_tags(
+                    value or "", order, user, client, self.production_day
+                )
+            except TemplateSyntaxError:
+                return value or ""
+
+        return {"subject": fill(self.subject), "body": fill(self.body)}
 
     def replace_message_tags(self, message, order, user, client, production_day):
         t = Template(message)

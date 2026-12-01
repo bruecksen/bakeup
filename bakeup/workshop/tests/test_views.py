@@ -52,12 +52,6 @@ from bakeup.workshop.models import (
     Task,
     VatRate,
 )
-from bakeup.workshop.reminders import (
-    get_day_orders,
-    queue_mail,
-    resolve_recipients,
-    store_selection,
-)
 from bakeup.workshop.templatetags.workshop_tags import clever_unit
 from bakeup.workshop.tests.factories import (
     ProductFactory,
@@ -66,6 +60,7 @@ from bakeup.workshop.tests.factories import (
     add,
 )
 from bakeup.workshop.tests.test_models import NumberCircleTestCase, RecipeTestCase
+from bakeup.workshop.utils import resolve_recipients
 from bakeup.workshop.views import (
     get_production_plan_cards,
     get_production_plan_doughs,
@@ -4548,8 +4543,8 @@ def test_an_order_entered_after_a_pickup_email_was_queued_gets_it_too(
         production_day=day, subject="Abholung", body="Dein Brot ist fertig."
     )
     selection = [str(points[key].pk) for key in chosen]
-    store_selection(email, selection)
-    queue_mail(email, resolve_recipients(selection, get_day_orders(day)))
+    email.store_selection(selection)
+    email.queue(resolve_recipients(selection, day.get_orders()))
 
     # Entered while the email waits for the command.
     order_of(day, "late-north", points["north"])

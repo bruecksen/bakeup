@@ -40,7 +40,6 @@ from bakeup.workshop.models import (
     ReminderMessage,
     Task,
 )
-from bakeup.workshop.reminders import get_notified
 
 # The days after the next one in their block.
 UPCOMING_DAYS = 6
@@ -270,7 +269,9 @@ def get_dashboard_todos():
         orders.setdefault(order.production_day_id, []).append(order)
     for day in produced:
         day_orders = orders.get(day.pk, [])
-        missing = len(day_orders) - len(get_notified(day, day_orders))
+        missing = len(day_orders) - len(
+            ReminderMessage.objects.get_notified(day, day_orders)
+        )
         if missing > 0:
             add(
                 0,

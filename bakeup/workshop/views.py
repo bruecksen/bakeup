@@ -119,22 +119,6 @@ from bakeup.workshop.models import (
     prefetch_recipe_trees,
 )
 from bakeup.workshop.recipe_tools import get_heat_capacity_categories
-from bakeup.workshop.reminders import (
-    duplicate_mail,
-    fill_reminder,
-    get_day_orders,
-    get_default_text,
-    get_mail_recipients,
-    get_notified,
-    get_points,
-    get_preview_order,
-    get_reminder_overview,
-    get_selection,
-    queue_mail,
-    resolve_recipients,
-    store_selection,
-    take_back_mail,
-)
 from bakeup.workshop.tables import (
     CustomerFilter,
     CustomerOrderFilter,
@@ -148,6 +132,7 @@ from bakeup.workshop.tables import (
     ProductTable,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_rounding
+from bakeup.workshop.utils import get_preview_order, resolve_recipients
 
 
 class WorkshopView(StaffPermissionsMixin, TemplateView):
@@ -2688,9 +2673,7 @@ def get_edit_reminder_url(production_day, mail):
 
 def get_reminder_preview(mail, recipients):
     """An email as its first recipient gets it, or as the example customer."""
-    return fill_reminder(
-        mail,
-        mail.production_day,
+    return mail.fill(
         connection.get_tenant(),
         get_preview_order(recipients),
         (DummyOrder(), DummyUser()),
@@ -2702,9 +2685,11 @@ def production_day_reminder_preview_view(request, production_day):
     """The email being written in the editor, filled in with the first order
     of the recipients chosen there, or with an example."""
     production_day = get_object_or_404(ProductionDay, pk=production_day)
-    orders = get_day_orders(production_day)
-    notified = get_notified(production_day, orders)
-    form = ReminderMessageForm(request.POST, points=get_points(orders, notified))
+    orders = production_day.get_orders()
+    notified = ReminderMessage.objects.get_notified(production_day, orders)
+    form = ReminderMessageForm(
+        request.POST, points=PointOfSale.objects.get_reminder_points(orders, notified)
+    )
     mail = ReminderMessage(
         production_day=production_day,
         subject=form["subject"].value() or "",
@@ -2732,9 +2717,9 @@ def production_day_reminder_mail_view(request, production_day, pk):
         pk=pk,
         production_day=production_day,
     )
-    orders = get_day_orders(mail.production_day)
-    recipients = get_mail_recipients(
-        mail, orders, get_notified(mail.production_day, orders)
+    orders = mail.production_day.get_orders()
+    recipients = mail.get_recipients(
+        orders, ReminderMessage.objects.get_notified(mail.production_day, orders)
     )
     return render(
         request,
@@ -2752,7 +2737,7 @@ def production_day_reminder_mail_view(request, production_day, pk):
 class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
     """The pickup emails of a day: how many orders were notified, per point
     of sale, a table of its emails and the editor of one email, see
-    bakeup/workshop/reminders.py.
+    ReminderMessage.
 
     The page has one editor. Without ?edit it is the editor of a new email,
     hidden above the table until "New email" or a chip opens it in place
@@ -2770,6 +2755,45 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_page_url(self):
         return get_reminder_url(self.production_day)
+
+    def get_overview(self, client):
+        """The pickup emails of the day: how many orders were notified, per
+        point of sale, and every email of the day, the drafts first, then the
+        newest first."""
+        orders = self.production_day.get_orders()
+        mails = list(ReminderMessage.objects.of_day(self.production_day))
+        sent_mails = [mail for mail in mails if not mail.is_planned]
+        mail_orders = ReminderMessage.objects.get_mail_orders(sent_mails, orders)
+        notified = set().union(*mail_orders.values()) if mail_orders else set()
+        points = PointOfSale.objects.get_reminder_points(orders, notified)
+        by_pk = {order.pk: order for order in orders}
+        for mail in mails:
+            if mail.is_planned:
+                mail.recipients = resolve_recipients(mail.get_selection(), orders)
+            else:
+                mail.recipients = [
+                    by_pk[pk] for pk in mail_orders[mail.pk] if pk in by_pk
+                ]
+            mail.recipients_label = mail.get_recipients_label(points)
+            mail.display_subject = mail.render_subject(client)
+            mail.display_time = mail.format_time()
+            mail.delivered = len(mail.send_log or [])
+            mail.failed = len(mail.error_log or {})
+        mails.sort(
+            key=lambda mail: (
+                not mail.is_planned,
+                -(mail.sent_date or mail.updated or mail.created).timestamp(),
+                -mail.pk,
+            )
+        )
+        return {
+            "orders": len(orders),
+            "order_list": orders,
+            "notified_ids": notified,
+            "notified": sum(order.pk in notified for order in orders),
+            "points": points,
+            "mails": mails,
+        }
 
     def get_mail_actions(self, mail):
         pk = str(mail.pk)
@@ -2836,11 +2860,13 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_initial(self, mail):
         if mail:
-            selection = get_selection(mail)
+            selection = mail.get_selection()
             text = mail
         else:
             selection = set(self.request.GET.getlist("points"))
-            text = get_default_text(self.request, self.production_day)
+            text = ReminderMessage.objects.build_default(
+                self.request, self.production_day
+            )
         return {
             "recipients": ReminderMessageForm.POINTS
             if selection
@@ -2851,7 +2877,9 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         }
 
     def get_form(self, mail, orders, notified, data=None):
-        points = get_points(orders, notified, get_selection(mail) if mail else ())
+        points = PointOfSale.objects.get_reminder_points(
+            orders, notified, mail.get_selection() if mail else ()
+        )
         instance = mail or ReminderMessage(production_day=self.production_day)
         if data is not None:
             return ReminderMessageForm(data, instance=instance, points=points)
@@ -2892,7 +2920,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_context_data(self, mail=None, form=None, is_open=False, **kwargs):
         context = super().get_context_data(**kwargs)
-        overview = get_reminder_overview(self.production_day, connection.get_tenant())
+        overview = self.get_overview(connection.get_tenant())
         for point in overview["points"]:
             # A point with open orders starts an email to them.
             if point["open"]:
@@ -2966,18 +2994,19 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             if not mail:
                 messages.warning(request, _("This email was sent already."))
                 return HttpResponseRedirect(self.get_page_url())
-            orders = get_day_orders(self.production_day)
-            recipients = get_mail_recipients(
-                mail, orders, get_notified(self.production_day, orders)
+            orders = self.production_day.get_orders()
+            recipients = mail.get_recipients(
+                orders,
+                ReminderMessage.objects.get_notified(self.production_day, orders),
             )
             if not recipients:
                 messages.warning(request, _("There is nobody to send this email to."))
             else:
-                queue_mail(mail, recipients)
+                mail.queue(recipients)
                 messages.success(request, get_queued_message(len(recipients)))
         elif "take_back" in post:
             mail = self.get_mail(post["take_back"], State.PLANNED_SENDING)
-            if mail and take_back_mail(mail):
+            if mail and mail.take_back():
                 messages.success(request, _("The email is a draft again."))
             else:
                 messages.warning(request, _("The email is being sent already."))
@@ -2989,7 +3018,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         elif "duplicate" in post:
             mail = self.get_mail(post["duplicate"], State.PLANNED, State.SENT)
             if mail:
-                copy = duplicate_mail(mail)
+                copy = mail.duplicate()
                 return HttpResponseRedirect(
                     get_edit_reminder_url(self.production_day, copy)
                 )
@@ -3004,8 +3033,8 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             mail = self.get_draft(target)
             if not mail:
                 return HttpResponseRedirect(self.get_page_url())
-        orders = get_day_orders(self.production_day)
-        notified = get_notified(self.production_day, orders)
+        orders = self.production_day.get_orders()
+        notified = ReminderMessage.objects.get_notified(self.production_day, orders)
         form = self.get_form(mail, orders, notified, data=request.POST)
 
         def again():
@@ -3033,9 +3062,9 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             return again()
         text.state = ReminderMessage.State.PLANNED
         text.save()
-        store_selection(text, form.selection)
+        text.store_selection(form.selection)
         if "send" in request.POST:
-            queue_mail(text, recipients)
+            text.queue(recipients)
             messages.success(request, get_queued_message(len(recipients)))
         else:
             messages.success(request, _("Draft saved."))
