@@ -20,14 +20,17 @@ from django.db.models import (
     Q,
     Subquery,
     Sum,
+    Value,
     prefetch_related_objects,
 )
+from django.db.models.functions import Coalesce, NullIf, TruncWeek
 from django.template import Context, Template
 from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS
 from django.utils.safestring import SafeString
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from djmoney.models.fields import MoneyField
 from djmoney.money import Money
@@ -38,9 +41,11 @@ from bakeup.workshop.models import (
     Category,
     Product,
     ProductionPlan,
+    ReminderMessage,
     VatRate,
     prefetch_recipe_trees,
 )
+from bakeup.workshop.utils import WITHOUT_POINT, get_point_key
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +103,95 @@ class ProductionDayQuerySet(models.QuerySet):
     def available(self):
         return self.filter(production_day_products__group__isnull=True)
 
+    @staticmethod
+    def _sum_per_day(queryset, day_field, field):
+        """The sum of a field over the rows of each day, as a subquery."""
+        return Coalesce(
+            Subquery(
+                queryset.order_by()
+                .values(day_field)
+                .annotate(total=Sum(field))
+                .values("total")
+            ),
+            0,
+            output_field=models.IntegerField(),
+        )
+
+    def with_figures(self):
+        """The figures of the days of the dashboard in one query: orders,
+        pieces, revenue and the share of the published quantity sold, as the
+        properties of ProductionDay count them."""
+        positions = CustomerOrderPosition.objects.filter(
+            order__production_day=OuterRef("pk")
+        )
+        days = list(
+            self.annotate(
+                order_count=Count("customer_orders", distinct=True),
+                pieces=self._sum_per_day(
+                    positions, "order__production_day_id", "quantity"
+                ),
+                published=self._sum_per_day(
+                    ProductionDayProduct.objects.filter(
+                        production_day=OuterRef("pk"), is_published=True
+                    ),
+                    "production_day_id",
+                    "max_quantity",
+                ),
+                sales=Subquery(
+                    positions.order_by()
+                    .values("order__production_day_id")
+                    .annotate(total=Sum("price_total"))
+                    .values("total")
+                ),
+                has_prices=Exists(
+                    ProductionDayProduct.objects.filter(
+                        production_day=OuterRef("pk"),
+                        product__sale_prices__isnull=False,
+                    )
+                ),
+            )
+        )
+        for day in days:
+            day.sold = int(day.pieces / day.published * 100) if day.published else 0
+            # The bar stops at full, the number says how far over it went.
+            day.sold_bar = min(day.sold, 100)
+            day.sales = day.sales or 0
+            day.entry_url = day.get_entry_url()
+        return days
+
+    def with_todo_counts(self):
+        """What the things to do of the dashboard ask of each day: its orders,
+        those without a point of sale, and its plans by state."""
+        root_plans = Q(production_plans__parent_plan__isnull=True)
+        return self.annotate(
+            order_count=Count("customer_orders", distinct=True),
+            orders_without_point=Count(
+                "customer_orders",
+                filter=Q(customer_orders__point_of_sale__isnull=True),
+                distinct=True,
+            ),
+            plan_count=Count("production_plans", filter=root_plans, distinct=True),
+            # Produced as ProductionDay.is_produced has it: plans, and all
+            # that weren't cancelled are produced.
+            open_plans=Count(
+                "production_plans",
+                filter=root_plans
+                & Q(
+                    production_plans__state__in=[
+                        ProductionPlan.State.PLANNED,
+                        ProductionPlan.State.IN_PRODUCTION,
+                    ]
+                ),
+                distinct=True,
+            ),
+            produced_plans=Count(
+                "production_plans",
+                filter=root_plans
+                & Q(production_plans__state=ProductionPlan.State.PRODUCED),
+                distinct=True,
+            ),
+        )
+
 
 class ProductionDay(CommonBaseClass):
     day_of_sale = models.DateField(
@@ -117,6 +211,15 @@ class ProductionDay(CommonBaseClass):
 
     objects = ProductionDayQuerySet.as_manager()
 
+    # Where a day of the calendar or the day switcher leads: the URL name, its
+    # argument for the day, and the part of that page htmx swaps. The pickup
+    # emails have an editor that doesn't survive a swap, they load the page.
+    CALENDAR_LINKS = {
+        "day": ("workshop:production-day-detail", "pk", "#production-day-detail"),
+        "plan": ("workshop:production-plan-production-day", "pk", "#production-day"),
+        "reminder": ("workshop:production-day-reminder", "production_day", None),
+    }
+
     class Meta:
         ordering = ("-day_of_sale",)
 
@@ -130,6 +233,117 @@ class ProductionDay(CommonBaseClass):
 
     def get_absolute_url(self):
         return reverse("workshop:production-day-detail", kwargs={"pk": self.pk})
+
+    def get_entry_url(self):
+        """Where the sidebar entry of the production days opens a day: on the tab
+        its work is at. The overview while orders come in, the plan once a plan
+        is started, the orders to hand out once everything is produced."""
+        day_url = reverse("workshop:production-day-detail", kwargs={"pk": self.pk})
+        if self.is_produced():
+            return f"{day_url}#orders"
+        if self.get_phase() == "handing_out":
+            return reverse(
+                "workshop:production-plan-production-day", kwargs={"pk": self.pk}
+            )
+        return day_url
+
+    def get_orders(self):
+        """The orders of the day as the pickup emails list them: by point of
+        sale, with the customer to write to."""
+        return list(
+            self.customer_orders.select_related(
+                "customer__user", "point_of_sale"
+            ).order_by("point_of_sale__name", "pk")
+        )
+
+    def get_section_url(self, link):
+        """The page of the day a link of CALENDAR_LINKS leads to."""
+        url_name, kwarg, _target = self.CALENDAR_LINKS[link]
+        return reverse(url_name, kwargs={kwarg: self.pk})
+
+    def get_tabs(self, active):
+        """The sections of a production day, the tab row of its pages.
+
+        Overview and orders are panes of the day page, there they switch without
+        loading. The ingredients are a view of the plan, the delivery bill is
+        printed from the orders. From the plan and the pickup
+        emails they link to the day page, the hash opens the pane.
+
+        Between the day page and the plan htmx swaps the page (swap_url), a full
+        load felt slow. The pickup emails load: their editor needs the scripts of
+        its page and doesn't survive a swap.
+
+        The orders carry their number, the pickup emails how far they got once
+        one is sent. The products are counted in the last row of their table on
+        the overview.
+        """
+        on_day = active == "day"
+        day_url = self.get_absolute_url()
+        # Every order with its point of sale: their number is the badge of the
+        # orders, and they tell how far the pickup emails got.
+        order_points = list(self.customer_orders.values_list("pk", "point_of_sale_id"))
+        tabs = [
+            {"key": "overview", "label": _("Overview"), "is_active": on_day},
+            {
+                "key": "orders",
+                "label": _("Orders"),
+                "badge": len(order_points),
+            },
+        ]
+        for tab in tabs:
+            tab.update(is_pane=on_day, url=f"{day_url}#{tab['key']}")
+            if active == "plan":
+                tab["swap_url"] = day_url
+        for link, label in [
+            ("plan", _("Production plan")),
+            ("reminder", _("Pickup emails")),
+        ]:
+            tabs.append(
+                {
+                    "key": link,
+                    "label": label,
+                    "url": self.get_section_url(link),
+                    "is_active": active == link,
+                }
+            )
+            if link == "reminder":
+                badge = ReminderMessage.objects.get_badge(self, order_points)
+                if badge:
+                    tabs[-1]["badge"] = badge
+            if link == "plan":
+                if on_day:
+                    tabs[-1]["swap_url"] = tabs[-1]["url"]
+                if self.is_produced():
+                    tabs[-1]["badge"] = "✓"
+        return tabs
+
+    def is_produced(self):
+        """The day is baked: it has plans and every one that wasn't cancelled is
+        produced. The check of the plan tab, like the one of the pickup emails
+        when everybody is told."""
+        states = set(
+            self.production_plans.filter(parent_plan__isnull=True)
+            .exclude(state=ProductionPlan.State.CANCELED)
+            .values_list("state", flat=True)
+        )
+        return states == {ProductionPlan.State.PRODUCED}
+
+    def get_phase(self):
+        """Where the day stands, from the state of its plans.
+
+        "collecting" until a plan is started: the orders are edited. "handing
+        out" once any plan is in production or produced, also when others are
+        still planned: the orders are packed and picked up. Cancelled plans
+        don't count.
+        """
+        started = self.production_plans.filter(
+            parent_plan__isnull=True,
+            state__in=[
+                ProductionPlan.State.IN_PRODUCTION,
+                ProductionPlan.State.PRODUCED,
+            ],
+        ).exists()
+        return "handing_out" if started else "collecting"
 
     def has_products_open_for_order(self):
         return self.production_day_products.filter(
@@ -544,6 +758,37 @@ class ProductionDayProductQuerySet(models.QuerySet):
     def with_pictures(self):
         return self.exclude(Q(product__image="") | Q(product__image=None))
 
+    def get_calendar_products(self, production_days):
+        """The products of each day with ordered and maximum quantity.
+
+        A position is of the product itself or of its copy in the plan, like in
+        ProductionDayProduct.get_order_quantity.
+        """
+        ordered = {
+            (day, product): quantity
+            for day, product, quantity in CustomerOrderPosition.objects.filter(
+                order__production_day__in=production_days
+            )
+            .annotate(day_product=Coalesce("product__product_template", "product"))
+            .values_list("order__production_day", "day_product")
+            .annotate(quantity=Sum("quantity"))
+        }
+        products = {}
+        for day_product in (
+            self.filter(production_day__in=production_days)
+            .select_related("product")
+            .order_by("product__name")
+        ):
+            key = (day_product.production_day_id, day_product.product_id)
+            products.setdefault(day_product.production_day_id, []).append(
+                {
+                    "name": day_product.product.name,
+                    "ordered": ordered.get(key, 0),
+                    "max": day_product.max_quantity,
+                }
+            )
+        return products
+
 
 class ProductionDayProduct(CommonBaseClass):
     production_day = models.ForeignKey(
@@ -708,6 +953,59 @@ class PointOfSaleQuerySet(models.QuerySet):
     def public(self):
         return self.filter(is_internal=False)
 
+    def get_reminder_points(self, orders, notified, keys=()):
+        """The points of sale of the orders of the day as the pickup emails
+        show them, in the order of their names, the orders without one last:
+        one dict per point with its orders and how many no email went to yet.
+        keys adds the points a draft was written for that have no orders any
+        more."""
+        points = {}
+        for order in orders:
+            key = get_point_key(order)
+            point = points.setdefault(
+                key,
+                {
+                    "key": key,
+                    "point_of_sale": order.point_of_sale,
+                    "name": order.point_of_sale.name
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "short_name": order.point_of_sale.get_short_name()
+                    if order.point_of_sale
+                    else gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                },
+            )
+            point["orders"] += 1
+            point["open"] += order.pk not in notified
+        missing = [key for key in keys if key not in points]
+        if missing:
+            for point_of_sale in self.filter(
+                pk__in=[key for key in missing if key.isdigit()]
+            ):
+                points[str(point_of_sale.pk)] = {
+                    "key": str(point_of_sale.pk),
+                    "point_of_sale": point_of_sale,
+                    "name": point_of_sale.name,
+                    "short_name": point_of_sale.get_short_name(),
+                    "orders": 0,
+                    "open": 0,
+                }
+            if WITHOUT_POINT in missing:
+                points[WITHOUT_POINT] = {
+                    "key": WITHOUT_POINT,
+                    "point_of_sale": None,
+                    "name": gettext("Without point of sale"),
+                    "short_name": gettext("Without point of sale"),
+                    "orders": 0,
+                    "open": 0,
+                }
+        return sorted(
+            points.values(),
+            key=lambda point: (point["key"] == WITHOUT_POINT, point["name"].lower()),
+        )
+
 
 class PointOfSale(CommonBaseClass):
     name = models.CharField(max_length=255, verbose_name=_("Name"))
@@ -842,6 +1140,46 @@ class PointOfSalePickupTime(CommonBaseClass):
 class CustomerOrderPositionQuerySet(models.QuerySet):
     def produced(self):
         return self.filter(production_plan__state=ProductionPlan.State.PRODUCED)
+
+    def _of_weeks(self, first_week, end):
+        return self.filter(
+            order__production_day__day_of_sale__gte=first_week,
+            order__production_day__day_of_sale__lt=end,
+        ).annotate(week=TruncWeek("order__production_day__day_of_sale"))
+
+    def get_weekly_totals(self, first_week, end):
+        """Revenue, pieces and orders per week of sale from first_week up to
+        end, by the Monday of the week. Weeks without orders are missing."""
+        return {
+            row["week"]: row
+            for row in self._of_weeks(first_week, end)
+            .values("week")
+            .annotate(
+                revenue=Sum("price_total"),
+                pieces=Sum("quantity"),
+                orders=Count("order", distinct=True),
+            )
+            .order_by("week")
+        }
+
+    def get_week_products(self, first_week, end):
+        """The products sold per week, most first, in one aggregation."""
+        products = {}
+        for row in (
+            self._of_weeks(first_week, end)
+            .annotate(
+                name=Coalesce(
+                    NullIf("product__display_name", Value("")), "product__name"
+                ),
+            )
+            .values("week", "name")
+            .annotate(quantity=Sum("quantity"))
+            .order_by("week", "-quantity", "name")
+        ):
+            products.setdefault(row["week"], []).append(
+                {"name": row["name"], "quantity": row["quantity"]}
+            )
+        return products
 
 
 class BasePositionClass(CommonBaseClass):

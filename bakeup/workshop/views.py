@@ -1,5 +1,6 @@
 import calendar
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -34,11 +35,12 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.dates import WEEKDAYS_ABBR
 from django.utils.timezone import now
+from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import (
     CreateView,
@@ -78,17 +80,6 @@ from bakeup.shop.models import (
     ProductionDayProduct,
 )
 from bakeup.users.models import User
-from bakeup.workshop.dashboard import (
-    TODO_KEY,
-    dismiss_todo,
-    get_greeting,
-    get_key_figures,
-    get_next_day_summary,
-    get_today,
-    get_todo_card,
-    get_upcoming_days,
-    get_weekly_revenue,
-)
 from bakeup.workshop.forms import (
     UNIT_GRAM,
     UNIT_PERCENT,
@@ -115,6 +106,7 @@ from bakeup.workshop.forms import (
 )
 from bakeup.workshop.models import (
     Category,
+    DismissedTodo,
     Instruction,
     Product,
     ProductHierarchy,
@@ -125,32 +117,7 @@ from bakeup.workshop.models import (
     Task,
     prefetch_recipe_trees,
 )
-from bakeup.workshop.production_days import (
-    CALENDAR_LINKS,
-    get_calendar_products,
-    get_day_entry_url,
-    get_day_tabs,
-    get_production_day_phase,
-    get_production_day_url,
-    is_production_day_produced,  # noqa: F401 importable from here as before
-)
 from bakeup.workshop.recipe_tools import get_heat_capacity_categories
-from bakeup.workshop.reminders import (
-    duplicate_mail,
-    fill_reminder,
-    get_day_orders,
-    get_default_text,
-    get_mail_recipients,
-    get_notified,
-    get_points,
-    get_preview_order,
-    get_reminder_overview,
-    get_selection,
-    queue_mail,
-    resolve_recipients,
-    store_selection,
-    take_back_mail,
-)
 from bakeup.workshop.tables import (
     CategoryTable,
     CustomerFilter,
@@ -167,49 +134,404 @@ from bakeup.workshop.tables import (
     TagTable,
 )
 from bakeup.workshop.templatetags.workshop_tags import clever_rounding
+from bakeup.workshop.utils import (
+    format_amount,
+    get_change,
+    get_greeting,
+    get_preview_order,
+    get_relative_day,
+    get_short_day,
+    get_today,
+    get_week_range,
+    get_week_start,
+    resolve_recipients,
+    svg_number,
+)
 
 
 class WorkshopView(StaffPermissionsMixin, TemplateView):
+    """The dashboard: what is next, what needs the baker, how it is going.
+
+    Four blocks, each built by one method here: the next production day, the
+    things to do, the days after it and the key figures with the revenue per
+    week. The figures of the days are annotated in one query for all of them
+    (ProductionDay.objects.with_figures), the weekly series is one
+    aggregation.
+    """
+
     template_name = "workshop/workshop.html"
+
+    # The days after the next one in their block.
+    UPCOMING_DAYS = 6
+    # How far back the things to do look: a produced day whose orders nobody
+    # told is still worth a line a week later, older ones are history.
+    TODO_DAYS_BACK = 14
+    # A day this close without a production plan is a thing to do.
+    TODO_PLAN_DAYS_AHEAD = 3
+    TODOS_MAX = 6
+    # The products of a week in its popover, the rest are counted.
+    WEEK_PRODUCTS_MAX = 8
+    # The chart is drawn in a box of 100 × 100, the highest week reaches this
+    # high from the top, so its point stays clear of the edge.
+    CHART_TOP = 12
+    WEEKS = 12
+
+    # The phase of a day: its label and the colour of its dot, the colours of
+    # the plan states (planned, in production, produced).
+    PHASES = {
+        "collecting": ("bg-secondary", _("Taking orders")),
+        "handing_out": ("bg-warning", _("In production")),
+        "produced": ("bg-success", _("Produced")),
+    }
+    # The tab each phase opens with ProductionDay.get_entry_url, the others
+    # are the quiet links of the next day.
+    PHASE_TABS = {
+        "collecting": "overview",
+        "handing_out": "plan",
+        "produced": "orders",
+    }
+    STEPS = {
+        "overview": ("fas fa-calendar-day", _("To the overview")),
+        "plan": ("fas fa-clipboard-list", _("To the production plan")),
+        "orders": ("fas fa-shopping-basket", _("To the orders")),
+    }
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         next_day = ProductionDay.objects.upcoming().first()
-        weekly = get_weekly_revenue()
-        summary = get_next_day_summary(next_day)
-        card = get_todo_card()
+        weekly = self.get_weekly_revenue()
+        summary = self.get_next_day_summary(next_day)
+        card = self.get_todo_card()
         context.update(
             greeting=get_greeting(self.request.user),
             today=get_today(),
             next_day=summary,
             **card,
-            upcoming_days=get_upcoming_days(next_day),
+            upcoming_days=self.get_upcoming_days(next_day),
             weekly=weekly,
-            figures=get_key_figures(weekly),
+            figures=self.get_key_figures(weekly),
         )
         return context
+
+    def get_next_day_summary(self, production_day):
+        """The next production day as the first block: where it stands, its
+        figures and the way to the tab its work is at. None without a day."""
+        if production_day is None:
+            return None
+        (day,) = ProductionDay.objects.filter(pk=production_day.pk).with_figures()
+        if day.is_produced():
+            phase = "produced"
+        else:
+            phase = day.get_phase()
+        dot, label = self.PHASES[phase]
+        plans = day.production_plans.filter(parent_plan__isnull=True).exclude(
+            state=ProductionPlan.State.CANCELED
+        )
+        tabs = {tab["key"]: tab for tab in day.get_tabs(None)}
+        step = self.PHASE_TABS[phase]
+        return {
+            "day": day,
+            "relative": get_relative_day(day.day_of_sale, timezone.localdate()),
+            "phase": phase,
+            "phase_label": label,
+            "phase_css_class": dot,
+            "plans": plans.count(),
+            "plans_produced": plans.filter(state=ProductionPlan.State.PRODUCED).count(),
+            "reminder_badge": tabs["reminder"].get("badge"),
+            "step": {
+                "icon": self.STEPS[step][0],
+                "label": self.STEPS[step][1],
+                "url": day.entry_url,
+            },
+            "links": [
+                {"label": tab["label"], "url": tab["url"]}
+                for key, tab in tabs.items()
+                if key != step
+            ],
+        }
+
+    def get_upcoming_days(self, next_day):
+        """The days after the next one, nearest first."""
+        days = ProductionDay.objects.upcoming()
+        if next_day is not None:
+            days = days.exclude(pk=next_day.pk)
+        days = days[: self.UPCOMING_DAYS].with_figures()
+        # The products of each day for its popover, as the calendar has them.
+        products = ProductionDayProduct.objects.get_calendar_products(days)
+        for day in days:
+            day.products = products.get(day.pk, [])
+        return days
+
+    @classmethod
+    def get_todos(cls):
+        """What needs the baker on the days from two weeks ago on, most urgent
+        first: emails that didn't reach someone and produced days whose orders
+        weren't told, then days soon without a plan, then orders without a point
+        of sale. Each item is an icon, a text and the tab where it gets done.
+
+        Each item has the key of its fact, ticked off items (DismissedTodo) stay
+        away. The keys of a day's orders without email or without a point of
+        sale name the day only: once ticked off, the day stays quiet even when
+        an order comes or goes. A failed email is keyed by the email.
+        """
+        today = timezone.localdate()
+        since = today - timedelta(days=cls.TODO_DAYS_BACK)
+        days = list(
+            ProductionDay.objects.filter(day_of_sale__gte=since)
+            .with_todo_counts()
+            .order_by("day_of_sale")
+        )
+        todos = []
+
+        def add(urgency, key, day, icon, text, link, tone="primary"):
+            todos.append(
+                {
+                    "key": key,
+                    "sort": (urgency, abs((day.day_of_sale - today).days)),
+                    "icon": icon,
+                    "tone": tone,
+                    "text": text,
+                    "url": link,
+                }
+            )
+
+        produced = [
+            day
+            for day in days
+            if day.order_count and day.produced_plans and not day.open_plans
+        ]
+        orders = {}
+        for order in CustomerOrder.objects.filter(production_day__in=produced).only(
+            "pk", "production_day_id", "point_of_sale_id"
+        ):
+            orders.setdefault(order.production_day_id, []).append(order)
+        for day in produced:
+            day_orders = orders.get(day.pk, [])
+            missing = len(day_orders) - len(
+                ReminderMessage.objects.get_notified(day, day_orders)
+            )
+            if missing > 0:
+                add(
+                    0,
+                    f"not-notified:{day.pk}",
+                    day,
+                    "fas fa-envelope",
+                    ngettext(
+                        "%(day)s · %(count)s order without pickup email",
+                        "%(day)s · %(count)s orders without pickup email",
+                        missing,
+                    )
+                    % {"day": get_short_day(day.day_of_sale), "count": missing},
+                    day.get_section_url("reminder"),
+                )
+
+        for mail in ReminderMessage.objects.failed_since(since):
+            failed = len(mail.error_log)
+            add(
+                0,
+                f"mail-failed:{mail.pk}",
+                mail.production_day,
+                "fas fa-triangle-exclamation",
+                ngettext(
+                    "%(day)s · email failed for %(count)s recipient",
+                    "%(day)s · email failed for %(count)s recipients",
+                    failed,
+                )
+                % {
+                    "day": get_short_day(mail.production_day.day_of_sale),
+                    "count": failed,
+                },
+                mail.production_day.get_section_url("reminder"),
+                tone="danger",
+            )
+
+        for day in days:
+            distance = (day.day_of_sale - today).days
+            if distance < 0:
+                continue
+            if distance <= cls.TODO_PLAN_DAYS_AHEAD and not day.plan_count:
+                add(
+                    1,
+                    f"no-plan:{day.pk}",
+                    day,
+                    "fas fa-clipboard-list",
+                    gettext("%(day)s · no production plan")
+                    % {"day": get_short_day(day.day_of_sale)},
+                    day.get_section_url("plan"),
+                )
+            if day.orders_without_point:
+                add(
+                    2,
+                    f"no-point:{day.pk}",
+                    day,
+                    "fas fa-location-dot",
+                    ngettext(
+                        "%(day)s · %(count)s order without point of sale",
+                        "%(day)s · %(count)s orders without point of sale",
+                        day.orders_without_point,
+                    )
+                    % {
+                        "day": get_short_day(day.day_of_sale),
+                        "count": day.orders_without_point,
+                    },
+                    f"{day.get_absolute_url()}#orders",
+                )
+        todos = DismissedTodo.objects.exclude_dismissed(todos)
+        todos.sort(key=lambda todo: todo["sort"])
+        return todos[: cls.TODOS_MAX]
+
+    @classmethod
+    def get_todo_card(cls, task_form=None, focus=False):
+        """The context of the card of the things to do: the hints found in the
+        data, the own tasks under them, the field to add one (with its error),
+        and whether that field takes the focus, after adding one. Also the
+        card alone for htmx, see render_todo_card."""
+        todos = cls.get_todos()
+        tasks = Task.objects.get_open()
+        task_form = task_form or TaskForm()
+        if focus:
+            # Taken by project.js once htmx has swapped the card in.
+            task_form.fields["text"].widget.attrs["data-focus-after-swap"] = ""
+        if task_form.errors:
+            task_form.fields["text"].widget.attrs["aria-describedby"] = (
+                "dashboard-task-error"
+            )
+        return {
+            "todos": todos,
+            "tasks": tasks,
+            "todo_count": len(todos) + len(tasks),
+            "task_form": task_form,
+            "focus_task": focus,
+        }
+
+    def get_weekly_revenue(self):
+        """The revenue per week of sale of the last weeks up to this one, with
+        the weeks without orders. A tenant without prices gets the pieces.
+
+        The chart has a bar per week for its orders, scaled to the week with
+        the most, and the line of the revenue (the pieces without prices) with a
+        point per week on its own scale. Each week has its value, its point (x
+        and y in percent of the box, y from the top), the height of its bar,
+        its label for screen readers ("KW 47 · 480 €") and what its popover
+        shows: the days of the week, the orders and the products sold. The line
+        and the area under it are SVG paths through the points.
+        """
+        weeks = self.WEEKS
+        this_week = get_week_start(timezone.localdate())
+        first_week = this_week - timedelta(weeks=weeks - 1)
+        end = this_week + timedelta(weeks=1)
+        rows = CustomerOrderPosition.objects.get_weekly_totals(first_week, end)
+        products = CustomerOrderPosition.objects.get_week_products(first_week, end)
+        is_money = any(row["revenue"] for row in rows.values())
+        series = []
+        for index in range(weeks):
+            start = first_week + timedelta(weeks=index)
+            row = rows.get(start, {})
+            value = (row.get("revenue") if is_money else row.get("pieces")) or 0
+            week = start.isocalendar()[1]
+            sold = products.get(start, [])
+            series.append(
+                {
+                    "start": start,
+                    "week": week,
+                    "range": get_week_range(start),
+                    "value": value,
+                    "amount": format_amount(value, is_money),
+                    "orders": row.get("orders", 0),
+                    "products": sold[: self.WEEK_PRODUCTS_MAX],
+                    "more_products": max(0, len(sold) - self.WEEK_PRODUCTS_MAX),
+                    "is_current": start == this_week,
+                    "label": gettext("CW %(week)s · %(value)s")
+                    % {"week": week, "value": format_amount(value, is_money)},
+                }
+            )
+        highest = max(week["value"] for week in series)
+        most_orders = max(week["orders"] for week in series)
+        reach = 100 - self.CHART_TOP
+
+        def y(value):
+            return 100 - (value / highest * reach if highest else 0)
+
+        for index, week in enumerate(series):
+            week["x"] = svg_number((index + 0.5) * 100 / weeks)
+            week["y"] = svg_number(y(week["value"]))
+            week["bar"] = svg_number(
+                week["orders"] / most_orders * reach if most_orders else 0
+            )
+        line = " L ".join(f"{week['x']} {week['y']}" for week in series)
+        return {
+            "weeks": series,
+            "is_money": is_money,
+            "line": f"M {line}",
+            "area": f"M {series[0]['x']} 100 L {line} L {series[-1]['x']} 100 Z",
+            # The half and the top of the scale, unlabelled: bars and line have a
+            # scale each, the values are in the popovers.
+            "grid": [
+                svg_number(self.CHART_TOP + reach / 2),
+                svg_number(self.CHART_TOP),
+            ],
+        }
+
+    def get_key_figures(self, weekly):
+        """This week against the last one, from the weekly series, and the
+        subscriptions and new customers."""
+        this_week, last_week = weekly["weeks"][-1], weekly["weeks"][-2]
+        return {
+            "is_money": weekly["is_money"],
+            "value": format_amount(this_week["value"], weekly["is_money"]),
+            "value_change": get_change(
+                this_week["value"], last_week["value"], is_percent=True
+            ),
+            "orders": this_week["orders"],
+            "orders_change": get_change(this_week["orders"], last_week["orders"]),
+            "subscriptions": CustomerOrderTemplate.objects.active().count(),
+            "new_customers": Customer.objects.filter(
+                created__gte=timezone.now() - timedelta(days=30)
+            ).count(),
+        }
 
 
 def render_todo_card(request, **kwargs):
     """The card of the things to do for htmx, the dashboard without it."""
     if request.htmx:
         return render(
-            request, "workshop/includes/dashboard_todos.html", get_todo_card(**kwargs)
+            request,
+            "workshop/includes/dashboard_todos.html",
+            WorkshopView.get_todo_card(**kwargs),
         )
     return HttpResponseRedirect(reverse("workshop:workshop"))
+
+
+# The key of a thing to do: its kind and the pk of its day or email, or of
+# an own task.
+TODO_KEY = re.compile(r"(mail-failed|not-notified|no-plan|no-point|task):\d+")
 
 
 @staff_member_required(login_url="login")
 @require_POST
 def dashboard_todo_dismiss_view(request):
-    """Ticks a thing to do of the dashboard off, a hint or an own task."""
+    """Ticks a thing to do of the dashboard off for the whole bakery, a hint
+    or an own task: a hint is remembered by its key, an own task
+    ("task:<pk>") is done. 404 for a task that isn't open.
+
+    What is long gone is cleaned up on the way: the hints look two weeks
+    back, a tick older than DismissedTodo.KEEP_DAYS can't hide anything any
+    more, and tasks done that long ago are history nobody sees."""
     key = request.POST.get("key", "")
     if not TODO_KEY.fullmatch(key):
         return HttpResponseBadRequest()
-    try:
-        dismiss_todo(key, request.user)
-    except Task.DoesNotExist:
-        raise Http404
+    kind, pk = key.split(":")
+    if kind == "task":
+        try:
+            task = Task.objects.get(pk=pk, done_at__isnull=True)
+        except Task.DoesNotExist:
+            raise Http404
+        task.mark_done(request.user)
+    else:
+        DismissedTodo.objects.dismiss(key, request.user)
+    long_ago = timezone.now() - timedelta(days=DismissedTodo.KEEP_DAYS)
+    DismissedTodo.objects.delete_before(long_ago)
+    Task.objects.delete_done_before(long_ago)
     return render_todo_card(request)
 
 
@@ -1846,7 +2168,7 @@ def production_day_redirect_view(request):
     if not production_day:
         production_day = ProductionDay.objects.all().first()
     if production_day:
-        url = get_day_entry_url(production_day)
+        url = production_day.get_entry_url()
     else:
         url = reverse("workshop:production-day-add")
     return HttpResponseRedirect(url)
@@ -1996,7 +2318,7 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
     is the week of the day in the head of the page, "overlay" the calendar in
     the layer the date of the head opens.
     """
-    target = CALENDAR_LINKS[link][2]
+    target = ProductionDay.CALENDAR_LINKS[link][2]
     if week:
         monday = week - timedelta(days=week.weekday())
         weeks = [[monday + timedelta(days=offset) for offset in range(7)]]
@@ -2018,7 +2340,13 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
     ).values_list("production_day", "state"):
         states.setdefault(day_pk, set()).add(state)
     is_strip = mode == "strip"
-    products = {} if is_strip else get_calendar_products(production_days.values())
+    products = (
+        {}
+        if is_strip
+        else ProductionDayProduct.objects.get_calendar_products(
+            production_days.values()
+        )
+    )
     today = now().date()
 
     def cell(date):
@@ -2032,7 +2360,7 @@ def get_production_day_calendar(month, selected=None, link="day", week=None, mod
             "day": production_day,
         }
         if production_day:
-            cell["url"] = get_production_day_url(production_day, link)
+            cell["url"] = production_day.get_section_url(link)
             day_states = states.get(production_day.pk, set())
             state = next((s for s in CALENDAR_STATE_ORDER if s in day_states), None)
             if state is not None:
@@ -2129,7 +2457,11 @@ class ProductionDayCalendarView(StaffPermissionsMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         params = self.request.GET
         mode = self.get_mode()
-        link = params.get("link") if params.get("link") in CALENDAR_LINKS else "day"
+        link = (
+            params.get("link")
+            if params.get("link") in ProductionDay.CALENDAR_LINKS
+            else "day"
+        )
         context["calendar"] = get_production_day_calendar(
             parse_date(params.get("month"), "%Y-%m") or now().date(),
             selected=parse_date(params.get("selected"), "%Y-%m-%d"),
@@ -2153,7 +2485,7 @@ def get_day_actions(production_day, link):
     a next comes back to the page it was opened from.
     """
     pk = production_day.pk
-    next_url = "?next=" + get_production_day_url(production_day, link)
+    next_url = "?next=" + production_day.get_section_url(link)
     plans = ProductionPlan.objects.filter(
         production_day=production_day, parent_plan__isnull=True
     )
@@ -2233,7 +2565,7 @@ def get_current_day_url(production_day, link):
     like the sidebar opens it. None on that day itself."""
     current = ProductionDay.objects.upcoming().first() or ProductionDay.objects.first()
     if current and current.pk != production_day.pk:
-        return get_production_day_url(current, link)
+        return current.get_section_url(link)
 
 
 def get_day_switch(production_day, link):
@@ -2251,11 +2583,11 @@ def get_day_switch(production_day, link):
     day = production_day.day_of_sale
     switch = {
         "production_day": production_day,
-        "target": CALENDAR_LINKS[link][2],
+        "target": ProductionDay.CALENDAR_LINKS[link][2],
         "week": get_production_day_calendar(
             day, selected=day, link=link, week=day, mode="strip"
         ),
-        "tabs": get_day_tabs(production_day, link),
+        "tabs": production_day.get_tabs(link),
         "actions": get_day_actions(production_day, link),
         "current_url": get_current_day_url(production_day, link),
     }
@@ -2264,7 +2596,7 @@ def get_day_switch(production_day, link):
         ("next_url", ProductionDay.get_next_by_day_of_sale),
     ]:
         try:
-            switch[key] = get_production_day_url(method(production_day), link)
+            switch[key] = method(production_day).get_section_url(link)
         except ProductionDay.DoesNotExist:
             switch[key] = None
     return switch
@@ -2277,7 +2609,7 @@ def production_day_reminder_redirect_view(request):
     )
     if not production_day:
         return HttpResponseRedirect(reverse("workshop:production-day-add"))
-    return HttpResponseRedirect(get_production_day_url(production_day, "reminder"))
+    return HttpResponseRedirect(production_day.get_section_url("reminder"))
 
 
 # The points of sale of a day are chips in the toolbar of its orders: one
@@ -2489,7 +2821,7 @@ class ProductionDayDetailView(StaffPermissionsMixin, DetailView):
         # The delivery bill is printed only, by point of sale. The same bills
         # are the groups of the orders list.
         context["point_of_sales"] = get_delivery_bills(self.object)
-        phase = get_production_day_phase(self.object)
+        phase = self.object.get_phase()
         groups = get_day_order_groups(self.object, context["point_of_sales"])
         context["phase"] = phase
         context["order_groups"] = groups
@@ -2859,9 +3191,7 @@ def get_edit_reminder_url(production_day, mail):
 
 def get_reminder_preview(mail, recipients):
     """An email as its first recipient gets it, or as the example customer."""
-    return fill_reminder(
-        mail,
-        mail.production_day,
+    return mail.fill(
         connection.get_tenant(),
         get_preview_order(recipients),
         (DummyOrder(), DummyUser()),
@@ -2873,9 +3203,11 @@ def production_day_reminder_preview_view(request, production_day):
     """The email being written in the editor, filled in with the first order
     of the recipients chosen there, or with an example."""
     production_day = get_object_or_404(ProductionDay, pk=production_day)
-    orders = get_day_orders(production_day)
-    notified = get_notified(production_day, orders)
-    form = ReminderMessageForm(request.POST, points=get_points(orders, notified))
+    orders = production_day.get_orders()
+    notified = ReminderMessage.objects.get_notified(production_day, orders)
+    form = ReminderMessageForm(
+        request.POST, points=PointOfSale.objects.get_reminder_points(orders, notified)
+    )
     mail = ReminderMessage(
         production_day=production_day,
         subject=form["subject"].value() or "",
@@ -2903,9 +3235,9 @@ def production_day_reminder_mail_view(request, production_day, pk):
         pk=pk,
         production_day=production_day,
     )
-    orders = get_day_orders(mail.production_day)
-    recipients = get_mail_recipients(
-        mail, orders, get_notified(mail.production_day, orders)
+    orders = mail.production_day.get_orders()
+    recipients = mail.get_recipients(
+        orders, ReminderMessage.objects.get_notified(mail.production_day, orders)
     )
     return render(
         request,
@@ -2923,7 +3255,7 @@ def production_day_reminder_mail_view(request, production_day, pk):
 class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
     """The pickup emails of a day: how many orders were notified, per point
     of sale, a table of its emails and the editor of one email, see
-    bakeup/workshop/reminders.py.
+    ReminderMessage.
 
     The page has one editor. Without ?edit it is the editor of a new email,
     hidden above the table until "New email" or a chip opens it in place
@@ -2941,6 +3273,45 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_page_url(self):
         return get_reminder_url(self.production_day)
+
+    def get_overview(self, client):
+        """The pickup emails of the day: how many orders were notified, per
+        point of sale, and every email of the day, the drafts first, then the
+        newest first."""
+        orders = self.production_day.get_orders()
+        mails = list(ReminderMessage.objects.of_day(self.production_day))
+        sent_mails = [mail for mail in mails if not mail.is_planned]
+        mail_orders = ReminderMessage.objects.get_mail_orders(sent_mails, orders)
+        notified = set().union(*mail_orders.values()) if mail_orders else set()
+        points = PointOfSale.objects.get_reminder_points(orders, notified)
+        by_pk = {order.pk: order for order in orders}
+        for mail in mails:
+            if mail.is_planned:
+                mail.recipients = resolve_recipients(mail.get_selection(), orders)
+            else:
+                mail.recipients = [
+                    by_pk[pk] for pk in mail_orders[mail.pk] if pk in by_pk
+                ]
+            mail.recipients_label = mail.get_recipients_label(points)
+            mail.display_subject = mail.render_subject(client)
+            mail.display_time = mail.format_time()
+            mail.delivered = len(mail.send_log or [])
+            mail.failed = len(mail.error_log or {})
+        mails.sort(
+            key=lambda mail: (
+                not mail.is_planned,
+                -(mail.sent_date or mail.updated or mail.created).timestamp(),
+                -mail.pk,
+            )
+        )
+        return {
+            "orders": len(orders),
+            "order_list": orders,
+            "notified_ids": notified,
+            "notified": sum(order.pk in notified for order in orders),
+            "points": points,
+            "mails": mails,
+        }
 
     def get_mail_actions(self, mail):
         pk = str(mail.pk)
@@ -3007,11 +3378,13 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_initial(self, mail):
         if mail:
-            selection = get_selection(mail)
+            selection = mail.get_selection()
             text = mail
         else:
             selection = set(self.request.GET.getlist("points"))
-            text = get_default_text(self.request, self.production_day)
+            text = ReminderMessage.objects.build_default(
+                self.request, self.production_day
+            )
         return {
             "recipients": ReminderMessageForm.POINTS
             if selection
@@ -3022,7 +3395,9 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         }
 
     def get_form(self, mail, orders, notified, data=None):
-        points = get_points(orders, notified, get_selection(mail) if mail else ())
+        points = PointOfSale.objects.get_reminder_points(
+            orders, notified, mail.get_selection() if mail else ()
+        )
         instance = mail or ReminderMessage(production_day=self.production_day)
         if data is not None:
             return ReminderMessageForm(data, instance=instance, points=points)
@@ -3063,7 +3438,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
 
     def get_context_data(self, mail=None, form=None, is_open=False, **kwargs):
         context = super().get_context_data(**kwargs)
-        overview = get_reminder_overview(self.production_day, connection.get_tenant())
+        overview = self.get_overview(connection.get_tenant())
         for point in overview["points"]:
             # A point with open orders starts an email to them.
             if point["open"]:
@@ -3137,18 +3512,19 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             if not mail:
                 messages.warning(request, _("This email was sent already."))
                 return HttpResponseRedirect(self.get_page_url())
-            orders = get_day_orders(self.production_day)
-            recipients = get_mail_recipients(
-                mail, orders, get_notified(self.production_day, orders)
+            orders = self.production_day.get_orders()
+            recipients = mail.get_recipients(
+                orders,
+                ReminderMessage.objects.get_notified(self.production_day, orders),
             )
             if not recipients:
                 messages.warning(request, _("There is nobody to send this email to."))
             else:
-                queue_mail(mail, recipients)
+                mail.queue(recipients)
                 messages.success(request, get_queued_message(len(recipients)))
         elif "take_back" in post:
             mail = self.get_mail(post["take_back"], State.PLANNED_SENDING)
-            if mail and take_back_mail(mail):
+            if mail and mail.take_back():
                 messages.success(request, _("The email is a draft again."))
             else:
                 messages.warning(request, _("The email is being sent already."))
@@ -3160,7 +3536,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
         elif "duplicate" in post:
             mail = self.get_mail(post["duplicate"], State.PLANNED, State.SENT)
             if mail:
-                copy = duplicate_mail(mail)
+                copy = mail.duplicate()
                 return HttpResponseRedirect(
                     get_edit_reminder_url(self.production_day, copy)
                 )
@@ -3175,8 +3551,8 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             mail = self.get_draft(target)
             if not mail:
                 return HttpResponseRedirect(self.get_page_url())
-        orders = get_day_orders(self.production_day)
-        notified = get_notified(self.production_day, orders)
+        orders = self.production_day.get_orders()
+        notified = ReminderMessage.objects.get_notified(self.production_day, orders)
         form = self.get_form(mail, orders, notified, data=request.POST)
 
         def again():
@@ -3204,9 +3580,9 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             return again()
         text.state = ReminderMessage.State.PLANNED
         text.save()
-        store_selection(text, form.selection)
+        text.store_selection(form.selection)
         if "send" in request.POST:
-            queue_mail(text, recipients)
+            text.queue(recipients)
             messages.success(request, get_queued_message(len(recipients)))
         else:
             messages.success(request, _("Draft saved."))

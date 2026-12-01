@@ -52,12 +52,6 @@ from bakeup.workshop.models import (
     Task,
     VatRate,
 )
-from bakeup.workshop.reminders import (
-    get_day_orders,
-    queue_mail,
-    resolve_recipients,
-    store_selection,
-)
 from bakeup.workshop.templatetags.workshop_tags import clever_unit
 from bakeup.workshop.tests.factories import (
     ProductFactory,
@@ -66,8 +60,8 @@ from bakeup.workshop.tests.factories import (
     add,
 )
 from bakeup.workshop.tests.test_models import NumberCircleTestCase, RecipeTestCase
+from bakeup.workshop.utils import resolve_recipients
 from bakeup.workshop.views import (
-    get_production_day_phase,
     get_production_plan_cards,
     get_production_plan_doughs,
 )
@@ -1657,17 +1651,17 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
         empty = ProductionDay.objects.create(
             day_of_sale=self.next_day.day_of_sale + timedelta(1)
         )
-        self.assertEqual(get_production_day_phase(empty), "collecting")
-        self.assertEqual(get_production_day_phase(self.production_day), "collecting")
+        self.assertEqual(empty.get_phase(), "collecting")
+        self.assertEqual(self.production_day.get_phase(), "collecting")
         self.set_roots(ProductionPlan.State.CANCELED)
-        self.assertEqual(get_production_day_phase(self.production_day), "collecting")
+        self.assertEqual(self.production_day.get_phase(), "collecting")
         self.set_roots(ProductionPlan.State.PRODUCED)
-        self.assertEqual(get_production_day_phase(self.production_day), "handing_out")
+        self.assertEqual(self.production_day.get_phase(), "handing_out")
         # One started product among planned ones is enough.
         roll = self.add_plain_roll()
         self.set_roots(ProductionPlan.State.PLANNED)
         roll.set_production()
-        self.assertEqual(get_production_day_phase(self.production_day), "handing_out")
+        self.assertEqual(self.production_day.get_phase(), "handing_out")
 
     def orders_toolbar(self, response):
         actions = response.context["orders_actions"]
@@ -4549,8 +4543,8 @@ def test_an_order_entered_after_a_pickup_email_was_queued_gets_it_too(
         production_day=day, subject="Abholung", body="Dein Brot ist fertig."
     )
     selection = [str(points[key].pk) for key in chosen]
-    store_selection(email, selection)
-    queue_mail(email, resolve_recipients(selection, get_day_orders(day)))
+    email.store_selection(selection)
+    email.queue(resolve_recipients(selection, day.get_orders()))
 
     # Entered while the email waits for the command.
     order_of(day, "late-north", points["north"])
