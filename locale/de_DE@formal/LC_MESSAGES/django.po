@@ -3578,8 +3578,5 @@ msgstr "Details"
 msgid "Person"
 msgstr "Person"
 
-msgid "Pickup"
-msgstr "Abholung"
-
 msgid "Customer account"
 msgstr "Kundenkonto"

@@ -30,11 +30,8 @@
     </div>
   </section>
   <section class="form-section">
-    <h2 class="form-section-title">{% trans "Pickup" %}</h2>
-    {{ form.point_of_sale|as_crispy_field }}
-  </section>
-  <section class="form-section">
     <h2 class="form-section-title">{% trans "Customer account" %}</h2>
+    {{ form.point_of_sale|as_crispy_field }}
     {{ form.is_active|as_crispy_field }}
     {{ form.groups|as_crispy_field }}
     {% if form.send_invite %}{{ form.send_invite|as_crispy_field }}{% endif %}
