@@ -158,7 +158,9 @@ class UserUpdateView(LoginRequiredMixin, SuccessMessageMixin, MultiFormsView):
     }
 
     success_message = "Daten erfolgreich aktualisiert"
-    template_name = "users/user_profile.html"
+    # The workshop shows the forms as tabs of its page layout, the shop keeps
+    # its one page (ShopUserUpdateView).
+    template_name = "workshop/user_profile.html"
 
     def get_success_url(self):
         assert (
@@ -264,6 +266,7 @@ class UserUpdateView(LoginRequiredMixin, SuccessMessageMixin, MultiFormsView):
 
 class ShopUserUpdateView(UserUpdateView):
     login_url = "shop:login"
+    template_name = "users/user_profile.html"
 
     def get_success_url(self):
         return reverse("shop:user-profile")

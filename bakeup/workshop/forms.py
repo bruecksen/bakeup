@@ -31,7 +31,13 @@ from bakeup.shop.models import (
     ProductionDay,
 )
 from bakeup.users.models import User
-from bakeup.workshop.models import Category, Product, ProductionPlan, ReminderMessage
+from bakeup.workshop.models import (
+    Category,
+    Product,
+    ProductionPlan,
+    ReminderMessage,
+    Task,
+)
 
 
 class ProductForm(ModelForm):
@@ -576,62 +582,66 @@ ProductionDayMetaProductformSet = formset_factory(
 )
 
 
-class ProductionDayReminderForm(forms.Form):
-    point_of_sale = forms.ModelChoiceField(
-        empty_label=_("All"),
-        queryset=PointOfSale.objects.all(),
-        required=False,
-        label=_("Point of sale"),
-        help_text=_(
-            "Send emails to orders of specific point of sale, leave empty to send to"
-            " all point of sales."
-        ),
-    )
-    subject = forms.CharField(required=True)
-    body = forms.CharField(
-        required=True,
-        widget=forms.Textarea,
-        help_text=(
-            "Mögliche Tags: {{ site_name }}, {{ first_name }}, {{ last_name }}, {{"
-            " email }}, {{ order }}, {{ price_total }}, {{ production_day }}, {{"
-            " order_count }}, {{ order_link }}"
-        ),
-    )
-
-
 class ReminderMessageForm(ModelForm):
-    point_of_sale = forms.ModelChoiceField(
-        empty_label="All",
-        queryset=PointOfSale.objects.all(),
-        required=False,
-        label=_("Point of sale"),
+    """A pickup email in its editor: who it is for, subject and text. points
+    are the points of sale to choose from, dicts of
+    ProductionDayReminderView.get_points. The orders are looked up when it is
+    sent, see ReminderMessage."""
+
+    ALL = "all"
+    POINTS = "points"
+
+    recipients = forms.ChoiceField(
+        choices=[(ALL, ALL), (POINTS, POINTS)],
+        initial=ALL,
+        widget=forms.RadioSelect,
     )
-    subject = forms.CharField(widget=forms.TextInput)
-    production_day = forms.HiddenInput()
+    points = forms.MultipleChoiceField(
+        required=False, widget=forms.CheckboxSelectMultiple
+    )
+    subject = forms.CharField(widget=forms.TextInput, label=_("Subject"))
 
     class Meta:
         model = ReminderMessage
-        fields = ["subject", "body", "point_of_sale", "production_day"]
+        fields = ["subject", "body"]
+        labels = {"body": _("Text")}
 
-    # def __init__(self, *args, **kwargs):
-    #     production_day = kwargs.pop('production_day', None)
-    #     super().__init__(*args, **kwargs)
-    #     if production_day:
-    #         self.fields['messages'].queryset = ReminderMessage.objects.filter(production_day=production_day)
-
-
-class SelectReminderMessageForm(forms.Form):
-    message = forms.ModelChoiceField(
-        queryset=ReminderMessage.objects.none(),
-        required=False,
-        label=_("Create a new message or select a saved one"),
-        empty_label=_("Create a new message"),
-    )
-
-    def __init__(self, *args, **kwargs):
-        production_day = kwargs.pop("production_day", None)
+    def __init__(self, *args, points=(), **kwargs):
         super().__init__(*args, **kwargs)
-        if production_day:
-            self.fields["message"].queryset = ReminderMessage.objects.filter(
-                production_day=production_day, state=ReminderMessage.State.PLANNED
+        self.point_list = list(points)
+        self.fields["points"].choices = [
+            (point["key"], point["name"]) for point in self.point_list
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("recipients") == self.POINTS and not cleaned_data.get(
+            "points"
+        ):
+            self.add_error("points", _("Choose at least one point of sale."))
+        return cleaned_data
+
+    @property
+    def selection(self):
+        """The keys of the chosen points, empty for all orders."""
+        if self.cleaned_data.get("recipients") == self.POINTS:
+            return set(self.cleaned_data.get("points") or [])
+        return set()
+
+
+class TaskForm(ModelForm):
+    """A task of the bakery, typed into the card of the things to do."""
+
+    class Meta:
+        model = Task
+        fields = ["text"]
+        widgets = {
+            "text": forms.TextInput(
+                attrs={
+                    "class": "dashboard-task-input",
+                    "placeholder": _("Add a task …"),
+                    "autocomplete": "off",
+                }
             )
+        }
+        labels = {"text": _("Add a task")}

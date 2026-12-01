@@ -1,0 +1,20 @@
+{% load i18n %}
+<div class="day-head">
+  <div class="day-header d-print-none">
+    <h1 class="visually-hidden">{{ day_switch.production_day.day_of_sale|date:"l, j. F Y" }}</h1>
+    <div class="day-title">
+      {% include "workshop/includes/production_day_switch.html" %}
+      <span class="day-title-week">{% trans "CW" %} {{ day_switch.production_day.calendar_week }}</span>
+      {% if day_switch.current_url %}
+      <a class="day-title-current" href="{{ day_switch.current_url }}"{% if day_switch.target %}
+        hx-get="{{ day_switch.current_url }}" hx-target="{{ day_switch.target }}" hx-select="{{ day_switch.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}><span class="d-none d-sm-inline">{% trans "To the current day" %}</span><span class="d-sm-none">{% trans "Current" %}</span></a>
+      {% endif %}
+      <div id="day-actions" class="day-header-actions">
+        {% include "workshop/includes/actions.html" with actions=day_switch.actions target=day_switch.target %}
+      </div>
+    </div>
+    {% include "workshop/includes/production_day_week_strip.html" with calendar=day_switch.week %}
+    <div class="day-calendar-loader" hidden hx-get="{{ day_switch.week.overlay_url }}" hx-target="#day-calendar-modal-body" hx-swap="innerHTML" hx-trigger="load delay:300ms"></div>
+  </div>
+</div>
+{% include "workshop/includes/production_day_tabs.html" %}

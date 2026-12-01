@@ -1,29 +1,11 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/confirm_delete_base.html" %}
 {% load i18n %}
-{% load crispy_forms_tags %}
 
-{% block page_heading %}{% blocktranslate trimmed with product=object.product production_day=object.production_day %}{{product}} von {{ production_day }} löschen{% endblocktranslate %}{% endblock %}
-
-{% block page_content %}
-<div id="content-container" class="container p-none">
-    <div class="side-p">
-        <h3>{% trans "Are you sure?" %}</h3>
-        {% blocktranslate trimmed with product=object.product production_day=object.production_day %}
-        <p>You're about to delete {{ product }} from {{ production_day }}.<br>The following existing orders will be delted too:</p>
-        {% endblocktranslate %}
-        <ul>
-            {% for order_position in object.order_positions %}
-                <li>{{ order_position.order }}: {{ order_position }}</li>
-            {% endfor %}
-        </ul>
-        <p>{% trans "Abo orders that are removed here are not created again when the product is added back to this day." %}</p>
-        <form action="" method="post">
-            {% csrf_token %}
-            <input class="btn btn-link"
-                   type="button" value="{% trans 'Cancel' %}"
-                   onclick="window.history.go(-1);"/>
-            <input class="btn btn-primary" type="submit" value="{% trans 'Confirm' %}"/>
-        </form>
-    </div>
-</div>
-{% endblock %}
+{% block title %}{% trans "Remove product from the day" %}{% endblock %}
+{% block page_back %}{% with url=object.production_day.get_absolute_url %}{% include "workshop/includes/page_back.html" with label=object.production_day %}{% endwith %}<span class="page-crumb-current" aria-current="page">{% trans "Remove product from the day" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Remove product from the day" %}{% endblock %}
+{% block delete_text %}{% blocktranslate with product=object.product production_day=object.production_day %}You are about to remove <strong>{{ product }}</strong> from <strong>{{ production_day }}</strong>.{% endblocktranslate %}{% endblock %}
+{% block delete_extra %}{% if object.order_positions %}<p>{% trans "These orders are deleted with it:" %}</p>
+<ul>{% for order_position in object.order_positions %}<li>{{ order_position.order }}: {{ order_position }}</li>{% endfor %}</ul>{% endif %}
+<p class="form-hint">{% trans "Abo orders that are removed here are not created again when the product is added back to this day." %}</p>{% endblock %}
+{% block cancel_url %}{{ object.production_day.get_absolute_url }}{% endblock %}

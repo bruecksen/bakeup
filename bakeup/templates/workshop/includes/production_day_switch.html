@@ -1,0 +1,7 @@
+{% load i18n %}
+<a class="btn btn-surface production-day-switch day-picker-toggle" href="{{ day_switch.week.page_url }}" title="{% trans 'Open calendar' %}"
+  data-bs-toggle="modal" data-bs-target="#day-calendar-modal">
+  <i class="fas fa-calendar-day day-picker-icon" aria-hidden="true"></i>
+  <span class="day-picker-date">{{ day_switch.production_day.day_of_sale|date:"D, j. M" }}<span class="day-picker-year"> {{ day_switch.production_day.day_of_sale|date:"Y" }}</span></span>
+  <i class="fas fa-angle-down" aria-hidden="true"></i>
+</a>

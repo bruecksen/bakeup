@@ -1,0 +1,91 @@
+{
+  // Dev container for running Claude Code: outbound firewall (optional), the real .env
+  // hidden, your global CLAUDE.md. Postgres runs alongside via compose.yml.
+  "name": "bakeup (Claude Code)",
+  "build": {
+    "dockerfile": "Containerfile",
+    "context": "."
+  },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "containerUser": "dev",
+  "remoteUser": "dev",
+  "updateRemoteUserUID": false,
+  // creates devcontainer.env from its example on first start, then
+  // copies your global ~/.claude/CLAUDE.md and ~/.claude/agents for the container (empty if you have none)
+  "initializeCommand": "([ -f .devcontainer/devcontainer.env ] || cp .devcontainer/devcontainer.env.example .devcontainer/devcontainer.env) && (cp ~/.claude/CLAUDE.md .devcontainer/.user-claude.md 2>/dev/null || : > .devcontainer/.user-claude.md) && rm -rf .devcontainer/.user-agents && (cp -r ~/.claude/agents .devcontainer/.user-agents 2>/dev/null || mkdir -p .devcontainer/.user-agents) && podman-compose -f .devcontainer/compose.yml up -d --wait",
+  "runArgs": [
+    "--security-opt",
+    "label=disable",
+    "--init",
+    "--network",
+    "bakeup",
+    // workspace files show up as owned by dev (uid 1000) instead of root
+    "--userns=keep-id:uid=1000,gid=1000",
+    // for the firewall
+    "--cap-add=NET_ADMIN",
+    "--cap-add=NET_RAW"
+  ],
+  "containerEnv": {
+    "DATABASE_URL": "postgres://bakeup:bakeup@postgres/bakeup",
+    "DEVCONTAINER": "true",
+    // read by gulpfile.js and .vscode/tasks.json
+    "DJANGO_PORT": "8050",
+    "BROWSERSYNC_PORT": "3050"
+  },
+  "customizations": {
+    "jetbrains": {
+      "backend": "PyCharm"
+    },
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "batisteo.vscode-django",
+        "charliermarsh.ruff",
+        "ms-python.debugpy",
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/workspace/.venv/bin/python"
+      }
+    }
+  },
+  "mounts": [
+    "source=bakeup_venv,target=/workspace/.venv,type=volume",
+    "source=bakeup_nm,target=/workspace/node_modules,type=volume",
+    // hides the real .env, see devcontainer.env
+    "source=${localWorkspaceFolder}/.devcontainer/devcontainer.env,target=/workspace/.env,type=bind,readonly",
+    "source=bakeup_claude,target=/home/dev/.claude,type=volume",
+    "source=${localWorkspaceFolder}/.devcontainer/.user-claude.md,target=/home/dev/.claude/CLAUDE.md,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.devcontainer/.user-agents,target=/home/dev/.claude/agents,type=bind,readonly",
+    // jetbrains
+    "source=bakeup_jb_config,target=/home/dev/.config/JetBrains,type=volume",
+    "source=bakeup_jb_cache,target=/home/dev/.cache/JetBrains,type=volume"
+  ],
+  // runserver and the browser-sync proxy in front of it, both started by the "Start All"
+  // task in .vscode/tasks.json. Tenants are resolved by host name, so open
+  // http://localhost:3050 or http://ole.localhost:3050. 3050 and 8050 rather than the
+  // defaults so this runs alongside lifelessons (8040) and brotbacken (5173, 9001);
+  // nothing else is auto-forwarded and Postgres stays unpublished on the bakeup network.
+  "forwardPorts": [3050, 8050],
+  "portsAttributes": {
+    "3050": {
+      "label": "browser-sync",
+      "requireLocalPort": true
+    },
+    "8050": {
+      "label": "Django",
+      "requireLocalPort": true
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  // migrate_schemas --shared only, tenants need create_tenant or a dump, see README
+  "postCreateCommand": "uv sync && npm ci && uv run ./manage.py migrate_schemas --shared",
+  // Outbound firewall, needed for claude --dangerously-skip-permissions.
+  // Comment out for open network access, then rebuild the container.
+  // "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "waitFor": "postStartCommand"
+}

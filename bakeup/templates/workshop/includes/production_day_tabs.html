@@ -1,0 +1,7 @@
+<ul class="nav nav-tabs day-tabs d-print-none" role="tablist" data-day-url="{{ day_switch.production_day.get_absolute_url }}">
+  {% for tab in day_switch.tabs %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if tab.is_active %} active{% endif %}" id="{{ tab.key }}-tab" data-bs-toggle="tab" data-bs-target="#{{ tab.key }}" type="button" role="tab" aria-controls="{{ tab.key }}" aria-selected="{% if tab.is_active %}true{% else %}false{% endif %}" data-url="{{ tab.url }}">{{ tab.label }}</button>
+  </li>
+  {% endfor %}
+</ul>

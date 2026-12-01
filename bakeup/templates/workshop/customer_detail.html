@@ -1,174 +1,92 @@
 {% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
 {% load i18n %}
 
-{% block title %}Customer {{ object }}{% endblock %}
-{% block page_heading %}
-Customer {{ object }}
-{% endblock %}
-{% block page_heading_action %}
-<div class="btn-group btn-group-sm float-end"" role="group" aria-label="Column action links">
-  <a href="{% url 'workshop:customer-update' pk=object.pk %}" class="btn btn-primary"><i class="fas fa-edit"></i> Edit customer</a>
-  <a href="{% url 'workshop:customer-delete' pk=object.user.pk %}" class="btn btn-primary"><i class="fas fa-trash"></i> Delete customer</a>
-</div>
-{% endblock %}
-
+{% block title %}{{ object }}{% endblock %}
+{% block page_back %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}<span class="page-crumb-current" aria-current="page">{{ object }}</span>{% endblock %}
+{% block page_heading %}{{ object.user.get_full_name|default:object.user.email }}{% if not object.user.is_active %} <span class="list-chip">{% trans "Inactive" %}</span>{% endif %}{% endblock %}
 
 {% block page_content %}
-<div class="row">
-  <div class="col col-md-7">
-    <div class="card p-3">
-      <h3>{% trans "Account" %}:</h3>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Customer number" %}:
-        </div>
-        <div class="col-8">
-          {{ object.customer_number }}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Email" %}:
-        </div>
-        <div class="col-8">
-          <a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a>
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "First name" %}:
-        </div>
-        <div class="col-8">
-          {{ object.user.first_name }}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Last name" %}:
-        </div>
-        <div class="col-8">
-          {{ object.user.last_name }}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Point of sale" %}:
-        </div>
-        <div class="col-8">
-          {{ object.point_of_sale }}
-        </div>
-      </div>
+<div class="detail-grid">
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "Account" %}</h2>
+    <dl class="detail-list">
+      <dt>{% trans "Customer number" %}</dt>
+      <dd>{{ object.customer_number }}</dd>
+      <dt>{% trans "Email" %}</dt>
+      <dd><a href="mailto:{{ object.user.email }}">{{ object.user.email }}</a></dd>
+      <dt>{% trans "First name" %}</dt>
+      <dd>{{ object.user.first_name|default:"—" }}</dd>
+      <dt>{% trans "Last name" %}</dt>
+      <dd>{{ object.user.last_name|default:"—" }}</dd>
+      <dt>{% trans "Point of sale" %}</dt>
+      <dd>{{ object.point_of_sale|default:"—" }}</dd>
       {% if object.street %}
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Street" %}:
-        </div>
-        <div class="col-8">
-          {{ object.street }} {{ object.street_number }}
-        </div>
-      </div>
+      <dt>{% trans "Street" %}</dt>
+      <dd>{{ object.street }} {{ object.street_number|default:"" }}</dd>
       {% endif %}
       {% if object.city or object.postal_code %}
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "City" %}:
-        </div>
-        <div class="col-8">
-          {{ object.postal_code }} {{ object.city }}
-        </div>
-      </div>
+      <dt>{% trans "City" %}</dt>
+      <dd>{{ object.postal_code|default:"" }} {{ object.city|default:"" }}</dd>
       {% endif %}
       {% if object.telephone_number %}
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Telephone" %}:
-        </div>
-        <div class="col-8">
-          {{ object.telephone_number }}
-        </div>
-      </div>
+      <dt>{% trans "Phone" %}</dt>
+      <dd>{{ object.telephone_number }}</dd>
       {% endif %}
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "active" %}:
-        </div>
-        <div class="col-8">
-          {% if object.user.is_active %}<i class="fas fa-check-circle"></i>{% else %}<i class="fas fa-times-circle"></i>{% endif%}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "Groups" %}:
-        </div>
-        <div class="col-8">
-          {% for group in object.user.groups.all %}<span class="badge text-bg-dark me-2">{{ group }}</span>{% empty %} - {% endfor %}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "date joined" %}:
-        </div>
-        <div class="col-8">
-          {{ object.user.date_joined }}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "First order" %}:
-        </div>
-        <div class="col-8">
-          {{ object.first_order_date|default:"-" }}
-        </div>
-      </div>
-      <div class="row">
-        <div class="col-4 fw-bold">
-          {% trans "last login" %}:
-        </div>
-        <div class="col-8">
-          {{ object.user.last_login|default:"-" }}
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<div class="row mt-4">
-  <div class="col col-md-7">
-    <div class="card p-3">
-      <h3>Abo:</h3>
-      <ul class="list-unstyled">
-        {% for order_template in object.order_templates.active.all %}
-          {% for position in order_template.positions.all %}
-              <li>{{ position.quantity}} x {{ position.product }}</li>
-          {% endfor %}
-        {% empty %}
-        <p>Noch keine Abos abgeschlossen.</p>
-        {% endfor %}
-    </ul>
-    </div>
-  </div>
-</div>
-<div class="row mt-4">
-  <div class="col col-md-7">
-    <div class="card p-3">
-      <h3>Order history:</h3>
-      <p>Total orders: <strong>{{ object.orders.all.count }}</strong><br>
-        Total positions: <strong>{{ object.total_ordered_positions }}</strong></p>
-      {% for order in customer.orders.all %}
-        <div class="row border-bottom">
-          <div class="col-2 fw-bold">
-            {{ order.production_day }}
-          </div>
-          <div class="col-2">
-            {{ order.point_of_sale.short_name }}
-          </div>
-          <div class="col-8">
-            {% include "workshop/includes/order_positions.html" with positions=order.positions.all %}
-          </div>
-        </div>
+      <dt>{% trans "Groups" %}</dt>
+      <dd>{% for group in object.user.groups.all %}<span class="list-chip">{{ group }}</span> {% empty %}—{% endfor %}</dd>
+      <dt>{% trans "Member since" %}</dt>
+      <dd>{{ object.user.date_joined|date:"j. F Y" }}</dd>
+      <dt>{% trans "First order" %}</dt>
+      <dd>{{ object.first_order_date|date:"j. F Y"|default:"—" }}</dd>
+      <dt>{% trans "Last login" %}</dt>
+      <dd>{{ object.user.last_login|date:"j. F Y, H:i"|default:"—" }}</dd>
+    </dl>
+  </section>
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "Subscription" %}</h2>
+    <ul class="list-unstyled mb-0 order-positions">
+      {% for order_template in object.order_templates.active.all %}
+      {% for position in order_template.positions.all %}
+      <li><span class="quantity">{{ position.quantity }} x</span> {{ position.product }}</li>
       {% endfor %}
-    </div>
-  </div>
+      {% empty %}
+      <li class="text-muted">{% trans "No subscription yet." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
 </div>
-
+<section class="detail-section">
+  <h2 class="detail-section-title">{% trans "Orders" %} <span class="detail-section-figures">{% blocktranslate count counter=orders|length %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</span></h2>
+  <div class="day-pane-card list-card">
+    {% if orders %}
+    <div class="table-responsive list-scroll">
+      <table class="table align-middle day-orders list-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">{% trans "Production Day" %}</th>
+            <th scope="col">{% trans "Point of sale" %}</th>
+            <th scope="col">{% trans "Positions" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td><a href="{% url 'workshop:order-detail' pk=order.pk %}">{{ order.pk }}</a></td>
+            <td><a href="{% url 'workshop:production-day-detail' pk=order.production_day.pk %}">{{ order.production_day }}</a></td>
+            <td>{{ order.point_of_sale.short_name|default:order.point_of_sale|default:"—" }}</td>
+            <td>{% include "workshop/includes/order_positions.html" with positions=order.positions.all %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="reminder-empty list-empty">
+      <i class="fas fa-shopping-basket reminder-empty-icon" aria-hidden="true"></i>
+      <p class="reminder-empty-title">{% trans "No orders yet." %}</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

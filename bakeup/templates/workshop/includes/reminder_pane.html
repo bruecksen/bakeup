@@ -1,0 +1,67 @@
+{% load i18n %}
+<form id="reminder-send-form" method="post" action="{{ reminder_url }}">{% csrf_token %}</form>
+
+<div class="section-toolbar reminder-toolbar">
+  {% if overview.orders %}
+  <div class="reminder-summary">
+    <p class="reminder-summary-line">{% blocktranslate count counter=overview.orders with notified=overview.notified %}{{ notified }} of {{ counter }} order notified{% plural %}{{ notified }} of {{ counter }} orders notified{% endblocktranslate %}</p>
+    <div class="reminder-chips" role="list">
+      {% for point in overview.points %}
+      {% if point.open %}
+      <a class="pickup-chip reminder-chip" role="listitem" href="{{ point.url }}" data-reminder-new data-points="{{ point.key }}" title="{% blocktranslate with name=point.name %}New email to {{ name }}{% endblocktranslate %}"><i class="far fa-circle" aria-hidden="true"></i> {{ point.short_name }} <span class="pickup-chip-count">{% blocktranslate count counter=point.open %}{{ counter }} open{% plural %}{{ counter }} open{% endblocktranslate %}</span></a>
+      {% else %}
+      <span class="pickup-chip reminder-chip is-done" role="listitem" title="{{ point.name }}"><i class="fas fa-check" aria-hidden="true"></i> {{ point.short_name }} <span class="pickup-chip-count">{{ point.orders }}</span></span>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% include "workshop/includes/actions.html" with actions=reminder_actions %}
+</div>
+
+{% if not editor.mail %}{% include "workshop/includes/reminder_editor.html" %}{% endif %}
+
+<div class="day-pane-card reminder-list">
+  <div class="reminder-table">
+  <div class="reminder-row reminder-head" aria-hidden="true">
+    <span>{% trans "Recipients" %}</span>
+    <span>{% trans "Subject" %}</span>
+    <span>{% trans "Status" %}</span>
+    <span></span>
+  </div>
+  {% for mail in overview.mails %}
+  <div class="reminder-row" id="reminder-row-{{ mail.pk }}">
+    <span class="reminder-row-name">
+      <span title="{{ mail.recipients_label }}">{{ mail.recipients_label }} <span class="reminder-row-count">({{ mail.recipients|length }})</span></span>
+    </span>
+    <span class="reminder-row-subject" title="{{ mail.display_subject }}">{{ mail.display_subject|default:_("No subject yet") }}</span>
+    <span class="reminder-status{% if mail.is_planned %} is-draft{% elif mail.is_planned_sending %} is-queued{% elif mail.is_sending %} is-sending{% elif mail.failed %} is-failed{% else %} is-sent{% endif %}">
+      {% if mail.is_planned %}<i class="fas fa-pen" aria-hidden="true"></i> {% trans "Draft" %}
+      {% elif mail.is_planned_sending %}<i class="far fa-clock" aria-hidden="true"></i> {% trans "Queued" %}
+      {% elif mail.is_sending %}<i class="fas fa-paper-plane" aria-hidden="true"></i> {% trans "Being sent" %}
+      {% elif mail.failed %}<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {% blocktranslate with count=mail.failed %}Failed ({{ count }}){% endblocktranslate %} <span class="reminder-status-detail">· {{ mail.display_time }} · {{ mail.delivered }}</span>
+      {% else %}<i class="fas fa-check" aria-hidden="true"></i> {% blocktranslate with time=mail.display_time %}Sent {{ time }}{% endblocktranslate %} · {{ mail.delivered }}
+      {% endif %}
+    </span>
+    <span class="reminder-row-actions">
+      {% include "workshop/includes/actions.html" with actions=mail.actions %}
+      {% if not mail.actions.menu %}<span class="btn btn-surface invisible" aria-hidden="true"><i class="fas fa-ellipsis"></i></span>{% endif %}
+    </span>
+    <div id="reminder-mail-{{ mail.pk }}" class="reminder-panel" hidden>
+      <div hx-get="{% url 'workshop:production-day-reminder-mail' production_day=production_day.pk pk=mail.pk %}" hx-trigger="reminder-open once"></div>
+      {% if mail.send %}{% include "workshop/includes/reminder_send_confirm.html" with send=mail.send %}{% else %}
+      <div class="reminder-send-confirm"><button type="button" class="btn btn-surface" data-reminder-preview-toggle aria-controls="reminder-mail-{{ mail.pk }}">{% trans "Close" %}</button></div>
+      {% endif %}
+    </div>
+    {% if editor.mail and editor.mail.pk == mail.pk %}{% include "workshop/includes/reminder_editor.html" %}{% endif %}
+  </div>
+  {% empty %}
+  <div class="reminder-empty">
+    <i class="far fa-envelope reminder-empty-icon" aria-hidden="true"></i>
+    <p class="reminder-empty-title">{% trans "No emails for this day yet." %}</p>
+    <p>{% trans "Tell your customers that their order is ready: to all orders at once or to single points of sale. You can save the email as a draft and send it later." %}</p>
+    <a class="btn btn-surface btn-sm" href="{{ new_url }}" data-reminder-new><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Write the first email" %}</a>
+  </div>
+  {% endfor %}
+  </div>
+</div>

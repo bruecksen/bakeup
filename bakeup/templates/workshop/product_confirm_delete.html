@@ -1,23 +1,7 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/confirm_delete_base.html" %}
 {% load i18n %}
-{% load crispy_forms_tags %}
 
+{% block title %}{% trans "Delete product" %}{% endblock %}
+{% block page_back %}{% if object.is_sellable %}{% url 'workshop:recipe-list' as list_url %}{% else %}{% url 'workshop:product-list' as list_url %}{% endif %}{% url 'workshop:product-detail' pk=object.pk as url %}{% if object.is_sellable %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Product range") %}{% else %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Ingredients & doughs") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% trans "Delete product" %}</span>{% endblock %}
 {% block page_heading %}{% trans "Delete product" %}{% endblock %}
-
-{% block page_content %}
-<div id="content-container" class="container p-none">
-    <div class="side-p">
-        <h3>{% trans "Are you sure?" %}</h3>
-        {% blocktranslate trimmed %}
-        <p>You're about to delete {{ object }}. Please confirm.</p>
-        {% endblocktranslate %}
-        <form action="" method="post">
-            {% csrf_token %}
-            <input class="btn btn-link"
-                   type="button" value="{% trans 'Cancel' %}"
-                   onclick="window.history.go(-1);"/>
-            <input class="btn btn-primary" type="submit" value="{% trans 'Confirm' %}"/>
-        </form>
-    </div>
-</div>
-{% endblock %}
+{% block cancel_url %}{% url 'workshop:product-detail' pk=object.pk %}{% endblock %}

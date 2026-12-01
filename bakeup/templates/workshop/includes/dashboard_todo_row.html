@@ -1,0 +1,19 @@
+{% load i18n %}<li class="dashboard-todo{% if not url %} is-task{% endif %}">
+  <form method="post" action="{% url 'workshop:dashboard-todo-dismiss' %}" hx-post="{% url 'workshop:dashboard-todo-dismiss' %}" hx-target="#dashboard-todos" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="key" value="{{ key }}">
+    <button type="submit" class="dashboard-tick" title="{% trans 'Done' %}" aria-label="{% trans 'Done' %}: {{ text }}"><i class="fas fa-check" aria-hidden="true"></i></button>
+  </form>
+  {% if url %}
+  <a class="dashboard-row dashboard-todo-link" href="{{ url }}">
+    <i class="{{ icon }} fa-fw dashboard-todo-icon text-{{ tone }}" aria-hidden="true"></i>
+    <span class="dashboard-todo-text">{{ text }}</span>
+    <i class="fas fa-chevron-right dashboard-chevron" aria-hidden="true"></i>
+  </a>
+  {% else %}
+  <span class="dashboard-row dashboard-todo-link">
+    <i class="fas fa-thumbtack fa-fw dashboard-todo-icon text-muted" aria-hidden="true"></i>
+    <span class="dashboard-todo-text">{{ text }}{% if note %} <span class="dashboard-todo-note">· {{ note }}</span>{% endif %}</span>
+  </span>
+  {% endif %}
+</li>

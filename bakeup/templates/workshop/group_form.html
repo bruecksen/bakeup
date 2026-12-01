@@ -1,33 +1,7 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/form_base.html" %}
 {% load i18n %}
 
-{% load crispy_forms_tags %}
-
-{% block title %}{% trans "Add group" %}{% endblock %}
-{% block page_heading %}
-{% if object %}
-<h1>{% trans "Update group" %}: {{ object.name }}</h1>
-{% else %}
-<h2>{% trans "Add group" %}</h2>
-{% endif %}
-{% endblock %}
-
-{% block page_content %}
-<div class="row">
-  <div class="col col-md-6">
-    <form class="form-horizontal" method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      {{ form|crispy }}
-      <div class="control-group">
-        <div class="controls">
-          <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-          <button type="submit" class="btn btn-primary" name="add-new">
-            {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
-
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit group" %}{% else %}{% trans "Add group" %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:group-list' as list_url %}{% if object %}{% url 'workshop:group-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.name parent_url=list_url parent_label=_("Groups") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Groups") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Edit group" %}{% else %}{% trans "Add group" %}{% endif %}</span>{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit group" %}{% else %}{% trans "Add group" %}{% endif %}{% endblock %}
+{% block cancel_url %}{% if object %}{% url 'workshop:group-detail' pk=object.pk %}{% else %}{% url 'workshop:group-list' %}{% endif %}{% endblock %}

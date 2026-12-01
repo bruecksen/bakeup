@@ -30,7 +30,7 @@
         <button type="button" class="btn btn-link" aria-label="{% trans 'Edit note' %}"
           hx-get="{{ notes_url }}?edit={{ note.pk }}"
           hx-target="#notes-{{ label|slugify }}-{{ object.pk }}"
-          hx-swap="outerHTML"><i class="fas fa-pen"></i></button>
+          hx-swap="outerHTML"><i class="fas fa-edit"></i></button>
         <form class="d-inline" method="post" action="{% url 'workshop:note-delete' pk=note.pk %}"
           hx-post="{% url 'workshop:note-delete' pk=note.pk %}"
           hx-target="#notes-{{ label|slugify }}-{{ object.pk }}"

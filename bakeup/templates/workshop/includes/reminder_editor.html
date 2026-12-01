@@ -1,0 +1,61 @@
+{% load i18n django_bootstrap5 %}
+<section id="reminder-editor" hx-morph-skip class="reminder-editor-panel{% if not editor.mail %} day-pane-card{% endif %}" data-mode="{% if editor.mail %}edit{% else %}new{% endif %}"{% if editor.form.is_bound %} data-changed="1"{% endif %}{% if not editor.is_open %} hidden{% endif %}>
+<form method="post" action="{{ reminder_url }}" class="reminder-editor" data-send-one="{{ editor.send_one }}" data-send-many="{{ editor.send_many }}">
+  {% csrf_token %}
+  <input type="hidden" name="editor" value="{% if editor.mail %}{{ editor.mail.pk }}{% else %}new{% endif %}">
+  <button type="submit" name="save" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
+  <h2 class="reminder-editor-title">{% if editor.mail %}{% trans "Edit email" %}{% else %}{% trans "New email" %}{% endif %}</h2>
+  {% if editor.form.non_field_errors %}
+  <div class="alert alert-danger">{% for error in editor.form.non_field_errors %}{{ error }}{% endfor %}</div>
+  {% endif %}
+  <fieldset class="reminder-recipients" data-reminder-recipients>
+    <legend class="reminder-label">{% trans "Recipients" %}</legend>
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="recipients" value="all" id="recipients-all" data-orders="{{ editor.orders }}"{% if editor.is_all %} checked{% endif %}>
+      <label class="form-check-label" for="recipients-all">{% trans "All orders" %} <span class="text-muted">({{ editor.orders }})</span></label>
+    </div>
+    {% if editor.points %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="recipients" value="points" id="recipients-points"{% if not editor.is_all %} checked{% endif %}>
+      <label class="form-check-label" for="recipients-points">{% trans "Single points of sale" %}</label>
+    </div>
+    <div class="reminder-points">
+      {% for point in editor.points %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="points" value="{{ point.key }}" id="recipients-point-{{ point.key }}" data-orders="{{ point.orders }}"{% if point.key in editor.selected %} checked{% endif %}>
+        <label class="form-check-label" for="recipients-point-{{ point.key }}">{{ point.name }} <span class="text-muted">({{ point.orders }})</span></label>
+      </div>
+      {% endfor %}
+      {% for error in editor.form.points.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    {% endif %}
+  </fieldset>
+  <div class="row g-4">
+    <div class="col-12 col-xl-7">
+      {% bootstrap_field editor.form.subject %}
+      {% bootstrap_field editor.form.body show_help=False wrapper_class="mb-2" %}
+      <div class="reminder-tags">
+        <span class="reminder-tags-label">{% trans "Insert placeholder" %}</span>
+        {% for tag in editor.tags %}
+        <button type="button" class="reminder-tag" data-insert="{{ tag }}">{{ tag }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-12 col-xl-5">
+      <p class="reminder-label">{% trans "Preview" %}</p>
+      <div class="reminder-preview"
+        hx-post="{% url 'workshop:production-day-reminder-preview' production_day=production_day.pk %}"
+        hx-include=".reminder-editor"
+        hx-trigger="load, input delay:600ms from:.reminder-editor, change delay:50ms from:.reminder-editor, reminder-preview delay:400ms from:body"></div>
+    </div>
+  </div>
+  <div class="reminder-editor-footer">
+    <div class="reminder-editor-steps">
+      <button type="submit" name="send" class="btn btn-primary" id="reminder-send"><i class="fas fa-paper-plane" aria-hidden="true"></i> <span class="action-label">{{ editor.send_label }}</span></button>
+      <button type="submit" name="save" class="btn btn-surface"><i class="far fa-floppy-disk" aria-hidden="true"></i> {% trans "Save as draft" %}</button>
+      <a class="btn btn-link reminder-cancel" href="{{ editor.cancel_url }}" id="reminder-editor-cancel">{% trans "Cancel" %}</a>
+    </div>
+    <button type="submit" name="send_test" class="btn btn-surface reminder-editor-test" title="{% blocktranslate with email=editor.test_email %}Sends this email to {{ email }} only, filled with the first order.{% endblocktranslate %}"><i class="fas fa-vial" aria-hidden="true"></i> {% trans "Test email to me" %}</button>
+  </div>
+</form>
+</section>

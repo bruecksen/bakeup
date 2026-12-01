@@ -13,14 +13,18 @@ register = template.Library()
 def workshop_section(context):
     # The sidebar entry a workshop page belongs to: the first segment of its
     # URL, e.g. "orders" for /workshop/orders/5/update/. Product pages belong
-    # to the product range when the product is sold. The user pages are the
-    # profile.
+    # to the product range when the product is sold. The plan, the pickup
+    # emails and the calendar of the production days belong to the production
+    # days, they are the tabs and the layer of its pages. The user pages are
+    # the profile.
     request = context["request"]
     match = request.resolver_match
     if match and match.namespace == "users":
         return "profile"
     if not match or match.namespace != "workshop":
         return ""
+    if match.url_name == "production-plan-production-day":
+        return "production-days"
     path = request.path.removeprefix(reverse("workshop:workshop"))
     section = path.split("/", 1)[0] or "dashboard"
     if section == "products":
@@ -67,6 +71,14 @@ def ordered_quantity(order, product):
 def token_url(context, token):
     if token:
         return token.token_url(context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
+def token_address(context, token):
+    # The signup address of a group as text, token_url is the link.
+    if token:
+        return token.get_full_url(context.get("request"))
+    return ""
 
 
 @register.filter

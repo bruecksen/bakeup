@@ -49,6 +49,8 @@ $(document).ready(function() {
         $("button[data-bs-target='" + location.hash + "']").tab("show");
     }
     $(document.body).on("click", "button[data-bs-toggle='tab']", function(event) {
+        // The panes of the production day keep their hash themselves.
+        if (this.closest(".day-tabs")) return;
         location.hash = this.getAttribute("data-bs-target");
     });
     // $("#customer-order-form-130").dirty();
@@ -100,8 +102,9 @@ window.addEventListener("pageshow", function() {
 });
 
 $(window).on("popstate", function() {
-    var anchor = location.hash || $("button[data-bs-toggle='tab']").first().attr("data-bs-target");
-    $("button[data-bs-target='" + anchor + "']").tab("show");
+    var tabs = $("button[data-bs-toggle='tab']").not(".day-tabs button");
+    var anchor = location.hash || tabs.first().attr("data-bs-target");
+    tabs.filter("[data-bs-target='" + anchor + "']").tab("show");
 });
 
 var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'))
@@ -143,6 +146,43 @@ document.addEventListener("click", function(event) {
 });
 document.addEventListener("keydown", function(event) {
     if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) setSidebarOpen(false);
+});
+
+// Sidebar from md up: collapses to its icons. The state is a cookie, so the
+// next page comes collapsed from the server without flicker. Collapsed, the
+// labels show as tooltips to the right of the icons.
+function sidebarLinks() {
+    return document.querySelectorAll("#workshop-sidebar .nav-link");
+}
+
+document.addEventListener("click", function(event) {
+    var button = event.target.closest("[data-sidebar-collapse]");
+    if (!button) return;
+    var sidebar = document.getElementById("workshop-sidebar");
+    var collapsed = !sidebar.classList.contains("is-collapsed");
+    sidebar.classList.toggle("is-collapsed", collapsed);
+    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    document.cookie = "sidebar_collapsed=" + (collapsed ? "1" : "0") + "; path=/; max-age=31536000; samesite=lax";
+    sidebarLinks().forEach(function(link) {
+        var tooltip = bootstrap.Tooltip.getInstance(link);
+        if (tooltip) tooltip.dispose();
+    });
+});
+
+["mouseover", "focusin"].forEach(function(type) {
+    document.addEventListener(type, function(event) {
+        // After a swap the focus can land on the document itself.
+        if (!(event.target instanceof Element)) return;
+        var link = event.target.closest("#workshop-sidebar.is-collapsed .nav-link");
+        if (!link || bootstrap.Tooltip.getInstance(link)) return;
+        var label = link.querySelector(".nav-label");
+        if (!label) return;
+        bootstrap.Tooltip.getOrCreateInstance(link, {
+            title: label.textContent.trim(),
+            placement: "right",
+            trigger: "hover focus",
+        }).show();
+    });
 });
 
 let expandAll = document.getElementById('expand-all');
@@ -841,13 +881,16 @@ document.addEventListener("htmx:before:request", function(event) {
     refreshAmountForms();
 });
 document.addEventListener("htmx:finally:request", function(event) {
+    // A request that swapped its own element out ends on the document.
+    if (!(event.target instanceof Element)) return;
     var form = event.target.closest(".amount-form");
     if (!form || !event.detail.ctx.amountCounted) return;
     amountInflight[form.id] -= 1;
     refreshAmountForms();
 });
 function isRecipeSwap(event) {
-    return event.target.closest("#recipe-figures");
+    // A swap that replaced its own target ends on the document.
+    return event.target instanceof Element && event.target.closest("#recipe-figures");
 }
 
 document.addEventListener("htmx:before:swap", function(event) {
@@ -1142,6 +1185,27 @@ function restoreExpandedCards() {
 document.addEventListener("DOMContentLoaded", restoreExpandedCards);
 document.addEventListener("htmx:after:swap", restoreExpandedCards);
 
+// A link to a card, e.g. the plan button on the production day, opens it and
+// remembers it as open, so it stays open after the next swap.
+function openLinkedCard(id) {
+    if (typeof id !== "string") id = location.hash.slice(1);
+    var card = id && document.getElementById(id);
+    if (!card || !card.classList.contains("production-card")) return;
+    var body = document.getElementById(id + "-body");
+    if (body && body.classList.contains("collapse")) {
+        body.classList.add("show");
+        var toggle = document.querySelector('[data-bs-target="#' + body.id + '"]');
+        if (toggle) toggle.setAttribute("aria-expanded", "true");
+        var ids = getExpandedCards().filter(function(other) { return other !== body.id; });
+        ids.push(body.id);
+        setExpandedCards(ids);
+    }
+    card.scrollIntoView({ block: "start" });
+}
+
+document.addEventListener("DOMContentLoaded", openLinkedCard);
+window.addEventListener("hashchange", openLinkedCard);
+
 // The server renders every card collapsed, a morph would close an open card
 // until htmx:after:swap opens it again. htmx swaps asynchronously, so the
 // browser may paint in between: the card flickers and the page jumps.
@@ -1239,7 +1303,9 @@ function renderWakeLockButton() {
 }
 
 function requestWakeLock() {
-    if (!("wakeLock" in navigator) || wakeLock || !document.getElementById("wake-lock-toggle")) {
+    var toggle = document.getElementById("wake-lock-toggle");
+    // On the day page only while the plan is the open pane.
+    if (!("wakeLock" in navigator) || wakeLock || !toggle || toggle.closest(".tab-pane:not(.active)")) {
         renderWakeLockButton();
         return;
     }
@@ -1282,6 +1348,14 @@ function resumeWakeLock() {
 
 document.addEventListener("DOMContentLoaded", resumeWakeLock);
 document.addEventListener("htmx:after:swap", resumeWakeLock);
+document.addEventListener("shown.bs.tab", function(event) {
+    if (!event.target.closest(".day-tabs")) return;
+    if (event.target.id === "plan-tab") {
+        resumeWakeLock();
+    } else if (wakeLock) {
+        wakeLock.release();
+    }
+});
 // The lock is released when the tab is hidden, take it again on return.
 document.addEventListener("visibilitychange", resumeWakeLock);
 
@@ -1303,6 +1377,8 @@ document.addEventListener("toggle", function(event) {
 // first hover or focus. They go before a swap, an open one would stay behind.
 ["mouseover", "focusin"].forEach(function(type) {
     document.addEventListener(type, function(event) {
+        // After a swap the focus can land on the document itself.
+        if (!(event.target instanceof Element)) return;
         var el = event.target.closest('.production-card [data-bs-toggle="popover"]');
         if (!el || bootstrap.Popover.getInstance(el)) return;
         bootstrap.Popover.getOrCreateInstance(el).show();
@@ -1320,6 +1396,499 @@ document.addEventListener("htmx:after:swap", function() {
         var details = document.querySelector("#" + id + " > .production-step-collapsed");
         if (details) details.open = true;
     });
+});
+
+// Production day: overview, orders, plan and pickup emails are panes of one
+// page, the tab row switches them without loading. The open pane is kept in
+// the URL hash, so a reload, a link to "#orders" or switching the day with
+// htmx shows the same pane. The views of the plan are hashes of its pane too
+// (data-pane-views), "#doughs" opens the plan with its doughs. Another hash,
+// e.g. a card of the plan or the editor of an email, leaves the pane open
+// that the page came with: the URLs of the plan and the pickup emails open
+// the day page with theirs.
+function dayPaneOf(hash) {
+    if (!/^[\w-]+$/.test(hash)) return null;
+    if (document.querySelector('.day-tabs [data-bs-target="#' + hash + '"]')) return hash;
+    var owner = document.querySelector('.tab-pane[data-pane-views~="' + hash + '"]');
+    return owner ? owner.id : null;
+}
+function showDayTab(id) {
+    var button = document.querySelector('.day-tabs [data-bs-target="#' + id + '"]');
+    if (button) bootstrap.Tab.getOrCreateInstance(button).show();
+}
+// The hash of a pane: the plan's is the view on screen.
+function dayHash(id) {
+    var pane = document.getElementById(id);
+    var views = pane && pane.dataset.paneViews ? pane.dataset.paneViews.split(" ") : [];
+    return views.indexOf(currentView) !== -1 ? currentView : id;
+}
+// Once a pane is chosen the address is the one of the day page, the URLs of
+// the plan and the pickup emails were only the way in.
+function setDayHash(id) {
+    var tabs = document.querySelector(".day-tabs[data-day-url]");
+    var url = (tabs ? tabs.dataset.dayUrl : location.pathname + location.search) + "#" + dayHash(id);
+    if (location.pathname + location.search + location.hash !== url) {
+        history.replaceState(history.state, "", url);
+    }
+}
+// On a phone the tab row scrolls sideways, the open tab is moved into view.
+// Only the row scrolls, not the page: scrollIntoView would also scroll up
+// to the row after a swap further down, e.g. ticking a delivery bill.
+function scrollDayTabIntoView() {
+    var tab = document.querySelector(".day-tabs .nav-link.active");
+    if (!tab) return;
+    var row = tab.closest(".day-tabs").getBoundingClientRect();
+    var rect = tab.getBoundingClientRect();
+    if (rect.left < row.left) {
+        tab.closest(".day-tabs").scrollLeft -= row.left - rect.left;
+    } else if (rect.right > row.right) {
+        tab.closest(".day-tabs").scrollLeft += rect.right - row.right;
+    }
+}
+
+var dayTab = null;
+// The view of the plan on screen, kept over a new fetch of the plan or
+// switching the day. Any other hash shows the first view.
+var currentView = location.hash.slice(1);
+
+document.addEventListener("shown.bs.tab", function(event) {
+    if (!event.target.closest(".day-tabs")) return;
+    dayTab = event.target.getAttribute("data-bs-target").slice(1);
+    setDayHash(dayTab);
+    scrollDayTabIntoView();
+});
+document.addEventListener("DOMContentLoaded", function() {
+    dayTab = dayPaneOf(location.hash.slice(1));
+    if (dayTab) {
+        showDayTab(dayTab);
+    } else {
+        var active = document.querySelector(".day-tabs .nav-link.active");
+        if (active) dayTab = active.getAttribute("data-bs-target").slice(1);
+    }
+    scrollDayTabIntoView();
+});
+// The pickup emails come with the page so the editor of their text is
+// started by its scripts. Should it not have started, e.g. after switching
+// the day with htmx, their tab loads their page instead.
+document.addEventListener("show.bs.tab", function(event) {
+    if (event.target.id !== "reminder-tab") return;
+    var input = document.querySelector("#reminder [data-draftail-input]");
+    if (!input || input.parentNode.querySelector("[data-draftail-editor-wrapper]")) return;
+    event.preventDefault();
+    location.href = event.target.dataset.url;
+});
+// A new day page (switching the day) or a morphed one (start all) comes with
+// the pane of the server, the one that was open opens again.
+function keepDayTab() {
+    var button = dayTab && document.getElementById(dayTab + "-tab");
+    if (button && !button.classList.contains("active")) showDayTab(dayTab);
+}
+document.addEventListener("htmx:after:swap", keepDayTab);
+document.addEventListener("htmx:after:swap", scrollDayTabIntoView);
+// htmx pushes the URL of the new day without the hash.
+document.addEventListener("htmx:after:history:push", function() {
+    keepDayTab();
+    if (dayTab && document.getElementById(dayTab + "-tab")) setDayHash(dayTab);
+});
+window.addEventListener("hashchange", function() {
+    var pane = dayPaneOf(location.hash.slice(1));
+    if (!pane) return;
+    dayTab = pane;
+    showDayTab(pane);
+});
+// The plan button of a product on the overview opens its card in the plan
+// pane once the plan is there, until then it loads the plan's page.
+document.addEventListener("click", function(event) {
+    var link = event.target.closest(".day-product-plan");
+    var id = link && link.hash.slice(1);
+    if (!id || !document.getElementById(id)) return;
+    event.preventDefault();
+    currentView = "plan";
+    showView(currentView);
+    showDayTab("plan");
+    openLinkedCard(id);
+});
+// The actions of the head that take a next come back to the open pane.
+document.addEventListener("click", function(event) {
+    var link = event.target.closest("#day-actions a[href*='next=']");
+    if (!link || !dayTab) return;
+    var url = new URL(link.href);
+    var next = url.searchParams.get("next");
+    if (!next || next.indexOf("#") !== -1) return;
+    url.searchParams.set("next", next + "#" + dayHash(dayTab));
+    link.href = url.toString();
+});
+
+// View switch: a pane shows one of its views at a time, e.g. the plan or its
+// ingredients. The buttons of [data-view-switch] name the views, the parts of
+// the page are [data-view-pane] of the switch's id ([data-view-group]). The
+// view is the hash of the pane while it is open, see dayHash.
+function showView(key) {
+    if (!/^[\w-]+$/.test(key)) return null;
+    var button = document.querySelector('[data-view-switch] [data-view="' + key + '"]');
+    if (!button) return null;
+    var viewSwitch = button.closest("[data-view-switch]");
+    viewSwitch.querySelectorAll("[data-view]").forEach(function(other) {
+        other.classList.toggle("active", other === button);
+        other.setAttribute("aria-pressed", other === button ? "true" : "false");
+    });
+    document.querySelectorAll('[data-view-group="' + viewSwitch.id + '"]').forEach(function(pane) {
+        pane.hidden = pane.dataset.viewPane !== key;
+    });
+    return button;
+}
+document.addEventListener("click", function(event) {
+    var button = event.target.closest("[data-view-switch] [data-view]");
+    if (!button) return;
+    currentView = button.dataset.view;
+    showView(currentView);
+    history.replaceState(history.state, "", "#" + currentView);
+});
+// After the plan came or was fetched again its view is the one chosen. The
+// hash only follows while the plan is the open pane.
+function keepView() {
+    var button = currentView && showView(currentView);
+    if (!button) return;
+    var pane = button.closest(".tab-pane");
+    if (pane && !pane.classList.contains("active")) return;
+    if (location.hash !== "#" + currentView) {
+        history.replaceState(history.state, "", "#" + currentView);
+    }
+}
+document.addEventListener("DOMContentLoaded", keepView);
+window.addEventListener("hashchange", function() {
+    var hash = location.hash.slice(1);
+    // A pane without views, e.g. the orders, keeps the view of the plan.
+    var pane = dayPaneOf(hash);
+    if (pane === hash && !document.getElementById(pane).dataset.paneViews) return;
+    currentView = hash;
+    keepView();
+});
+document.addEventListener("htmx:after:swap", keepView);
+document.addEventListener("htmx:after:history:push", keepView);
+
+document.addEventListener("click", function(event) {
+    if (event.target.closest("[data-print]")) window.print();
+});
+
+// Pickup emails: "Send" and "View" of an email in the list open the panel
+// under its row, "Cancel" and "Close" in it close it again. The email in the
+// panel is fetched when it first opens. Under a draft is the button that
+// sends it: what goes out is seen before it goes.
+document.addEventListener("click", function(event) {
+    var toggle = event.target.closest("[data-reminder-preview-toggle], [data-reminder-preview-open]");
+    if (!toggle) return;
+    event.preventDefault();
+    var preview = document.getElementById(toggle.getAttribute("aria-controls"));
+    preview.hidden = !preview.hidden;
+    document.querySelectorAll('[aria-controls="' + preview.id + '"][aria-expanded]').forEach(function(button) {
+        button.setAttribute("aria-expanded", preview.hidden ? "false" : "true");
+    });
+    if (preview.hidden) return;
+    var lazy = preview.querySelector("[hx-get]");
+    if (lazy) lazy.dispatchEvent(new Event("reminder-open"));
+    if (toggle.hasAttribute("data-reminder-preview-open")) {
+        var send = preview.querySelector(".reminder-send-confirm .btn-primary");
+        if (send) send.focus({ preventScroll: true });
+        preview.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+});
+
+// Pickup emails: the editor's send button names how many orders get the
+// email, from the numbers on the recipients (data-orders). Ticking a point
+// of sale chooses "Single points of sale". The server counts again when it
+// is sent.
+function countReminderRecipients(form) {
+    var all = form.querySelector("#recipients-all");
+    var count = 0;
+    if (all.checked) {
+        count = Number(all.dataset.orders);
+    } else {
+        form.querySelectorAll('input[name="points"]:checked').forEach(function(point) {
+            count += Number(point.dataset.orders);
+        });
+    }
+    var label = form.querySelector("#reminder-send .action-label");
+    if (label) {
+        label.textContent = count === 1 ? form.dataset.sendOne : form.dataset.sendMany.replace("__count__", count);
+    }
+}
+document.addEventListener("change", function(event) {
+    var form = event.target.closest(".reminder-editor[data-send-many]");
+    if (!form || !event.target.closest("[data-reminder-recipients]")) return;
+    if (event.target.name === "points" && event.target.checked) {
+        form.querySelector("#recipients-points").checked = true;
+    }
+    countReminderRecipients(form);
+});
+
+// Pickup emails: "New email" and the chip of a
+// point of sale with open orders ([data-reminder-new]) open the editor of a
+// new email above the table in place, the chip with its point chosen
+// (data-points). It is on the page from the start, hidden,
+// so its text editor is ready. While a draft is edited the page has no such
+// editor and the links load the page with it open. "Cancel" closes it again
+// in place while nothing was changed in it, and reloads the page otherwise,
+// so no half written text comes back when it is opened next.
+function openNewReminder(trigger) {
+    var panel = document.querySelector('#reminder-editor[data-mode="new"]');
+    if (!panel) return false;
+    var form = panel.querySelector("form");
+    var points = (trigger.dataset.points || "").split(" ").filter(Boolean);
+    var all = form.querySelector("#recipients-all");
+    var some = form.querySelector("#recipients-points");
+    all.checked = !points.length;
+    if (some) some.checked = points.length > 0;
+    form.querySelectorAll('input[name="points"]').forEach(function(point) {
+        point.checked = points.indexOf(point.value) !== -1;
+    });
+    countReminderRecipients(form);
+    panel.hidden = false;
+    document.body.dispatchEvent(new Event("reminder-preview"));
+    panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    return true;
+}
+document.addEventListener("click", function(event) {
+    var trigger = event.target.closest("[data-reminder-new], #reminder-new");
+    if (trigger && openNewReminder(trigger)) {
+        event.preventDefault();
+        return;
+    }
+    var cancel = event.target.closest("#reminder-editor-cancel");
+    var panel = cancel && cancel.closest('#reminder-editor[data-mode="new"]');
+    if (panel && !panel.dataset.changed) {
+        event.preventDefault();
+        panel.hidden = true;
+        if (new URLSearchParams(location.search).has("new")) {
+            history.replaceState(history.state, "", location.pathname);
+        }
+    }
+});
+// Typing into the text editor shows as beforeinput, a placeholder as paste.
+["input", "beforeinput", "paste"].forEach(function(type) {
+    document.addEventListener(type, function(event) {
+        var panel = event.target.closest && event.target.closest("#reminder-editor");
+        if (panel && !event.target.closest("[data-reminder-recipients]")) panel.dataset.changed = "1";
+    }, true);
+});
+
+// Pickup emails: a placeholder goes in at the cursor of the subject or the
+// text, whichever was used last. The chips keep the focus where it is. The
+// text gets it as a paste, which Draftail handles like any pasted text,
+// typing it would confuse the editor in an empty line.
+var placeholderField = null;
+
+document.addEventListener("focusin", function(event) {
+    if (!document.querySelector(".reminder-tags")) return;
+    if (event.target.id === "id_subject" || event.target.closest(".DraftEditor-root")) {
+        placeholderField = event.target;
+    }
+});
+document.addEventListener("mousedown", function(event) {
+    if (event.target.closest("[data-insert]")) event.preventDefault();
+});
+document.addEventListener("click", function(event) {
+    var tag = event.target.closest("[data-insert]");
+    if (!tag) return;
+    var text = tag.dataset.insert;
+    var field = placeholderField || document.querySelector(".reminder-editor [contenteditable=true]");
+    if (!field) return;
+    if (document.activeElement !== field) field.focus();
+    if (field.setRangeText) {
+        field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+        var data = new DataTransfer();
+        data.setData("text/plain", text);
+        var paste = new Event("paste", { bubbles: true, cancelable: true });
+        Object.defineProperty(paste, "clipboardData", { value: data });
+        field.dispatchEvent(paste);
+    }
+    document.body.dispatchEvent(new Event("reminder-preview"));
+});
+
+// Delivery bill: the name filter hides the orders of other customers and the
+// points of sale without a match. It runs again after a swap, e.g. when the
+// orders of a point of sale are ticked as picked up.
+function normalizeName(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+// Production day: the orders list is narrowed in the browser, by text as
+// you type and by the chosen point of sale, both at once. The field names
+// its pane (data-filter). In the pane the rows are [data-filter-row],
+// matched on their [data-filter-text] or else on all of their text, in
+// groups ([data-filter-group]) of one point of sale each ([data-pickup]).
+// The chips ([data-pickup-chip], empty for all) choose the point, or a
+// dropdown ([data-pickup-select]) when a day has many points. While a
+// point is chosen, [data-pickup-only] of that point show ("all" when none
+// is chosen), the printed delivery bill ([data-pickup-section]) only has
+// that point. [data-filter-empty] says that nothing matches. The chosen
+// point is kept in the URL (?pickup=), so a reload, a bookmark of a tablet
+// at one point and switching the day keep it.
+var currentPickup = new URLSearchParams(location.search).get("pickup") || "";
+
+function filterRows(scope) {
+    var input = scope.querySelector("input[data-filter]");
+    var query = input ? normalizeName(input.value) : "";
+    var chips = scope.querySelectorAll("[data-pickup-chip]");
+    var select = scope.querySelector("[data-pickup-select]");
+    var points = [].map.call(chips, function(chip) { return chip.dataset.pickupChip; })
+        .concat(select ? [].map.call(select.options, function(option) { return option.value; }) : []);
+    var pickup = points.indexOf(currentPickup) > -1 ? currentPickup : "";
+    if (select) select.value = pickup;
+    chips.forEach(function(chip) {
+        var isActive = chip.dataset.pickupChip === pickup;
+        chip.classList.toggle("active", isActive);
+        chip.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+    var matches = 0;
+    scope.querySelectorAll("[data-filter-row]").forEach(function(row) {
+        var group = row.closest("[data-pickup]");
+        var parts = row.querySelectorAll("[data-filter-text]");
+        var text = parts.length ? [].map.call(parts, function(el) { return el.textContent; }).join(" ") : row.textContent;
+        var isMatch = (!pickup || !group || group.dataset.pickup === pickup) && normalizeName(text).includes(query);
+        row.hidden = !isMatch;
+        matches += isMatch ? 1 : 0;
+    });
+    scope.querySelectorAll("[data-filter-group]").forEach(function(group) {
+        group.hidden = !group.querySelector("[data-filter-row]:not([hidden])");
+    });
+    scope.querySelectorAll("[data-pickup-only]").forEach(function(el) {
+        el.hidden = el.dataset.pickupOnly !== (pickup || "all");
+    });
+    scope.querySelectorAll("[data-pickup-section]").forEach(function(el) {
+        el.hidden = pickup !== "" && el.dataset.pickupSection !== pickup;
+    });
+    var empty = scope.querySelector("[data-filter-empty]");
+    if (empty) empty.hidden = matches > 0;
+    return pickup;
+}
+function keepPickup() {
+    document.querySelectorAll("input[data-filter]").forEach(function(input) {
+        var scope = document.querySelector(input.dataset.filter);
+        if (!scope) return;
+        // A day without the chosen point shows all of them, the choice
+        // stays for the next day that has it.
+        var pickup = filterRows(scope);
+        if (!scope.querySelector("[data-pickup-chip], [data-pickup-select]")) return;
+        var params = new URLSearchParams(location.search);
+        if (pickup) {
+            params.set("pickup", pickup);
+        } else {
+            params.delete("pickup");
+        }
+        var search = params.toString() ? "?" + params.toString() : "";
+        if (search !== location.search) {
+            history.replaceState(history.state, "", location.pathname + search + location.hash);
+        }
+    });
+}
+document.addEventListener("input", function(event) {
+    if (event.target.matches && event.target.matches("input[data-filter]")) {
+        filterRows(document.querySelector(event.target.dataset.filter));
+    }
+});
+document.addEventListener("click", function(event) {
+    var chip = event.target.closest("[data-pickup-chip]");
+    if (!chip) return;
+    currentPickup = chip.dataset.pickupChip;
+    keepPickup();
+});
+document.addEventListener("change", function(event) {
+    if (!event.target.matches || !event.target.matches("[data-pickup-select]")) return;
+    currentPickup = event.target.value;
+    keepPickup();
+});
+document.addEventListener("DOMContentLoaded", keepPickup);
+// A swap brings the rows back, e.g. after marking a point as picked up, and
+// htmx pushes the URL of another day without the point.
+document.addEventListener("htmx:after:swap", keepPickup);
+document.addEventListener("htmx:after:history:push", keepPickup);
+
+// Calendar layer of the day pages: it opens under the date that opens it,
+// across the width of the head of the page.
+document.addEventListener("show.bs.modal", function(event) {
+    if (event.target.id !== "day-calendar-modal") return;
+    var head = document.querySelector(".day-head");
+    var date = event.relatedTarget || document.querySelector(".day-picker-toggle");
+    if (!head || !date) return;
+    var across = head.getBoundingClientRect();
+    var top = Math.max(8, date.getBoundingClientRect().bottom + 6);
+    event.target.style.setProperty("--day-calendar-top", top + "px");
+    event.target.style.setProperty("--day-calendar-left", across.left + "px");
+    event.target.style.setProperty("--day-calendar-width", across.width + "px");
+});
+
+// Calendar layer of the day pages: choosing a day closes it, htmx swaps the
+// page behind it or the browser loads the day.
+document.addEventListener("click", function(event) {
+    var modal = event.target.closest("#day-calendar-modal");
+    if (modal && event.target.closest(".day-calendar-cell.has-day")) {
+        bootstrap.Modal.getOrCreateInstance(modal).hide();
+    }
+});
+
+// Popovers from hidden markup ([data-popover-tip]): the products of a day of
+// the month calendar and of the next days of the dashboard, and a week of
+// its chart. The content is the .day-calendar-tip inside, Bootstrap places
+// it where there is room. Made on the first hover or focus, htmx swaps the
+// months. Touch screens have no hover: a tap opens a day, a week of the
+// chart ([data-popover-tap]) shows its popover on a tap and hides it on the
+// next.
+var TIP_SELECTOR = "[data-popover-tip]";
+function makeTipPopover(element, trigger) {
+    var tip = element.querySelector(".day-calendar-tip");
+    if (!tip) return null;
+    return bootstrap.Popover.getOrCreateInstance(element, {
+        content: tip.innerHTML,
+        html: true,
+        trigger: trigger,
+        placement: element.dataset.popoverPlacement || "bottom",
+        fallbackPlacements: ["top", "bottom", "right", "left"],
+        container: "body",
+        customClass: "day-calendar-popover",
+        // Without the fade a swap can dispose it at once, a fade still
+        // running would end on a disposed popover.
+        animation: false,
+    });
+}
+["mouseover", "focusin"].forEach(function(type) {
+    document.addEventListener(type, function(event) {
+        // After a swap the focus can land on the document itself.
+        if (!(event.target instanceof Element)) return;
+        if (window.matchMedia("(hover: none)").matches) return;
+        var element = event.target.closest(TIP_SELECTOR);
+        if (!element || bootstrap.Popover.getInstance(element)) return;
+        var popover = makeTipPopover(element, "hover focus");
+        if (popover) popover.show();
+    });
+});
+document.addEventListener("click", function(event) {
+    if (!window.matchMedia("(hover: none)").matches) return;
+    var element = event.target instanceof Element && event.target.closest("[data-popover-tap]");
+    // One open at a time, a tap elsewhere closes it.
+    document.querySelectorAll("[data-popover-tap]").forEach(function(other) {
+        var popover = bootstrap.Popover.getInstance(other);
+        if (popover && other !== element) popover.dispose();
+    });
+    if (!element || bootstrap.Popover.getInstance(element)) return;
+    var popover = makeTipPopover(element, "click");
+    if (popover) popover.show();
+});
+document.addEventListener("htmx:before:swap", function() {
+    document.querySelectorAll(TIP_SELECTOR).forEach(function(element) {
+        var popover = bootstrap.Popover.getInstance(element);
+        if (popover) popover.dispose();
+    });
+});
+
+// A field that asks for the focus once htmx swapped it in, like the one to
+// add a task on the dashboard after adding one: the next one can be typed.
+document.addEventListener("htmx:after:swap", function() {
+    var field = document.querySelector("[data-focus-after-swap]");
+    if (!field) return;
+    field.removeAttribute("data-focus-after-swap");
+    field.focus();
 });
 
 // Product form: the shop fields only for a product sold in the shop, the
@@ -1384,3 +1953,193 @@ document.addEventListener('click', function (event) {
         row.hidden = true;
     }
 });
+
+// Lists of the workshop (workshop/list_base.html): the toolbar is a GET
+// form that htmx sends while typing and on a change of a filter, the table
+// under it is swapped and the URL pushed. Empty fields stay out of the URL.
+// Where the filters are kept in a cookie (data-filters-kept) an empty query
+// would bring the kept ones back, "reset-filters" drops them instead.
+document.addEventListener("htmx:config:request", function(event) {
+    var form = event.target.closest && event.target.closest(".list-toolbar");
+    if (!form) return;
+    var body = event.detail.ctx.request.body;
+    if (!body || !body.getAll) return;
+    var names = [];
+    body.forEach(function(value, name) {
+        if (names.indexOf(name) < 0) names.push(name);
+    });
+    names.forEach(function(name) {
+        var filled = body.getAll(name).filter(function(value) { return value !== ""; });
+        body.delete(name);
+        filled.forEach(function(value) { body.append(name, value); });
+    });
+    if (!body.keys().next().done) return;
+    if (form.hasAttribute("data-filters-kept")) body.append("reset-filters", "1");
+});
+document.addEventListener("htmx:after:history:push", function() {
+    if (!document.querySelector(".list-toolbar")) return;
+    if (/[?&]reset-filters/.test(location.search)) {
+        history.replaceState(history.state, "", location.pathname);
+    }
+});
+// The ⋮ menu of a row opens out of the table, which cuts off what is wider
+// than itself.
+function initRowMenus() {
+    if (!window.bootstrap) return;
+    document.querySelectorAll(".row-actions [data-bs-toggle='dropdown']").forEach(function(toggle) {
+        bootstrap.Dropdown.getOrCreateInstance(toggle, {popperConfig: {strategy: "fixed"}});
+    });
+}
+document.addEventListener("DOMContentLoaded", initRowMenus);
+document.addEventListener("htmx:after:swap", initRowMenus);
+
+// Product page: a picture or the video opens large in a layer, closing it
+// stops the video.
+document.addEventListener("click", function(event) {
+    var thumb = event.target.closest && event.target.closest("[data-media-full]");
+    var modal = document.getElementById("media-modal");
+    if (!thumb || !modal || !window.bootstrap) return;
+    var body = modal.querySelector("[data-media-body]");
+    var media;
+    if (thumb.dataset.mediaType === "video") {
+        media = document.createElement("video");
+        media.controls = true;
+        media.autoplay = true;
+    } else {
+        media = document.createElement("img");
+        media.alt = "";
+    }
+    media.src = thumb.dataset.mediaFull;
+    body.replaceChildren(media);
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+});
+document.addEventListener("hidden.bs.modal", function(event) {
+    if (event.target.id !== "media-modal") return;
+    event.target.querySelector("[data-media-body]").replaceChildren();
+});
+
+// Tabs of a page ([data-hash-tabs]): the open tab is in the hash of the
+// URL, so a reload, a link and the redirect after saving come back to it.
+// The first tab has no hash.
+document.addEventListener("shown.bs.tab", function(event) {
+    var tabs = event.target.closest("[data-hash-tabs]");
+    if (!tabs) return;
+    var first = tabs.querySelector("[data-bs-target]");
+    var hash = event.target === first ? "" : event.target.dataset.bsTarget;
+    history.replaceState(history.state, "", location.pathname + location.search + hash);
+});
+document.addEventListener("DOMContentLoaded", function() {
+    if (!location.hash || !window.bootstrap) return;
+    document.querySelectorAll("[data-hash-tabs] [data-bs-target]").forEach(function(tab) {
+        if (tab.dataset.bsTarget === location.hash) bootstrap.Tab.getOrCreateInstance(tab).show();
+    });
+});
+
+// Forms with rows of products: the product is searched by typing. A row
+// that is added gets the search once it is in the page (formset:added).
+function initProductSearch(root) {
+    if (!window.jQuery || !jQuery.fn.select2) return;
+    jQuery(root).find(".form-row-product select").not(".select2-hidden-accessible").each(function() {
+        var holder = this.closest("[data-product-placeholder]");
+        jQuery(this).select2({
+            width: "100%",
+            language: "de",
+            placeholder: holder ? holder.dataset.productPlaceholder : "",
+            // The empty choice is the placeholder, not a line of the list.
+            templateResult: function(option) { return option.id ? option.text : null; }
+        });
+    });
+}
+document.addEventListener("DOMContentLoaded", function() { initProductSearch(document); });
+document.addEventListener("formset:added", function(event) {
+    initProductSearch(event.detail.row);
+    // The new row starts with its search open, ready to type.
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery(event.detail.row).find(".form-row-product select").select2("open");
+    }
+});
+// select2 opens without the cursor in its search field with jQuery 3.6.
+if (window.jQuery) {
+    jQuery(document).on("select2:open", function() {
+        var field = document.querySelector(".select2-container--open .select2-search__field");
+        if (field) field.focus();
+    });
+}
+
+// The calendar of the workshop's date fields (input[data-day-picker]),
+// one setup for all of them. It marks the production days that exist, the
+// element named by data-day-picker-days lists them as JSON:
+// - data-day-picker="block": a list of days that can't be chosen again,
+//   e.g. the date of a production day in its form.
+// - data-day-picker="allow": a map of day to value, only these days can
+//   be chosen and a hidden field beside the input gets the value, e.g. the
+//   production day of a filter, which sends the pk of the day.
+function initDayPickers() {
+    if (!window.Datepicker) return;
+    document.querySelectorAll("input[data-day-picker]").forEach(function(input) {
+        if (input.datepicker) return;
+        var source = document.getElementById(input.dataset.dayPickerDays || "");
+        var days = source ? JSON.parse(source.textContent) : [];
+        var allow = input.dataset.dayPicker === "allow";
+        var hidden = allow ? input.parentNode.querySelector("input[type='hidden']") : null;
+        function known(date) {
+            var day = ("0" + date.getDate()).slice(-2) + "." + ("0" + (date.getMonth() + 1)).slice(-2) + "." + date.getFullYear();
+            return allow ? Boolean(days[day]) : days.indexOf(day) >= 0;
+        }
+        new Datepicker(input, {
+            format: "dd.mm.yyyy",
+            language: "de",
+            weekStart: 1,
+            autohide: true,
+            todayHighlight: true,
+            clearBtn: allow,
+            buttonClass: "btn",
+            beforeShowDay: function(date) {
+                if (allow) return known(date) ? {classes: "day-exists"} : false;
+                return known(date) ? {enabled: false, classes: "day-taken"} : true;
+            }
+        });
+        if (!hidden) return;
+        input.addEventListener("changeDate", function() {
+            var value = String(days[input.value] || "");
+            if (hidden.value === value) return;
+            hidden.value = value;
+            hidden.dispatchEvent(new Event("change", {bubbles: true}));
+        });
+    });
+}
+document.addEventListener("DOMContentLoaded", initDayPickers);
+document.addEventListener("htmx:after:swap", initDayPickers);
+// A list of checkboxes with buttons that tick all of them or none
+// (data-check-all names the checkboxes, data-check-value is empty for none).
+document.addEventListener("click", function(event) {
+    var button = event.target.closest && event.target.closest("[data-check-all]");
+    if (!button) return;
+    var form = button.closest("form") || document;
+    form.querySelectorAll("input[type='checkbox'][name='" + button.dataset.checkAll + "']").forEach(function(box) {
+        box.checked = Boolean(button.dataset.checkValue);
+    });
+});
+
+// A filter of a list with too many choices to scroll through is searched by
+// typing (data-typeahead). Its empty choice is the placeholder and the way
+// to clear it. select2 changes the select with jQuery only, the toolbar
+// listens for the change of the browser.
+function initFilterSearch() {
+    if (!window.jQuery || !jQuery.fn.select2) return;
+    jQuery(".list-toolbar select[data-typeahead]").not(".select2-hidden-accessible").each(function() {
+        var select = this;
+        var empty = select.querySelector("option[value='']");
+        jQuery(select).select2({
+            width: "100%",
+            language: "de",
+            placeholder: empty ? empty.textContent : "",
+            allowClear: true,
+            templateResult: function(option) { return option.id ? option.text : null; }
+        }).on("select2:select select2:clear", function() {
+            select.dispatchEvent(new Event("change", {bubbles: true}));
+        });
+    });
+}
+document.addEventListener("DOMContentLoaded", initFilterSearch);
+document.addEventListener("htmx:after:swap", initFilterSearch);

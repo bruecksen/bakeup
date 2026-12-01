@@ -1,0 +1,20 @@
+{% extends "workshop/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ list_title }}{% endblock %}
+{% block page_header %}{% endblock %}
+
+{% block page_content %}
+<div class="list-page" hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <div class="list-head d-print-none">
+    <h1 class="list-title">{{ list_title }}</h1>
+    <div class="list-head-actions">
+      {% include "workshop/includes/list_export.html" %}
+      {% block list_actions %}{% if list_actions %}{% include "workshop/includes/actions.html" with actions=list_actions %}{% endif %}{% endblock %}
+    </div>
+  </div>
+  {% block list_toolbar %}{% include "workshop/includes/list_toolbar.html" %}{% endblock %}
+  {% block list_region %}{% include "workshop/includes/list_region.html" %}{% endblock %}
+</div>
+{% include "workshop/includes/typeahead.html" %}
+{% endblock %}

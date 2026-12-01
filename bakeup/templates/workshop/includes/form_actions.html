@@ -1,0 +1,5 @@
+{% load i18n %}
+<div class="form-actions">
+  <a class="btn btn-surface" href="{{ cancel_url }}">{% trans "Cancel" %}</a>
+  <button type="submit" class="btn btn-primary" name="add-new"{% if submit_hint %} data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" data-bs-content="{{ submit_hint }}"{% endif %}>{{ submit_label|default:_("Save") }}</button>
+</div>

@@ -1,0 +1,42 @@
+FROM docker.io/library/python:3.12-trixie
+
+# autoconf, automake, libtool, nasm and the -dev packages build gulp-imagemin's
+# optipng, gifsicle and mozjpeg from source, there are no prebuilt arm64 binaries.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git curl build-essential pkg-config libpq-dev \
+      autoconf automake libtool nasm zlib1g-dev libpng-dev \
+      sudo less vim jq gettext postgresql-client \
+      iptables ipset iproute2 dnsutils aggregate \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+COPY --from=docker.io/library/node:24-trixie /usr/local/bin/node /usr/local/bin/node
+COPY --from=docker.io/library/node:24-trixie /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+ENV UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/workspace/.venv \
+    NPM_CONFIG_PREFIX=/opt/npm-global \
+    PATH=/workspace/node_modules/.bin:/opt/npm-global/bin:$PATH \
+    CLAUDE_CONFIG_DIR=/home/dev/.claude
+
+# Non-root user: Claude Code refuses --dangerously-skip-permissions as root, and
+# root could switch the firewall off. uid 1000 matches --userns=keep-id in
+# devcontainer.json. The mount points are pre-created so the named volumes come
+# up owned by dev.
+RUN useradd --create-home --uid 1000 --shell /bin/bash dev \
+ && mkdir -p /workspace/.venv /workspace/node_modules /opt/npm-global \
+      /home/dev/.claude /home/dev/.config/JetBrains /home/dev/.cache/JetBrains \
+ && chown -R dev:dev /workspace /opt/npm-global /home/dev
+
+COPY init-firewall.sh /usr/local/bin/init-firewall.sh
+RUN chmod 755 /usr/local/bin/init-firewall.sh \
+ && echo "dev ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/dev-firewall \
+ && chmod 0440 /etc/sudoers.d/dev-firewall
+
+USER dev
+RUN npm install -g @anthropic-ai/claude-code
+
+WORKDIR /workspace

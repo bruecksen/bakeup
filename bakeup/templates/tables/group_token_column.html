@@ -1,0 +1,1 @@
+{% load workshop_tags %}{% token_address record.token as url %}{% if url %}<a class="cell-truncate" href="{{ url }}" title="{{ url }}">{{ url }}</a>{% else %}—{% endif %}

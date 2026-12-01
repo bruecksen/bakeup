@@ -281,3 +281,5 @@ package-lock.json
 
 # Dev container
 .devcontainer/.user-claude.md
+.devcontainer/.user-agents/
+.devcontainer/devcontainer.env

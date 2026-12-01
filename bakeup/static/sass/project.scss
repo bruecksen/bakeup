@@ -527,6 +527,19 @@ nav {
   }
 }
 
+// All dropdowns hover in the warm tint of the brand colour, like the ones in
+// the shop header below.
+.dropdown-menu {
+  --bs-dropdown-link-hover-color: var(--bs-primary);
+  --bs-dropdown-link-hover-bg: rgba(var(--bs-primary-rgb), .08);
+  --bs-dropdown-link-active-color: var(--bs-primary);
+  --bs-dropdown-link-active-bg: rgba(var(--bs-primary-rgb), .14);
+  --bs-dropdown-padding-x: .375rem;
+  .dropdown-item {
+    border-radius: $border-radius-sm;
+  }
+}
+
 @keyframes dropdown-in {
   from {
     opacity: 0;
@@ -703,19 +716,26 @@ header {
 }
 
 @media print {
-  tbody {
-    display: block;
-    // page-break-after: always;
-    page-break-inside: avoid;
-    page-break-before: avoid;
-  }
-  table,
-  tr  {
+  // The production plan list: a plan, one table body, stays on one page.
+  .production-plan-table {
     width: 100%;
+
+    tbody {
+      display: block;
+      width: 100%;
+      break-inside: avoid;
+    }
+    tr {
+      width: 100%;
+    }
   }
-  .pagebreak { page-break-before: always; } /* page-break-after works, as well */
-  // _print.scss strips every background, the outline keeps it a marker on paper.
-  .badge-first-order { border: 1px solid #000; }
+  // Paper has no backgrounds, so the badge is an outline with black text.
+  // .text-bg-dark sets both with !important, which beats the reset of _print.scss.
+  .badge-first-order {
+    border: 1px solid #000;
+    color: #000 !important;
+    background-color: transparent !important;
+  }
 }
 
 .tr-collapsed > td {
@@ -862,11 +882,11 @@ textarea {
       outline: 2px solid rgba($white, .75);
       outline-offset: -2px;
     }
+    // No bolder text: a wider label would widen the whole sidebar.
     &.active {
       background-color: rgba($white, .14);
       box-shadow: inset 3px 0 0 $primary;
       color: $white;
-      font-weight: 600;
       .fa-fw {
         opacity: 1;
       }
@@ -918,6 +938,93 @@ textarea {
     color: rgba($white, .6);
     a {
       font-weight: normal !important;
+    }
+  }
+}
+
+// From md up the sidebar collapses to its icons, the button at its top
+// switches. The state is a cookie, the page comes collapsed from the server.
+// The labels stay for screen readers and the tooltips, see project.js.
+.sidebar-collapse {
+  align-self: flex-end;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -.5rem 0 0;
+  border: 0;
+  border-radius: $border-radius;
+  background: none;
+  color: rgba($white, .6);
+  &:hover,
+  &:focus-visible {
+    background-color: rgba($white, .08);
+    color: $white;
+  }
+  i {
+    transition: transform .2s;
+  }
+}
+@include media-breakpoint-up(md) {
+  .sidebar.is-collapsed {
+    width: 4.25rem;
+    min-width: 0;
+    nav {
+      align-items: center !important;
+    }
+    .sidebar-collapse {
+      align-self: center;
+      margin-bottom: .75rem;
+      i {
+        transform: rotate(180deg);
+      }
+    }
+    .nav-label {
+      @include visually-hidden;
+    }
+    .sidebar-name,
+    .sidebar-footer {
+      display: none;
+    }
+    .sidebar-heading {
+      height: 1px;
+      margin: .375rem .5rem .625rem;
+      padding: 0;
+      overflow: hidden;
+      font-size: 0;
+      background-color: rgba($white, .15);
+    }
+    // A small square per icon, not a bar across the whole sidebar, with a
+    // gap between two highlighted ones.
+    .nav-item {
+      margin-bottom: .25rem;
+    }
+    .nav-item .nav-link {
+      justify-content: center;
+      gap: 0;
+      width: 2rem;
+      height: 2rem;
+      margin: 0 auto;
+      padding: 0;
+    }
+    // Without the name below it, the logo gets the room and a line to the
+    // menu, like between the sections.
+    .logo {
+      margin-bottom: .75rem !important;
+      &.large {
+        padding: .5rem;
+        font-size: 1.5rem;
+      }
+      img {
+        max-height: 2.25rem;
+      }
+    }
+    .sidebar-menu {
+      padding-top: .75rem;
+      border-top: 1px solid rgba($white, .15);
+    }
+    .sidebar-bottom {
+      margin-top: .75rem;
     }
   }
 }
@@ -1090,37 +1197,1543 @@ $tap-size: 44px;
     }
 }
 
-.production-day-switch .form-select {
-    min-width: 11rem;
+.day-picker-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
 }
 
-.production-stat {
-    height: 100%;
+// Calendar of the production days: a page of its own, and the layer the
+// day pages open.
+.day-calendar-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: .75rem;
+}
+.day-calendar-month {
+    flex: 1 1 auto;
+    font-weight: 600;
+}
+.day-calendar-close {
+    flex: 0 0 auto;
+    margin-left: .25rem;
+}
+.day-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .375rem;
+}
+.day-calendar-weekday {
+    color: $text-muted;
+    font-size: .75rem;
+    text-align: center;
+}
+.day-calendar-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 6.5rem;
+    padding: .375rem .5rem;
+    color: $body-color;
+    text-decoration: none;
+    background-color: $white;
+    border-radius: $border-radius;
+
+    &.has-day {
+        border-left: 3px solid $primary;
+        box-shadow: $box-shadow-sm;
+
+        &:hover {
+            background-color: rgba($primary, .08);
+        }
+    }
+    &.is-outside {
+        opacity: .45;
+    }
+    // Only a hint, today is often not a production day and can't be clicked.
+    &.is-today .day-calendar-date {
+        color: $primary;
+        font-weight: 700;
+    }
+    .badge {
+        align-self: flex-start;
+        font-weight: 500;
+    }
+}
+// Today is its coloured date and its label, as in the week of the day
+// pages. A frame around the cell fought with the edge of a production day
+// and the tint of the chosen day.
+.day-calendar-today {
+    position: absolute;
+    top: .375rem;
+    right: .5rem;
+    color: $primary;
+    font-size: .6875rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.day-calendar-date {
+    align-self: flex-start;
+    min-width: 1.5rem;
+    padding: 0 .375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    border-radius: $border-radius-pill;
+}
+.day-calendar-info {
+    color: $text-muted;
+    font-size: .75rem;
+}
+.day-calendar-progress {
+    height: .25rem;
+    margin-top: auto;
+}
+// A free day adds a day: a small plus in the corner. With a mouse the whole
+// cell is the button and the plus shows big on hover. Touch screens keep the
+// small one, a tap would show the big one for a moment.
+.day-calendar-add {
+    position: absolute;
+    right: .375rem;
+    bottom: .375rem;
+    color: $text-muted;
+    font-size: 1rem;
+    text-decoration: none;
+    opacity: .6;
+}
+@media (hover: hover) and (pointer: fine) {
+    .day-calendar-add {
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $primary;
+        font-size: 1.75rem;
+        border-radius: inherit;
+        opacity: 0;
+        transition: opacity .15s;
+
+        &:hover,
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+}
+// Month page: the products of a production day, shown in a popover by
+// project.js. Bootstrap places it, flips it above when there's no room.
+.day-calendar-tip {
+    display: none;
+}
+.day-calendar-popover {
+    --bs-popover-max-width: 20rem;
+    --bs-popover-body-padding-x: .75rem;
+    --bs-popover-body-padding-y: .5rem;
+    --bs-popover-font-size: .8125rem;
+    --bs-popover-border-color: transparent;
+    box-shadow: $box-shadow;
+
+    .popover-body {
+        display: flex;
+        flex-direction: column;
+        gap: .125rem;
+    }
+}
+.day-calendar-tip-title {
+    margin-bottom: .25rem;
+    font-weight: 600;
+}
+.day-calendar-tip-row {
+    display: flex;
+    gap: .5rem;
+}
+.day-calendar-tip-qty {
+    flex: 0 0 3.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+// Week page: the days are tall and list their products, there is no popover.
+// Weekday and date are one line in the cell. On a phone the days are rows.
+.day-calendar.is-week {
+    .day-calendar-cell {
+        min-height: 16rem;
+    }
+    .day-calendar-date {
+        padding-left: 0;
+    }
+    .day-calendar-weekday-name {
+        color: $text-muted;
+        font-weight: 400;
+    }
+    .is-today .day-calendar-weekday-name {
+        color: inherit;
+    }
+    .day-calendar-products {
+        display: flex;
+        flex-direction: column;
+        gap: .25rem;
+        margin: .25rem 0 .5rem;
+        font-size: .8125rem;
+    }
+    .day-calendar-product {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+    }
+    .day-calendar-product-qty {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .day-calendar-product-name {
+        overflow-wrap: anywhere;
+    }
+    @include media-breakpoint-down(lg) {
+        .day-calendar-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .day-calendar-cell {
+            min-height: 3rem;
+        }
+        .day-calendar-product {
+            flex-direction: row;
+            gap: .5rem;
+        }
+        .day-calendar-product-qty {
+            flex: 0 0 4rem;
+        }
+    }
+}
+
+// Calendar layer of the day pages: it fills the screen in the colour of the
+// page, so the white days stand out as on the calendar page. The day the
+// page shows is tinted. It opens without animation and without a title bar,
+// its close button ends the head row of the calendar.
+.day-calendar-cell.is-selected {
+    background-color: mix($primary, $white, 14%);
+}
+// The layer opens like a dropdown of the date: right under it, as wide as
+// the content of the page and as high as the calendar. project.js gives it
+// the place of the date and of the head when it opens. Behind it the page
+// is only dimmed a little.
+.day-calendar-modal {
+    .modal-dialog {
+        position: absolute;
+        top: var(--day-calendar-top, 4rem);
+        left: var(--day-calendar-left, .75rem);
+        width: var(--day-calendar-width, calc(100% - 1.5rem));
+        max-width: none;
+        margin: 0 0 1rem;
+    }
+    .modal-content {
+        background-color: $light;
+        border: 0;
+        box-shadow: $box-shadow-lg;
+    }
+    .modal-body {
+        min-height: 8rem;
+        padding: 1rem;
+    }
+}
+body:has(.day-calendar-modal.show) .modal-backdrop {
+    --bs-backdrop-opacity: .25;
+}
+
+// The day pages are two groups. The day: the date as the title of the page
+// with its actions and the week of the day. The section: the tab row, the
+// toolbar of the tab and its content. The line under the tab row is what
+// separates them. The rows keep one rhythm of .75rem, the tab row gets a
+// little more room above and below, as the step between the two groups.
+.day-head {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    margin-top: .5rem;
+    margin-bottom: .875rem;
+}
+// The date with the previous and next production day takes the place of the
+// page title, as one white segmented control at title size. The real h1 is
+// hidden for screen readers, the switcher is links and a button.
+.day-title {
+    display: flex;
+    // Where the date and the actions don't fit in one row, the actions go
+    // under the date instead of out of the page.
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+
+    .production-day-switch {
+        box-shadow: $box-shadow-sm;
+        border-radius: $border-radius;
+    }
+    .day-picker-toggle {
+        font-size: 1.375rem;
+        line-height: 1.2;
+    }
+    .day-picker-icon,
+    .fa-angle-down {
+        font-size: 1rem;
+    }
+}
+.day-picker-date {
+    font-weight: 600;
+    white-space: nowrap;
+}
+// The days are the cells of the calendar in small. A production day is a
+// white card with the primary edge and a shadow, the other days the same
+// card at half strength, so the production days stand out. Today only has
+// its date in the primary colour. The day of the page is filled.
+// The week with the way to the previous and the next production day at its
+// ends: the arrows flank the days they move through.
+.day-week-row {
+    display: flex;
+    align-items: stretch;
+    gap: .375rem;
+}
+.day-week-arrow {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding-right: .625rem;
+    padding-left: .625rem;
+    color: $primary;
+    border-color: transparent;
+    box-shadow: $box-shadow-sm;
+
+    &.disabled {
+        color: $text-muted;
+        box-shadow: none;
+        opacity: .5;
+    }
+}
+.day-week-strip {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .375rem;
+    min-width: 0;
+}
+// Back to the current production day, beside the date of another day: a
+// quiet text link, it is a way out and not an action of the day.
+.day-title-current {
+    flex: 0 0 auto;
+    color: $text-muted;
+    font-size: .875rem;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: rgba($text-muted, .4);
+    text-underline-offset: .2em;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+        text-decoration-color: currentColor;
+    }
+}
+// The date is the first line of every chip, so the dates of the week are on
+// one line whether a day has a second line or not.
+.day-week-chip {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: .125rem;
+    min-height: 2.875rem;
+    padding: .3125rem .625rem;
+    color: $text-muted;
+    font-size: .8125rem;
+    line-height: 1.25;
+    text-decoration: none;
+    background-color: rgba($white, .5);
+    border-left: 3px solid transparent;
+    border-radius: $border-radius;
+
+    &.has-day {
+        color: $body-color;
+        background-color: $white;
+        border-left-color: $primary;
+        box-shadow: $box-shadow-sm;
+
+        &:hover {
+            background-color: mix($primary, $white, 8%);
+        }
+    }
+    &.can-add:hover,
+    &.can-add:focus-visible {
+        color: $primary;
+        background-color: mix($primary, $white, 8%);
+    }
+    &.is-today {
+        .day-week-chip-date {
+            color: $primary;
+            font-weight: 700;
+        }
+    }
+    &.is-selected,
+    &.is-selected:hover {
+        color: $white;
+        background-color: $primary;
+
+        .day-week-chip-date,
+        .day-week-chip-info {
+            color: inherit;
+        }
+    }
+}
+.day-week-chip-date {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.day-week-chip-weekday {
+    font-weight: 400;
+}
+.day-week-chip-info {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    color: $text-muted;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+// The state of the day as a plain dot in the colour of its badge.
+.day-week-chip-state {
+    flex: 0 0 auto;
+    width: .4375rem;
+    height: .4375rem;
+    border-radius: 50%;
+}
+// With a mouse the plus of a free day shows on hover, the bar stays calm.
+@media (hover: hover) and (pointer: fine) {
+    .day-week-chip.can-add .day-week-chip-info {
+        visibility: hidden;
+    }
+    .day-week-chip.can-add:hover .day-week-chip-info,
+    .day-week-chip.can-add:focus-visible .day-week-chip-info {
+        visibility: visible;
+        color: inherit;
+    }
+}
+// Narrow screens: a chip is weekday over date with the dot, the number of
+// orders goes.
+@include media-breakpoint-down(lg) {
+    .day-week-strip {
+        gap: .25rem;
+    }
+    .day-week-chip {
+        align-items: center;
+        padding: .25rem;
+        border-left-width: 0;
+
+        &.has-day {
+            border-bottom: 3px solid $primary;
+        }
+    }
+    .day-week-chip-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .day-week-chip-orders {
+        display: none;
+    }
+}
+
+
+
+// A secondary button on the page background: white like the cards, the
+// icon carries the brand colour.
+// Hover and pressed are a warm tint of the brand colour, like the dropdowns,
+// mixed solid so the page doesn't show through.
+.btn-surface {
+    --bs-btn-color: #{$body-color};
+    --bs-btn-bg: #{$white};
+    --bs-btn-border-color: #{$gray-300};
+    --bs-btn-hover-color: #{$body-color};
+    --bs-btn-hover-bg: #{mix($primary, $white, 8%)};
+    --bs-btn-hover-border-color: #{mix($primary, $gray-300, 45%)};
+    --bs-btn-active-color: #{$body-color};
+    --bs-btn-active-bg: #{mix($primary, $white, 15%)};
+    --bs-btn-active-border-color: #{mix($primary, $gray-300, 60%)};
+    --bs-btn-disabled-color: #{$gray-500};
+    --bs-btn-disabled-bg: #{$white};
+    --bs-btn-disabled-border-color: #{$gray-200};
+
+    i {
+        color: $primary;
+    }
+    &.disabled i,
+    &:disabled i {
+        color: inherit;
+    }
+}
+// Finishing a plan is a quiet button too, the tick keeps the colour of done.
+.btn-surface.btn-finish i {
+    color: $success;
+}
+
+// The page beside the sidebar may get narrower than its widest line, so a
+// row that can scroll or wrap in itself (the tabs of a day, a toolbar)
+// doesn't push the whole page out of the window.
+.workshop-main {
+    min-width: 0;
+}
+
+// Production day: the day is switched and acted on in the title row, the
+// buttons and the ⋯ menu come from includes/actions.html.
+.day-header {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+.day-header-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: .5rem;
+    margin-left: auto;
+}
+// The calendar week beside the date, quiet.
+.day-title-week {
+    flex: 0 0 auto;
+    color: $text-muted;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+// Keeping the screen on is a toggle in the toolbar of the plan, pressed it
+// is tinted and the sun lights. Without the Wake Lock API the button stays
+// hidden, the toolbar only when it has no figures either.
+#wake-lock-toggle.active i {
+    color: $warning;
+}
+.section-toolbar:has(> #wake-lock-toggle.d-none):not(:has(.toolbar-figure)) {
+    display: none;
+}
+.production-day-switch {
+    flex: 0 0 auto;
+
+    > .btn {
+        flex: 0 0 auto;
+    }
+}
+// A muted line of the calendar page.
+.day-meta {
+    color: $text-muted;
+    font-size: .875rem;
+}
+// A figure in a toolbar: the number dark, its label muted.
+.toolbar-figure {
+    color: $text-muted;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    strong {
+        color: $body-color;
+        font-weight: 600;
+    }
+}
+.action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+// Actions of a tab are smaller than the ones of the page and all quiet, the
+// filled button is the next step in the head. The toolbar is the first row
+// of the content of a tab, at the same height on every tab.
+.section-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+    min-height: 2rem;
+    margin-bottom: .75rem;
+
+    // A filter of the tab, at the start of the row of its actions.
+    .section-toolbar-filter {
+        flex: 0 1 16rem;
+        width: auto;
+        margin-right: auto;
+    }
+    // The figures of the plan, at the start opposite its toggle. An
+    // hx-select-oob target, it stays even when empty.
+    .section-toolbar-figures {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem 1.25rem;
+        margin-right: auto;
+    }
+
+    .btn {
+        --bs-btn-padding-y: #{$btn-padding-y-sm};
+        --bs-btn-padding-x: #{$btn-padding-x-sm};
+        --bs-btn-font-size: #{$btn-font-size-sm};
+        --bs-btn-border-radius: #{$btn-border-radius-sm};
+    }
+}
+// The sections of the day: a line with the open one underlined, not folder
+// tabs, the row isn't attached to what follows. It stays one row and scrolls
+// sideways on a phone.
+.day-tabs {
+    flex-wrap: nowrap;
+    gap: .25rem;
+    margin-bottom: 1.125rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    // The line of the row is drawn inside it, in the warm dark of the theme,
+    // so the underline of the open tab lies on it and not above it.
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 rgba($dark, .16);
+    scrollbar-width: none;
+
+    .nav-link {
+        margin-bottom: 0;
+        padding: .5rem .875rem;
+        color: $body-color;
+        white-space: nowrap;
+        background: none;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+
+        &:hover,
+        &:focus-visible {
+            border-bottom-color: mix($primary, $white, 40%);
+        }
+        &.active {
+            color: $primary;
+            font-weight: 600;
+            background: none;
+            border-bottom-color: $primary;
+        }
+    }
+}
+// A pane of the day page is its toolbar on the page, where the buttons stand
+// out, and under it the content as a card.
+.production-day-detail .tab-content > .tab-pane {
+    padding: 0;
+    background: none;
+}
+.day-pane-card {
+    padding: .75rem;
+    background-color: $white;
+    border-radius: $border-radius;
+    box-shadow: $box-shadow-sm;
+
+    & + & {
+        margin-top: .75rem;
+    }
+}
+// The plan is fetched after the day page loaded, a tap on its tab before it
+// is there shows that it is on its way.
+.day-pane-loading {
+    padding: 3rem 1rem;
+    color: $text-muted;
+    text-align: center;
+}
+// The overview starts with what the day is: its description, then a few
+// label over value pairs in one row that wraps, not cards of their own.
+.day-info {
+    padding: 1rem 1.25rem;
+}
+.day-info-description {
+    max-width: 48rem;
+    margin: 0 0 .75rem;
+}
+.day-info-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: .75rem 1.5rem;
+    margin: 0;
+
+    dt {
+        color: $text-muted;
+        font-size: .8125rem;
+        font-weight: 400;
+    }
+    dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// The points of sale need more room than a number.
+.day-info-wide {
+    grid-column: span 2;
+
+    dd {
+        font-weight: 400;
+    }
+}
+.day-info-of {
+    color: $text-muted;
+    font-weight: 400;
+}
+.day-info-progress {
+    display: flex;
+    max-width: 8rem;
+    height: .25rem;
+    margin-top: .25rem;
+}
+// The doughs of the day: each one a name with its total, quietly under it
+// the products it goes into, then its ingredient rows as in the plan.
+// The doughs of the day, every dough a card of its own like the cards of the
+// plan. They sit side by side where there is room, a dough is a short recipe.
+.plan-doughs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    align-items: start;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+// A category of doughs: a heading on the page above its cards.
+.plan-dough-group {
+    margin: 0 0 .5rem;
+    color: $text-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    break-after: avoid;
+
+    .plan-doughs + & {
+        margin-top: 1.5rem;
+    }
+}
+.plan-dough {
     padding: .75rem 1rem;
     background-color: $white;
     border-radius: $border-radius;
     box-shadow: $box-shadow-sm;
+    break-inside: avoid;
 }
-.production-stat-value {
-    font-size: 1.5rem;
+.plan-dough-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.plan-dough-total {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.plan-dough-uses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    color: $text-muted;
+    font-size: .8125rem;
+}
+.plan-dough-rows {
+    margin: .5rem 0 0;
+
+    td {
+        font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td {
+        border-bottom: 0;
+    }
+}
+// The last row of the product table carries its totals.
+.day-products-total {
+    th,
+    td {
+        border-bottom: 0;
+        font-weight: 600;
+    }
+}
+// The name opens the recipe, the icon after it the product in the plan.
+.day-product-name {
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+.day-product-plan {
+    margin-left: .375rem;
+    padding: .125rem .25rem;
+    color: $text-muted;
+    border-radius: $border-radius-sm;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+        background-color: rgba($primary, .08);
+    }
+}
+.day-products-fill {
+    width: 12rem;
+}
+.fill {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+.fill-value {
+    font-variant-numeric: tabular-nums;
+}
+.fill-bar {
+    height: .25rem;
+}
+// Inside the card of a pane, which is already white.
+.day-empty {
+    padding: 2.5rem 1rem;
+    color: $text-muted;
+    text-align: center;
+}
+.day-mappings {
+    margin-top: 1.5rem;
+}
+// The delivery bill is printed only, from the orders: one point of sale
+// per page with what goes there and a box per order to tick with a pen.
+.delivery-bill {
+    .table {
+        margin-bottom: 0;
+        table-layout: fixed;
+    }
+}
+// The products column takes the rest of the width, the picked column has a
+// fixed width.
+.delivery-bill-table {
+    font-size: .875rem;
+
+    thead th {
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        vertical-align: bottom;
+    }
+    td {
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+        vertical-align: top;
+    }
+    .col-customer {
+        width: 24%;
+    }
+    .col-price {
+        width: 6.5rem;
+    }
+    .col-note {
+        width: 26%;
+    }
+    .col-picked {
+        width: 7.5rem;
+    }
+    .order-customer {
+        font-weight: 500;
+    }
+    .text-end {
+        font-variant-numeric: tabular-nums;
+    }
+    // A long product name wraps under the name, not under the quantity.
+    .order-positions li {
+        display: flex;
+        align-items: baseline;
+        gap: .375rem;
+    }
+    .position-name {
+        min-width: 0;
+
+        .badge {
+            vertical-align: text-bottom;
+        }
+    }
+    .quantity {
+        flex: 0 0 auto;
+        min-width: 2.25rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// The orders of the day as one working list: chips for the points of sale
+// next to the search, the groups by point of sale with a quiet heading, the
+// email under the name so the positions have the room.
+// The chips take the room between the search and the buttons and wrap in
+// it, so a bakery with a dozen points of sale gets two lines of chips and
+// not a toolbar of three rows. Without that room they get a row of their own.
+.pickup-chips {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    gap: .375rem;
+    min-width: 0;
+}
+// The dropdown of many points of sale, as wide as its longest name.
+.section-toolbar .pickup-select {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 16rem;
+    margin-right: auto;
+}
+// Beside the dropdown the search gives way first, so both and the buttons
+// stay on one row on a narrower window.
+.section-toolbar:has(> .pickup-select) .section-toolbar-filter {
+    flex: 1 1 9rem;
+    max-width: 16rem;
+    margin-right: 0;
+}
+.section-toolbar:has(> .pickup-chips) {
+    align-items: flex-start;
+
+    .section-toolbar-filter {
+        margin-right: 0;
+    }
+}
+.pickup-chip {
+    padding: .1875rem .75rem;
+    color: $body-color;
+    font-size: .8125rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    background-color: $white;
+    border: 1px solid $gray-300;
+    border-radius: 50rem;
+
+    &:hover {
+        border-color: mix($primary, $gray-300, 45%);
+    }
+    &.active {
+        color: $primary;
+        font-weight: 600;
+        background-color: mix($primary, $white, 12%);
+        border-color: mix($primary, $gray-300, 60%);
+    }
+}
+.pickup-chip-count {
+    color: $text-muted;
+    font-variant-numeric: tabular-nums;
+}
+// Why the tab looks different while the production runs.
+.section-hint {
+    margin: -.25rem 0 .75rem;
+    color: $text-muted;
+    font-size: .8125rem;
+}
+.day-orders-summary {
+    margin-bottom: .75rem;
+
+    .delivery-bill-summary {
+        margin: .25rem 0 0;
+    }
+}
+.day-orders-summary-title {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.day-orders {
+    margin-bottom: 0;
+    font-size: .875rem;
+
+    thead th {
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    td {
+        vertical-align: top;
+    }
+    .order-positions li {
+        display: flex;
+        align-items: baseline;
+        gap: .375rem;
+    }
+    .quantity {
+        flex: 0 0 auto;
+        min-width: 2.25rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// The orders of a point of sale are a card: its name with the number of
+// orders, what goes there in total as on the printed delivery bill, then
+// the orders.
+.day-orders-card {
+    .delivery-bill-summary {
+        margin: .5rem 0 .75rem;
+    }
+}
+.day-orders-card-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.day-orders-group-count {
+    margin-left: .25rem;
+    color: $text-muted;
+    font-weight: 400;
+}
+.day-order-customer {
+    min-width: 11rem;
+    font-weight: 500;
+}
+.day-order-email {
+    color: $text-muted;
+    font-size: .8125rem;
+    font-weight: 400;
+    word-break: break-all;
+}
+.day-order-positions {
+    min-width: 14rem;
+}
+// The tick is the main control at the counter, a large box to tap.
+.day-order-tick {
+    width: 5rem;
+    vertical-align: middle !important;
+
+    .form-check-input {
+        width: 1.75rem;
+        height: 1.75rem;
+        margin: 0;
+    }
+}
+.order-note {
+    font-size: .8125rem;
+
+    & + & {
+        margin-top: .25rem;
+    }
+}
+.delivery-bill-box {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1.5px solid $gray-700;
+
+    // Picked up already when it was printed.
+    &.is-checked::after {
+        display: block;
+        content: "✓";
+        line-height: 1.1;
+        text-align: center;
+    }
+}
+.delivery-bill-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+    padding-bottom: .5rem;
+    border-bottom: 3px solid $gray-300;
+
+    small {
+        font-size: .875rem;
+    }
+}
+// What goes to the point of sale: one product per line, in columns that
+// read top to bottom when there is room.
+.delivery-bill-summary {
+    margin: .75rem 0 1.25rem;
+    padding: 0;
+    font-size: .875rem;
+    list-style: none;
+    columns: 3 14rem;
+    column-gap: 2rem;
+
+    li {
+        display: flex;
+        gap: .5rem;
+        padding: .125rem 0;
+        border-bottom: 1px solid $gray-200;
+        break-inside: avoid;
+    }
+}
+.delivery-bill-summary-qty {
+    flex: 0 0 2.5rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    line-height: 1.2;
+    text-align: right;
 }
-.production-stat-label {
+
+// Ingredients of the day, by category. Narrow enough that name and amount
+// stay close, the amounts line up.
+.day-ingredients {
+    max-width: 40rem;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
+    thead th {
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    td,
+    th {
+        padding-top: .375rem;
+        padding-bottom: .375rem;
+    }
+    td:first-child {
+        padding-left: 1rem;
+    }
+}
+.day-ingredients-category > th {
+    padding-top: .75rem;
+    font-weight: 600;
+    background-color: $gray-100;
+    border-top: 2px solid $gray-300;
+}
+
+// Pickup emails: the status line with a chip per point of sale in the
+// toolbar, then the emails of the day as a table, one row per email with
+// a panel under it to view or send it.
+.reminder-toolbar {
+    align-items: flex-start;
+}
+.reminder-summary {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+    min-width: 0;
+    margin-right: auto;
+}
+.reminder-summary-line {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.reminder-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+// A point with open orders is a link to a new email to them, a point whose
+// orders were all told is the same white chip with a green check, the
+// colour the check of a sent email has in the table.
+.reminder-chip {
+    text-decoration: none;
+
+    i {
+        color: $primary;
+    }
+    &.is-done {
+        i {
+            color: $success;
+        }
+        // Not a link: no hover.
+        &:hover {
+            border-color: $gray-300;
+        }
+    }
+}
+// The rows lay out by the width of the card, not of the window: the sidebar
+// may be open or collapsed. The table is the grid, every row a subgrid of
+// it, so the columns line up although the buttons differ from row to row.
+.reminder-list {
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+    container-type: inline-size;
+}
+.reminder-table {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 14rem) auto;
+    column-gap: 1rem;
+}
+.reminder-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    row-gap: .25rem;
+    padding: .375rem 0;
+    font-size: .875rem;
+
+    & + & {
+        border-top: 1px solid $gray-200;
+    }
+    .reminder-row-actions .btn,
+    .reminder-send-confirm .btn {
+        --bs-btn-padding-y: #{$btn-padding-y-sm};
+        --bs-btn-padding-x: #{$btn-padding-x-sm};
+        --bs-btn-font-size: #{$btn-font-size-sm};
+    }
+    .btn-surface[aria-expanded="true"] {
+        background-color: mix($primary, $white, 15%);
+        border-color: mix($primary, $gray-300, 60%);
+    }
+}
+.reminder-head {
+    padding-top: 0;
+    padding-bottom: .25rem;
+    color: $text-muted;
+    font-size: .75rem;
+    font-weight: 600;
+}
+.reminder-row-name {
+    grid-column: 1;
+    min-width: 0;
+    font-weight: 500;
+
+    > span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+.reminder-row-count {
+    color: $text-muted;
+    font-weight: 400;
+}
+.reminder-row-subject {
+    grid-column: 2;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.reminder-row .reminder-status {
+    grid-column: 3;
+    min-width: 0;
+    color: $text-muted;
+}
+// The buttons of every row in the same places, a row without a menu keeps
+// its room so they line up down the list.
+.reminder-row-actions {
+    display: flex;
+    grid-column: 4;
+    align-items: center;
+    justify-self: end;
+    gap: .5rem;
+
+    .action-bar {
+        flex-wrap: nowrap;
+    }
+}
+// On a narrower card the buttons are icons with their number.
+@container (max-width: 52rem) {
+    .reminder-table {
+        grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 11rem) auto;
+        column-gap: .75rem;
+    }
+    // The label's text has no element of its own, it goes by its size.
+    .reminder-row-actions .action-label {
+        font-size: 0;
+
+        .action-badge {
+            font-size: $btn-font-size-sm * .8125;
+        }
+    }
+}
+// On a phone a row is who, the subject and the state one under the other,
+// the buttons beside them.
+@container (max-width: 36rem) {
+    .reminder-table {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .reminder-head {
+        display: none;
+    }
+    .reminder-head + .reminder-row {
+        border-top: 0;
+    }
+    .reminder-row {
+        row-gap: .125rem;
+        padding: .5rem 0;
+    }
+    .reminder-row-name,
+    .reminder-row-subject,
+    .reminder-row .reminder-status {
+        grid-column: 1;
+    }
+    .reminder-row-actions {
+        grid-row: 1 / span 3;
+        grid-column: 2;
+    }
+}
+// The email opened under its row, as a tinted panel set into the card: it
+// reads as a part of that row and not as more rows.
+.reminder-panel {
+    grid-column: 1 / -1;
+    margin: .375rem 0 .5rem;
+    padding: .875rem 1rem;
+    font-size: .875rem;
+    background-color: mix($light, $white, 55%);
+    border-radius: $border-radius;
+
+    > * {
+        max-width: 40rem;
+    }
+}
+.reminder-mail-recipients {
+    margin-top: .75rem;
+    font-size: .8125rem;
+    word-break: break-word;
+
+    p {
+        margin-bottom: .25rem;
+    }
+}
+.reminder-send-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    max-width: none;
+    margin-top: .875rem;
+    padding-top: .75rem;
+    border-top: 1px solid rgba($dark, .12);
+}
+.reminder-label {
+    margin-bottom: .25rem;
+    color: $text-muted;
+    font-size: .8125rem;
+}
+// The state as an icon and text.
+.reminder-status {
+    i {
+        width: 1.125em;
+        color: $text-muted;
+        text-align: center;
+    }
+    &.is-sent i {
+        color: $success;
+    }
+    &.is-queued i,
+    &.is-sending i {
+        color: $primary;
+    }
+    &.is-failed {
+        color: $danger;
+
+        i {
+            color: $danger;
+        }
+        .reminder-status-detail {
+            color: $text-muted;
+        }
+    }
+}
+// A day without emails keeps the table, with a hint in it on how to start.
+.reminder-empty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .375rem;
+    padding: 2rem 1rem 2.25rem;
     color: $text-muted;
     font-size: .875rem;
+    text-align: center;
+
+    p {
+        max-width: 34rem;
+        margin: 0;
+    }
+    .reminder-empty-icon {
+        font-size: 1.75rem;
+        color: rgba($primary, .55);
+    }
+    .reminder-empty-title {
+        color: $body-color;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .btn {
+        margin-top: .5rem;
+    }
 }
-.production-stat-states {
+// While the first email is written the hint steps aside.
+.reminder-editor-panel:not([hidden]) ~ .reminder-list .reminder-empty {
+    display: none;
+}
+// The editor: who gets the email first, then subject and text with the
+// preview beside them. A new email is a card of its own above the table, a
+// draft is edited in a tinted panel under its row like the previews. The
+// stripe on the left marks both as the email being written.
+.reminder-editor-panel {
+    padding: 1rem 1.25rem;
+    font-size: 1rem;
+    border-left: 3px solid $primary;
+
+    &.day-pane-card {
+        margin-bottom: .75rem;
+    }
+    .reminder-row > & {
+        grid-column: 1 / -1;
+        margin: .375rem 0 .5rem;
+        background-color: mix($light, $white, 55%);
+        border-radius: $border-radius;
+    }
+    // On a phone the panel gives the editor the width of the card.
+    @include media-breakpoint-down(sm) {
+        padding: .875rem .75rem;
+    }
+}
+.reminder-editor {
+    // Draftail keeps room on the left for its block menu, not on the right.
+    .Draftail-Editor__wrapper {
+        padding-right: 0;
+    }
+}
+.reminder-editor-title {
+    margin: 0 0 .75rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+.reminder-recipients {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    font-size: .875rem;
+    border-bottom: 1px solid $gray-200;
+
+    .reminder-label {
+        float: none;
+        width: auto;
+        margin-bottom: .375rem;
+        font-size: .8125rem;
+    }
+}
+// The points as columns under their radio, quiet while all orders are
+// chosen.
+.reminder-points {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 0 1rem;
+    margin: .125rem 0 .25rem 1.5rem;
+}
+.reminder-recipients:has(#recipients-all:checked) .reminder-points .form-check-label {
+    color: $text-muted;
+}
+.reminder-preview {
+    font-size: .875rem;
+}
+.reminder-preview-subject {
+    padding-bottom: .5rem;
+    margin-bottom: .75rem;
+    font-weight: 600;
+    border-bottom: 1px solid $gray-200;
+}
+.reminder-preview-body {
+    overflow-wrap: anywhere;
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+.reminder-tags {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .375rem;
+    gap: .25rem;
+}
+.reminder-tags-label {
+    margin-right: .25rem;
+    color: $text-muted;
+    font-size: .75rem;
+}
+.reminder-tag {
+    padding: .125rem .5rem;
+    color: $gray-700;
+    font-family: $font-family-monospace;
+    font-size: .75rem;
+    background-color: $gray-100;
+    border: 1px solid $gray-200;
+    border-radius: $border-radius-sm;
 
-    .badge {
-        font-size: .875rem;
-        font-weight: 500;
+    &:hover {
+        border-color: $gray-400;
     }
+}
+// Every row of buttons of the pickup emails starts on the left with the
+// step that sends, then the less final ones. The test email stands apart on
+// the right, it sends nothing to customers.
+.reminder-editor-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid $gray-200;
+}
+.reminder-editor-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.reminder-editor-test {
+    margin-left: auto;
+}
+// On a phone every button takes the width, the test email last.
+@include media-breakpoint-down(sm) {
+    .reminder-editor-footer,
+    .reminder-editor-steps {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+    .reminder-editor-test {
+        margin-left: 0;
+    }
+}
+// "Cancel" is quiet text beside the buttons, in the editor and under a row.
+.reminder-cancel.btn-link {
+    color: $text-muted;
+    text-decoration: none;
+
+    &:hover {
+        color: $body-color;
+        text-decoration: underline;
+    }
+}
+.reminder-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .375rem;
+
+    .reminder-label {
+        margin: 0;
+    }
+}
+.action-badge {
+    display: inline-block;
+    min-width: 1.5em;
+    margin-left: .125rem;
+    padding: 0 .375rem;
+    font-size: .8125em;
+    font-weight: 600;
+    background-color: rgba($black, .15);
+    border-radius: $border-radius-pill;
+}
+// A filled button that asks once more turns red, the label shows the
+// question.
+.btn.confirm-tap.is-armed:not(.btn-link):not(.btn-surface) {
+    color: $white !important;
+    background-color: $danger;
+    border-color: $danger;
+}
+.confirm-tap.is-armed .action-label {
+    display: none;
 }
 
 // An open menu must stay above the following cards.
@@ -1797,57 +3410,178 @@ i.step-check-all {
         font-size: 1.5rem;
     }
     .production-day-switch {
-        flex: 1 1 100%;
-
-        .form-select {
-            min-width: 0;
+        min-width: 0;
+    }
+    .day-picker-toggle {
+        min-width: 0;
+        gap: .375rem;
+    }
+    .day-title {
+        .production-day-switch > .btn {
+            --bs-btn-padding-x: .5rem;
+        }
+        .day-picker-toggle {
+            font-size: 1.125rem;
         }
     }
-    .production-stat {
-        padding: .5rem .75rem;
+    // The year and the calendar icon go, the date and the actions share
+    // the row.
+    .day-picker-toggle .day-picker-year,
+    .day-picker-toggle .day-picker-icon {
+        display: none;
     }
-    .production-stat-value {
-        font-size: 1.125rem;
+    .day-calendar:not(.is-week) {
+        .day-calendar-grid {
+            gap: .25rem;
+        }
+        .day-calendar-cell {
+            min-height: 4rem;
+            padding: .25rem;
+        }
+        .badge,
+        .day-calendar-info,
+        .day-calendar-today {
+            display: none;
+        }
     }
-    .production-stat-label {
-        font-size: .75rem;
+    .day-header .action-label,
+    .section-toolbar .action-label {
+        display: none;
     }
-    .production-stat-states .badge {
-        font-size: .75rem;
+    .section-toolbar .section-toolbar-filter {
+        flex: 1 1 8rem;
+    }
+    .pickup-chips {
+        flex: 1 1 100%;
+        order: 1;
+    }
+    // The list fits the width: the email goes (the filter still finds
+    // it), the positions get the room.
+    .day-order-customer,
+    .day-order-positions {
+        min-width: 0;
+    }
+    .day-order-customer {
+        width: 34%;
+    }
+    .day-order-email {
+        display: none;
+    }
+    .day-order-tick {
+        width: 3rem;
+    }
+    // The date and the actions need the row.
+    .day-title-week {
+        display: none;
+    }
+    // The switch of the views starts the toolbar, the figures get a line of
+    // their own under it.
+    .section-toolbar .view-switch {
+        margin-right: auto;
+    }
+    .section-toolbar .section-toolbar-figures {
+        order: 1;
+        flex: 1 1 100%;
+    }
+    // In the layer the month and its close button share the first line,
+    // the switch and the arrows go to the next.
+    .day-calendar-head:has(.day-calendar-close) {
+        flex-wrap: wrap;
+
+        .day-calendar-month {
+            flex-basis: calc(100% - 3rem);
+        }
+        .day-calendar-close {
+            order: 1;
+        }
+        .btn-group {
+            order: 2;
+        }
+    }
+    .day-info-wide {
+        grid-column: 1 / -1;
+    }
+    .day-products-fill {
+        width: 7rem;
     }
     .production-card-header {
-        gap: .25rem .5rem;
-        padding: .375rem .75rem;
-    }
-    .production-card-title {
-        flex: 1 1 0;
         gap: .5rem;
-        min-width: 0;
-    }
-    .production-card-chevron {
-        flex-basis: .75rem;
-        font-size: 1rem;
-    }
-    .production-card-qty {
-        min-width: 0;
-        font-size: 1.25rem;
-    }
-    .production-card-weight {
-        min-width: 0;
-        font-size: .9375rem;
-    }
-    .production-card-name {
-        gap: .5rem;
-        font-size: 1rem;
-    }
-    .production-card-total {
-        font-size: .8125rem;
+        padding: .5rem .5rem .5rem .625rem;
     }
     .production-card .card-body {
         padding: .75rem;
     }
     .production-step {
         padding: .5rem;
+    }
+}
+
+// A narrow card of the plan, on a phone or beside the open sidebar of a
+// tablet, has two lines: the name, under it the weight of a piece and of
+// all, the number of pieces in front of both in a column of its own, so the
+// names of all cards start at the same place. By the width of the card, not
+// of the window.
+.production-card-header {
+    container: production-card / inline-size;
+}
+@container production-card (max-width: 36rem) {
+    .production-card-title {
+        display: grid;
+        flex: 1 1 0;
+        grid-template-columns: .75rem 2.75rem auto minmax(0, 1fr);
+        align-items: baseline;
+        gap: .0625rem .5rem;
+        min-width: 0;
+    }
+    .production-card-chevron {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+        align-self: center;
+        font-size: 1rem;
+    }
+    .production-card-qty {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: center;
+        min-width: 0;
+        font-size: 1.25rem;
+    }
+    .production-card-name,
+    .production-card-product {
+        display: contents;
+    }
+    .production-card-product-name {
+        grid-row: 1;
+        grid-column: 3 / -1;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.25;
+        text-transform: uppercase;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+    .production-card-weight {
+        grid-row: 2;
+        grid-column: 3;
+        min-width: 0;
+        font-size: .875rem;
+    }
+    .production-card-total {
+        grid-row: 2;
+        grid-column: 4;
+        font-size: .8125rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .production-progress {
+        grid-row: 3;
+        grid-column: 3 / -1;
+        flex: none;
+        margin-top: .25rem;
+    }
+    .production-card-actions {
+        flex: 0 0 auto;
+        gap: .375rem;
     }
 }
 
@@ -1859,8 +3593,23 @@ i.step-check-all {
         box-shadow: none;
         border: 1px solid $gray-400;
     }
+    // One point of sale per page, its table may run over several pages
+    // with the header on each.
+    [data-pickup-section] + [data-pickup-section] {
+        break-before: page;
+    }
+    .delivery-bill-table tr,
+    .day-ingredients tr {
+        break-inside: avoid;
+    }
+    .day-ingredients-category {
+        break-after: avoid;
+    }
+    .delivery-bill-title,
+    .delivery-bill-summary {
+        break-after: avoid;
+    }
     .production-card-actions,
-    .production-stat-states,
     .production-instructions:not([open]) {
         display: none !important;
     }
@@ -1889,24 +3638,1942 @@ i.step-check-all {
 }
 
 // Product form: the fields in sections, each a white panel with its title.
-.product-form {
-    max-width: 60rem;
+// The forms of the workshop (workshop/form_base.html): the fields in white
+// cards under the head of the page, then the button that saves and the
+// quiet way back.
+.form-page {
+    max-width: 72rem;
 
+    &.form-page-narrow {
+        max-width: 40rem;
+    }
     .form-section {
         margin-bottom: 1rem;
         padding: 1rem 1.25rem .25rem;
         background-color: $white;
-        border-radius: .75rem;
+        border-radius: $border-radius;
+        box-shadow: $box-shadow-sm;
 
         .form-section-title {
             margin-bottom: .75rem;
-            font-size: 1.125rem;
-            font-weight: 700;
+            font-size: 1.0625rem;
+            font-weight: 600;
         }
     }
+    // Two cards side by side where there is room, e.g. the fields of a
+    // point of sale and its map.
+    .form-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+        gap: 0 1rem;
+        align-items: start;
+
+        .form-section {
+            padding-bottom: 1rem;
+        }
+    }
+    // A wide grid of fields scrolls in its card, not the page.
+    .form-scroll {
+        overflow-x: auto;
+
+        .formset > .row {
+            flex-wrap: nowrap;
+            min-width: max-content;
+        }
+        .formset .col {
+            min-width: 9rem;
+        }
+    }
+    // A select2 field keeps to its column.
+    .select2-container {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+    .form-hint {
+        color: $text-muted;
+        font-size: .875rem;
+    }
+    .form-facts {
+        margin-bottom: .75rem;
+        color: $text-muted;
+
+        i {
+            margin-right: .25rem;
+        }
+    }
+    .form-add-row {
+        padding-bottom: .75rem;
+    }
+    // The end of a form: the way back, then the button that saves, at
+    // the end of the line under the cards.
     .form-actions {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         gap: .5rem;
+        margin-top: 1.25rem;
         margin-bottom: 2rem;
+
+        .btn {
+            min-width: 7.5rem;
+        }
     }
+    &.form-page-medium {
+        max-width: 44rem;
+    }
+    // What a form is about and doesn't change: label over value, side by
+    // side, above the fields.
+    .form-summary {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid $gray-200;
+    }
+    .form-summary-item {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .form-summary-label {
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .form-summary-value {
+        color: $body-color;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        text-decoration: none;
+
+        i {
+            margin-right: .25rem;
+            color: $primary;
+            font-size: .875em;
+        }
+    }
+    a.form-summary-value:hover {
+        color: $primary;
+    }
+    .form-summary-note {
+        color: $text-muted;
+        font-size: .8125rem;
+        overflow-wrap: anywhere;
+    }
+    // Rows of a form that can be added and removed, e.g. the positions of
+    // an order: the labels once above the rows, a quiet button removes one.
+    .form-rows-head,
+    .form-row-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 7rem 2.5rem;
+        gap: .5rem;
+        align-items: start;
+    }
+    .form-rows-head {
+        margin-bottom: .25rem;
+        color: $text-muted;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .form-row-line {
+        margin-bottom: .5rem;
+
+        &[hidden] {
+            display: none;
+        }
+        .form-row-field {
+            margin: 0;
+        }
+    }
+    .form-row-remove {
+        height: calc(#{$input-height});
+        padding: 0;
+
+        i {
+            color: $text-muted;
+        }
+    }
+    .form-add-row {
+        padding-top: .25rem;
+
+        .btn i {
+            margin-right: .25rem;
+        }
+    }
+}
+@include media-breakpoint-down(md) {
+    .form-page .form-actions .btn,
+    .form-page .form-add-row .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    // On a phone the two buttons share the row.
+    .form-page .form-actions .btn {
+        flex: 1 1 0;
+    }
+    .form-page .form-row-remove {
+        height: 2.75rem;
+    }
+}
+
+// Dashboard: what is next, what needs the baker, how it is going. The cards
+// and labels of the day pages. The one filled button is the step the next
+// day is at, adding a day is the quiet button of the head.
+.dashboard-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: .25rem;
+    margin-bottom: .75rem;
+}
+.dashboard-title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+// Beside the greeting today and its week with the quiet way to the shop.
+// Narrow, they go under it.
+.dashboard-head-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+.dashboard-today {
+    color: $text-muted;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.dashboard-muted {
+    color: $text-muted;
+    font-weight: 400;
+}
+// Two rows of two cards, so the page fits on one screen: the next day
+// (two thirds) with the things to do, then the next days with the key
+// figures (five to seven, the chart needs the room). Narrower, every card
+// gets its own row and keeps its own height.
+.dashboard {
+    container: dashboard / inline-size;
+}
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: .75rem;
+}
+@container dashboard (min-width: 60rem) {
+    .dashboard-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        align-items: stretch;
+    }
+    .dashboard-next {
+        grid-column: span 8;
+    }
+    .dashboard-todos {
+        grid-column: span 4;
+        // The next day sets the height of the row, a long list scrolls
+        // inside the card instead of making the row taller.
+        height: 0;
+        min-height: 100%;
+    }
+    .dashboard-days {
+        grid-column: span 5;
+    }
+    .dashboard-figures {
+        grid-column: span 7;
+    }
+}
+.dashboard-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: .875rem 1rem 1rem;
+    background-color: $white;
+    border-radius: $border-radius;
+    box-shadow: $box-shadow-sm;
+    container-type: inline-size;
+}
+// The title of a card, quiet like the headings of the doughs, with its icon
+// in the brand colour.
+.dashboard-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 0 .625rem;
+    color: $text-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+
+    > i {
+        color: $primary;
+        font-size: .875rem;
+    }
+}
+.dashboard-count {
+    padding: .0625rem .5rem;
+    color: $body-color;
+    font-weight: 500;
+    letter-spacing: 0;
+    background-color: rgba($black, .08);
+    border-radius: 50rem;
+}
+// The next production day is the main card: its edge in the colour of its
+// phase like a production day of the calendar, a bigger date and its
+// figures as tiles.
+.dashboard-next {
+    padding-left: 1.125rem;
+    border-left: 4px solid $primary;
+
+    &.is-collecting {
+        border-left-color: $secondary;
+    }
+    &.is-handing_out {
+        border-left-color: $warning;
+    }
+    &.is-produced {
+        border-left-color: $success;
+    }
+}
+.dashboard-next-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-bottom: .75rem;
+}
+.dashboard-next-date {
+    color: $body-color;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+    }
+}
+.dashboard-next-relative {
+    color: $text-muted;
+    font-size: 1rem;
+}
+.dashboard-phase {
+    font-size: .8125rem;
+    font-weight: 600;
+}
+// A figure as a small tile on the warm page colour: its label with a muted
+// icon over the number.
+.dashboard-tiles {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+}
+.dashboard-tile {
+    display: flex;
+    flex-direction: column;
+    gap: .0625rem;
+    min-width: 0;
+    padding: .5rem .75rem;
+    background-color: rgba($light, .55);
+    border-radius: $border-radius;
+
+    dt {
+        color: $text-muted;
+        font-size: .8125rem;
+        font-weight: 400;
+        line-height: 1.3;
+
+        i {
+            margin-right: .125rem;
+            opacity: .75;
+        }
+    }
+    dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+.dashboard-tile-progress {
+    display: flex;
+    height: .25rem;
+    margin-top: .375rem;
+    background-color: rgba($black, .08);
+}
+// Two tiles in a row on a phone, three where there is room.
+.dashboard-next-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: .875rem;
+
+    dd {
+        font-size: 1.0625rem;
+    }
+}
+@container (min-width: 30rem) {
+    .dashboard-next-figures {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+.dashboard-next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.25rem;
+}
+// A way to another page: a quiet text link like the way back to the
+// current day.
+.dashboard-link {
+    color: $body-color;
+    font-size: .875rem;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: rgba($text-muted, .4);
+    text-underline-offset: .2em;
+
+    i {
+        color: $primary;
+    }
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+        text-decoration-color: currentColor;
+    }
+}
+.dashboard-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .75rem;
+
+    p {
+        margin: 0;
+        color: $text-muted;
+    }
+}
+// The things to do: a round tick to take an item off, the rest of the row
+// leads to where it gets done. Nothing to do is one slim line.
+.dashboard-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 -.25rem;
+    padding: 0 .25rem;
+    overflow-y: auto;
+    list-style: none;
+}
+.dashboard-todo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    & + & {
+        border-top: 1px solid rgba($dark, .08);
+    }
+    form {
+        flex: 0 0 auto;
+    }
+}
+.dashboard-tick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    color: transparent;
+    font-size: .625rem;
+    background-color: $white;
+    border: 1.5px solid $gray-400;
+    border-radius: 50%;
+    transition: color .15s, border-color .15s, background-color .15s;
+
+    &:hover,
+    &:focus-visible {
+        color: $success;
+        border-color: $success;
+    }
+    &:active {
+        color: $white;
+        background-color: $success;
+    }
+}
+.dashboard-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 2.75rem;
+    padding: .5rem;
+    color: $body-color;
+    font-size: .9375rem;
+    text-decoration: none;
+    border-radius: $border-radius-sm;
+
+    &:hover,
+    &:focus-visible {
+        color: $body-color;
+        background-color: mix($primary, $white, 8%);
+    }
+}
+// A thing to do is one short line: the day, then what is missing.
+.dashboard-todo-link {
+    flex: 1 1 auto;
+    gap: .5rem;
+    min-width: 0;
+    min-height: 2rem;
+    padding: .25rem .375rem;
+    font-size: .8125rem;
+    line-height: 1.35;
+}
+.dashboard-todo-icon {
+    flex: 0 0 auto;
+}
+.dashboard-todo-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.dashboard-chevron {
+    flex: 0 0 auto;
+    color: $text-muted;
+    font-size: .75rem;
+}
+.dashboard-done {
+    margin: 0;
+    color: $text-muted;
+}
+// Nothing to do: one slim line where the card has a row of its own, a calm
+// centred check beside the next day.
+.dashboard-todos.is-done {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem 1rem;
+    padding-top: .625rem;
+    padding-bottom: .625rem;
+
+    .dashboard-label {
+        margin: 0;
+    }
+    .dashboard-done i {
+        color: $success;
+    }
+    .dashboard-task-add {
+        flex-basis: 100%;
+    }
+}
+@container dashboard (min-width: 60rem) {
+    .dashboard-todos.is-done {
+        flex-direction: column;
+        align-items: stretch;
+        padding-top: .875rem;
+        padding-bottom: 1rem;
+
+        .dashboard-label {
+            margin-bottom: .625rem;
+        }
+        .dashboard-task-add {
+            flex-basis: auto;
+        }
+        .dashboard-done {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+
+            i {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 2.5rem;
+                height: 2.5rem;
+                font-size: 1.125rem;
+                background-color: rgba($black, .06);
+                border-radius: 50%;
+            }
+        }
+    }
+}
+// An own task: the same row without a link, who wrote it quietly after the
+// text, a long text wraps.
+.dashboard-todo.is-task .dashboard-row {
+    &:hover {
+        background: none;
+    }
+}
+.dashboard-todo-note {
+    color: $text-muted;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+// Adding a task: a quiet field at the foot of the card, Enter adds it.
+.dashboard-task-add {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    margin-top: .375rem;
+    padding-top: .375rem;
+    color: $text-muted;
+    border-top: 1px solid rgba($dark, .08);
+
+    > i {
+        flex: 0 0 auto;
+        width: 1.25rem;
+        font-size: .75rem;
+        text-align: center;
+    }
+}
+.dashboard-task-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    padding: .25rem .375rem;
+    color: $body-color;
+    font-size: .8125rem;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: $border-radius-sm;
+
+    &::placeholder {
+        color: $text-muted;
+    }
+    &:hover {
+        background-color: rgba($light, .55);
+    }
+    &:focus {
+        background-color: $white;
+        border-color: mix($primary, $gray-300, 45%);
+        outline: none;
+        box-shadow: 0 0 0 .2rem rgba($primary, .15);
+    }
+    &[aria-invalid="true"] {
+        border-color: $danger;
+    }
+}
+.dashboard-task-submit {
+    --bs-btn-padding-y: .125rem;
+    --bs-btn-padding-x: .5rem;
+    flex: 0 0 auto;
+}
+.dashboard-task-error {
+    flex: 1 0 100%;
+    margin: 0 0 0 1.75rem;
+    color: $danger;
+    font-size: .75rem;
+}
+// The next days in the look of the week strip: weekday small, date bold,
+// the brand edge and the tint of the chips on hover. Every row has the date
+// and its numbers on one line and the bar of the sold share over the whole
+// width under it. The list is a grid and every row a subgrid of it, so
+// orders, revenue and percent keep their columns in all rows; a day without
+// revenue keeps its empty cell.
+.dashboard-days-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    row-gap: .3125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+    }
+}
+.dashboard-day {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    column-gap: .875rem;
+    row-gap: .3125rem;
+    padding: .375rem .75rem .5rem .625rem;
+    color: $body-color;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    background-color: rgba($light, .55);
+    border-left: 3px solid $primary;
+    border-radius: $border-radius;
+    transition: background-color .15s;
+
+    &:hover,
+    &:focus-visible {
+        color: $body-color;
+        background-color: mix($primary, $white, 10%);
+    }
+}
+.dashboard-day-date {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    grid-row: 1;
+    grid-column: 1;
+    white-space: nowrap;
+}
+.dashboard-day-weekday {
+    color: $text-muted;
+    font-size: .75rem;
+}
+.dashboard-day-number {
+    font-weight: 700;
+}
+.dashboard-day-sold {
+    grid-row: 2;
+    grid-column: 1 / -1;
+
+    .progress {
+        height: .375rem;
+        background-color: rgba($black, .08);
+    }
+}
+.dashboard-day-percent,
+.dashboard-day-orders,
+.dashboard-day-sales {
+    grid-row: 1;
+    color: $text-muted;
+    white-space: nowrap;
+    text-align: right;
+}
+.dashboard-day-orders {
+    grid-column: 2;
+
+    i {
+        font-size: .75rem;
+    }
+}
+// As wide as two digits, so the baskets stand under each other too.
+.dashboard-day-count {
+    display: inline-block;
+    min-width: 2ch;
+}
+.dashboard-day-sales {
+    grid-column: 3;
+}
+.dashboard-day-percent {
+    grid-column: 4;
+    min-width: 3.25rem;
+}
+.dashboard-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: auto;
+    padding-top: .75rem;
+}
+// Key figures: tiles with the change to last week as a chip with an arrow.
+// Two by two above the chart, four in a row on a wide card of its own. A
+// tile spans three rows of the grid (label, number, change), so the numbers
+// of a row line up when a label takes two lines.
+.dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+    margin-bottom: .5rem;
+
+    .dashboard-tile {
+        display: grid;
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+        row-gap: .0625rem;
+        align-content: start;
+        margin-bottom: .5rem;
+    }
+    dt {
+        align-self: end;
+    }
+}
+@container (min-width: 52rem) {
+    .dashboard-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+.dashboard-tile .dashboard-kpi-value {
+    font-size: 1.25rem;
+    line-height: 1.25;
+}
+.dashboard-tile dd.dashboard-muted,
+.dashboard-tile dd .dashboard-muted {
+    font-size: .8125rem;
+    font-weight: 400;
+}
+.dashboard-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .0625rem .5rem;
+    color: $text-muted;
+    font-size: .75rem;
+    font-weight: 600;
+    background-color: rgba($black, .06);
+    border-radius: 50rem;
+
+    i {
+        font-size: .6875rem;
+    }
+    &.is-up {
+        color: $success;
+    }
+    &.is-down {
+        color: $danger;
+    }
+    + .dashboard-muted {
+        white-space: nowrap;
+    }
+}
+// Orders and revenue per week: a quiet bar per week for its orders, this
+// week's stronger, and over them the line of the revenue with a soft area,
+// each on its own scale. The SVG stretches to the card, its strokes keep
+// their width. Points and week numbers are HTML over it, so they don't
+// stretch. Each week is a button over its whole column on top: hover, focus
+// or a tap shows its popover (project.js). Only this week's value is
+// written, the others are in the popovers.
+.dashboard-chart {
+    margin: 0;
+}
+.dashboard-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    margin-bottom: 1rem;
+}
+.dashboard-chart-title {
+    font-size: .875rem;
+    font-weight: 600;
+
+    i {
+        margin-right: .25rem;
+        color: $primary;
+    }
+}
+.dashboard-chart-plot {
+    --chart-height: 7.5rem;
+    position: relative;
+    height: var(--chart-height);
+    margin-bottom: 1.5rem;
+}
+.dashboard-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    color: $text-muted;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.dashboard-legend-bar {
+    width: .625rem;
+    height: .625rem;
+    background-color: mix($primary, $white, 30%);
+    border-radius: 2px;
+}
+.dashboard-legend-line {
+    width: 1rem;
+    height: 2px;
+    margin-left: .5rem;
+    background-color: $primary;
+}
+.dashboard-chart-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+.dashboard-chart-bars {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: end;
+    pointer-events: none;
+}
+.dashboard-chart-bar {
+    margin: 0 24%;
+    background-color: mix($primary, $white, 22%);
+    border-radius: 3px 3px 0 0;
+
+    &.is-current {
+        background-color: mix($primary, $white, 42%);
+    }
+}
+.dashboard-chart-grid {
+    stroke: rgba($dark, .1);
+    stroke-dasharray: 3 3;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.dashboard-chart-base {
+    stroke: rgba($dark, .25);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.dashboard-chart-area {
+    fill: rgba($primary, .05);
+}
+.dashboard-chart-line {
+    fill: none;
+    stroke: $primary;
+    stroke-linejoin: round;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+.dashboard-chart-grid-label {
+    position: absolute;
+    left: 0;
+    padding: 0 .25rem .125rem 0;
+    color: $text-muted;
+    font-size: .6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    background-color: rgba($white, .8);
+    transform: translateY(-100%);
+    pointer-events: none;
+}
+.dashboard-chart-weeks {
+    position: absolute;
+    inset: 0 0 -1.5rem;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.dashboard-chart-week {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: $border-radius-sm;
+
+    &:hover,
+    &:focus-visible {
+        background-color: rgba($primary, .06);
+        outline: none;
+    }
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px rgba($primary, .5);
+    }
+}
+.dashboard-chart-value {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding-bottom: .375rem;
+    color: $primary;
+    font-size: .75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 0 3px $white, 0 0 3px $white;
+    transform: translateX(-50%);
+}
+.dashboard-chart-point {
+    position: absolute;
+    top: calc(var(--chart-height) * var(--y) / 100);
+    left: 50%;
+    width: .5rem;
+    height: .5rem;
+    background-color: $white;
+    border: 2px solid $primary;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform .15s;
+
+    .dashboard-chart-week:not(.has-value) & {
+        border-color: rgba($dark, .3);
+    }
+    .dashboard-chart-week.is-current & {
+        width: .75rem;
+        height: .75rem;
+        background-color: $primary;
+        border-color: $white;
+        box-shadow: 0 0 0 2px $primary;
+    }
+    .dashboard-chart-week:hover &,
+    .dashboard-chart-week:focus-visible & {
+        transform: translate(-50%, -50%) scale(1.35);
+    }
+}
+.dashboard-chart-week-number {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    color: $text-muted;
+    font-size: .6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5rem;
+    text-align: center;
+
+    .is-current & {
+        color: $primary;
+        font-weight: 700;
+    }
+}
+// The popover of a week: its days, the revenue and orders, its products.
+.dashboard-tip-figures {
+    margin-bottom: .25rem;
+    color: $text-muted;
+
+    strong {
+        color: $body-color;
+    }
+}
+
+// The lists of the workshop (workshop/list_base.html): the title with the
+// one action that adds an entry, a toolbar with the search and the filters,
+// then the table as a card with its pages under it. Only the table scrolls
+// sideways, the head and the toolbar stay where they are.
+.list-page {
+    min-width: 0;
+}
+.list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin: .5rem 0 .875rem;
+
+    .list-title {
+        min-width: 0;
+        margin: 0;
+        font-size: 1.75rem;
+        overflow-wrap: anywhere;
+    }
+    .action-bar {
+        flex-wrap: nowrap;
+        margin-left: auto;
+    }
+}
+.list-toolbar {
+    justify-content: flex-start;
+
+    .list-search {
+        margin-right: 0;
+    }
+    .list-filters {
+        gap: .5rem;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    .list-filter {
+        margin: 0;
+    }
+    .list-filter .form-select {
+        width: auto;
+        max-width: 13rem;
+    }
+    .list-filter-count:empty,
+    .list-reset:empty {
+        display: none;
+    }
+}
+// The actions of a list are in its head, apart from the search and the
+// filters: the downloads of what is filtered, the button that adds an
+// entry and the menu.
+.list-head-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: .5rem;
+    margin-left: auto;
+
+    .list-export:empty {
+        display: none;
+    }
+}
+@include media-breakpoint-up(lg) {
+    // Where there is room the filters are in the row, the button that
+    // opens them is gone.
+    .list-toolbar .list-filters.collapse {
+        display: flex;
+    }
+}
+@include media-breakpoint-down(lg) {
+    // Beside the open sidebar of a tablet and on a phone the filters open
+    // under their button, one per row.
+    .list-toolbar {
+        .list-filters {
+            flex: 1 1 100%;
+            order: 1;
+        }
+        .list-filters.show,
+        .list-filters.collapsing {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+        }
+        .list-filter .form-select {
+            width: 100%;
+            max-width: none;
+        }
+    }
+}
+.list-card {
+    padding: 0;
+    overflow: hidden;
+}
+.list-table {
+    --bs-table-bg: #{$white};
+
+    th,
+    td {
+        padding: .625rem .75rem;
+        white-space: nowrap;
+    }
+    td {
+        vertical-align: middle;
+    }
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+    thead th a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: $primary;
+        }
+    }
+    // The column the list is sorted by, with the direction.
+    thead th.asc a,
+    thead th.desc a {
+        color: $primary;
+    }
+    thead th.asc a::after {
+        content: " ↑";
+    }
+    thead th.desc a::after {
+        content: " ↓";
+    }
+    .col-number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    // A long name wraps, down to a width that still reads.
+    .col-name {
+        min-width: 11rem;
+        white-space: normal;
+    }
+    // Free text takes the room it needs and wraps.
+    .col-wrap {
+        min-width: 9rem;
+        white-space: normal;
+    }
+    // The ⋮ menu of a row stays at the edge while the table scrolls under
+    // it. The open menu lies over the cells of the rows below.
+    .col-actions {
+        position: sticky;
+        right: 0;
+        width: 1%;
+        padding-top: .25rem;
+        padding-bottom: .25rem;
+        text-align: right;
+        // What scrolls under it fades out at its edge.
+        background: linear-gradient(to right, rgba($white, 0), $white .5rem);
+    }
+    tr:has(.dropdown-menu.show) .col-actions {
+        z-index: 2;
+    }
+    // Long names of products wrap, down to a width that still reads.
+    .order-positions {
+        min-width: 12rem;
+        white-space: normal;
+    }
+}
+.cell-truncate {
+    display: inline-block;
+    max-width: 26rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+.list-check {
+    color: $success;
+}
+// A yes of a row, where a column of ticks and crosses would be noise.
+.list-chip {
+    display: inline-block;
+    padding: .0625rem .5rem;
+    color: $body-color;
+    font-size: .75rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    border: 1px solid $gray-300;
+    border-radius: 50rem;
+}
+.row-actions {
+    display: inline-block;
+
+    > .btn {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border-color: transparent;
+        background-color: transparent;
+
+        &:hover,
+        &.show {
+            border-color: $gray-300;
+            background-color: mix($primary, $white, 8%);
+        }
+        i {
+            color: $text-muted;
+        }
+    }
+}
+.list-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin-top: .75rem;
+
+    .btn {
+        --bs-btn-padding-y: #{$btn-padding-y-sm};
+        --bs-btn-padding-x: #{$btn-padding-x-sm};
+        --bs-btn-font-size: #{$btn-font-size-sm};
+        --bs-btn-border-radius: #{$btn-border-radius-sm};
+        min-width: 2.25rem;
+        font-variant-numeric: tabular-nums;
+
+        &.active {
+            color: $primary;
+            font-weight: 600;
+        }
+    }
+    .list-page-numbers {
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+    }
+    .list-page-gap,
+    .list-page-status {
+        color: $text-muted;
+        font-size: .875rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .list-page-status {
+        display: none;
+    }
+}
+@include media-breakpoint-down(md) {
+    // On a phone everything that is tapped is as high as a thumb: the
+    // search has the row.
+    .list-page {
+        .list-head .btn,
+        .list-toolbar .btn,
+        .list-toolbar .form-control,
+        .list-toolbar .form-select,
+        .list-toolbar .input-group-text,
+        .list-pagination .btn {
+            min-height: 2.75rem;
+            font-size: 1rem;
+        }
+        .list-head .btn,
+        .list-toolbar .btn,
+        .list-pagination .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .375rem;
+        }
+    }
+    .list-head .list-title {
+        font-size: 1.5rem;
+    }
+    // The search and its buttons share one row: the buttons are their
+    // icons, the filter with the number of the ones that are set.
+    .list-toolbar {
+        flex-wrap: wrap;
+
+        .list-search {
+            flex: 1 1 0;
+            width: auto;
+            min-width: 0;
+        }
+        .btn {
+            flex: 0 0 auto;
+            min-width: 2.75rem;
+        }
+    }
+    .list-page .list-button-label,
+    .list-export .dropdown-toggle::after {
+        display: none;
+    }
+    .row-actions > .btn {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+    .list-pagination {
+        justify-content: space-between;
+
+        .list-page-numbers {
+            display: none;
+        }
+        .list-page-status {
+            display: inline;
+        }
+        .list-page-step {
+            flex: 0 0 auto;
+            min-width: 6.5rem;
+        }
+    }
+}
+// The categories are a tree: a child is indented under its parent.
+.tree-name {
+    display: inline-block;
+}
+@for $depth from 2 through 6 {
+    .tree-depth-#{$depth} {
+        margin-left: ($depth - 1) * 1.5rem;
+    }
+}
+
+// The pages of an entry of the workshop (workshop/base.html): above the
+// title a quiet way back to its list, the title with at most one filled
+// button and a menu on the same line, then what the entry is as cards.
+.page-head {
+    margin-top: .5rem;
+
+    .page-head-row {
+        margin-top: 0;
+    }
+    .page-head-row {
+        margin-bottom: .25rem;
+    }
+    // The breadcrumbs under the title, nothing where a page has none.
+    .page-back {
+        margin-bottom: .875rem;
+
+        &:empty {
+            margin-bottom: .625rem;
+        }
+    }
+}
+// The way to a page: its list and, on the form of an entry, the entry.
+.page-back {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    color: $text-muted;
+    font-size: .875rem;
+    white-space: nowrap;
+
+    a {
+        min-width: 0;
+        overflow: hidden;
+        color: inherit;
+        text-decoration: none;
+        text-overflow: ellipsis;
+
+        &:hover {
+            color: $primary;
+        }
+    }
+    i {
+        flex: 0 0 auto;
+        font-size: .625em;
+        opacity: .7;
+    }
+    .page-crumb-current {
+        min-width: 0;
+        overflow: hidden;
+        color: $body-color;
+        text-overflow: ellipsis;
+    }
+}
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: .75rem;
+    align-items: start;
+
+    .day-pane-card + .day-pane-card {
+        margin-top: 0;
+    }
+}
+.detail-card {
+    padding: 1rem 1.25rem;
+}
+.detail-card-title,
+.detail-section-title {
+    margin: 0 0 .625rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.detail-section {
+    margin-top: 1.25rem;
+}
+.detail-section-figures {
+    margin-left: .375rem;
+    color: $text-muted;
+    font-size: .875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+// Label and value pairs, the label muted in front of its value and on a
+// phone above it.
+.detail-list {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) 1fr;
+    gap: .375rem 1.25rem;
+    margin: 0;
+    font-size: .9375rem;
+
+    dt {
+        color: $text-muted;
+        font-weight: 400;
+    }
+    dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+@include media-breakpoint-down(sm) {
+    .detail-list {
+        grid-template-columns: 1fr;
+        gap: 0;
+
+        dt {
+            font-size: .8125rem;
+        }
+        dd {
+            margin-bottom: .5rem;
+        }
+    }
+}
+@include media-breakpoint-down(md) {
+    .page-head .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+    }
+}
+// On a phone the head of a page is the bar beside the menu button: the
+// title of a list, or the way back of an entry with its title under it,
+// and the actions as their icons at the end.
+@include media-breakpoint-down(md) {
+    .list-page > .list-head,
+    .page-head {
+        margin-top: -3rem;
+    }
+    .list-page > .list-head,
+    .page-head > :first-child {
+        min-height: 3rem;
+        margin-bottom: .5rem;
+        padding-left: 2.75rem;
+    }
+    .list-head {
+        flex-wrap: nowrap;
+
+        .list-title {
+            font-size: 1.375rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .action-bar {
+            flex: 0 0 auto;
+        }
+        .action-label {
+            display: none;
+        }
+        .btn {
+            min-width: 2.75rem;
+        }
+    }
+}
+// A figure after the title of a page, e.g. the weight of a product.
+.page-title-figure {
+    color: $text-muted;
+    font-size: .625em;
+    font-weight: 400;
+    white-space: nowrap;
+}
+// The product page: what the product is as chips and label value pairs
+// beside its pictures, then the recipe.
+.product-facts {
+    .product-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .375rem;
+
+        &:not(:empty) {
+            margin-bottom: .75rem;
+        }
+        .list-chip i {
+            color: $text-muted;
+        }
+    }
+    .product-description {
+        max-width: 46rem;
+        margin: .75rem 0 0;
+        color: $text-muted;
+        font-size: .9375rem;
+    }
+    .product-media {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        align-items: flex-start;
+    }
+}
+// The pictures and the video of a product are tiles of one size, a click
+// shows them large.
+.product-media-thumb {
+    position: relative;
+    width: 6.5rem;
+    height: 6.5rem;
+    padding: 0;
+    overflow: hidden;
+    background-color: $gray-200;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius;
+    cursor: zoom-in;
+    transition: border-color .15s, box-shadow .15s;
+
+    img,
+    video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    &:hover,
+    &:focus-visible {
+        border-color: mix($primary, $gray-300, 60%);
+        box-shadow: $box-shadow-sm;
+    }
+    .product-media-play {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $white;
+        font-size: 1.25rem;
+        background-color: rgba($black, .3);
+    }
+}
+.media-modal {
+    .modal-content {
+        background: none;
+        border: 0;
+    }
+    .btn-close {
+        position: absolute;
+        top: -2.25rem;
+        right: 0;
+        opacity: .9;
+    }
+    .media-modal-body {
+        display: flex;
+        justify-content: center;
+
+        img,
+        video {
+            max-width: 100%;
+            max-height: calc(100vh - 6rem);
+            border-radius: $border-radius;
+        }
+    }
+}
+// The recipe: its key figures as a list of label and field, then the
+// ingredients under them.
+#recipe-figures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.recipe-figures-col {
+    max-width: 24rem;
+}
+// The recipe and its instructions are cards like the others of the page,
+// without the border of a Bootstrap card.
+.recipe-list.card {
+    border: 0;
+    box-shadow: $box-shadow-sm;
+}
+#add-ingredient .select2-container {
+    width: 100% !important;
+    min-width: 0;
+}
+// The positions of an order with their prices at the end of the line and
+// the sum under them.
+.detail-positions {
+    li {
+        display: flex;
+        align-items: baseline;
+        gap: .375rem;
+        padding: .25rem 0;
+    }
+    .quantity {
+        flex: 0 0 auto;
+        min-width: 2.25rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .detail-positions-price {
+        margin-left: auto;
+        color: $text-muted;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .detail-positions-sum {
+        margin-top: .25rem;
+        padding-top: .5rem;
+        font-weight: 600;
+        border-top: 1px solid $gray-200;
+
+        .detail-positions-price {
+            color: $body-color;
+        }
+    }
+}
+.form-page .form-actions .btn i {
+    margin-right: .25rem;
+}
+// An entry whose parts follow each other in one column, e.g. an order and
+// under it its positions.
+.detail-stack {
+    max-width: 44rem;
+}
+// The title of a card may start with an icon, its rows don't.
+.detail-card-title i {
+    margin-right: .25rem;
+    color: rgba($primary, .75);
+    font-size: .875em;
+}
+// The flours of a recipe with their share, read only.
+.flour-list {
+    margin: 0;
+    padding-top: calc(#{$input-padding-y-sm} + 1px);
+    font-size: $font-size-sm;
+    font-variant-numeric: tabular-nums;
+}
+// The product page has two tabs like a production day: the recipe the
+// bakery works on, and what the shop shows of the product. The most
+// important of that stays as chips under the title.
+.product-head-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin-left: .5rem;
+    font-weight: 400;
+    vertical-align: middle;
+
+    .list-chip {
+        background-color: $white;
+    }
+}
+.product-tab-content > .tab-pane,
+.page-tab-content > .tab-pane {
+    padding: 0;
+    background: none;
+}
+.product-tab-content #recipe-figures {
+    margin-top: 0;
+}
+// The products of a production day: product, maximum, group, whether it is
+// published and the button that removes the row. On a phone the product
+// has the row and the rest follows under it.
+.form-page .form-rows-day {
+    grid-template-columns: minmax(0, 1.5fr) 8rem minmax(0, 1fr) 8.5rem 2.5rem;
+
+    .form-row-check {
+        display: flex;
+        align-items: center;
+        gap: .375rem;
+        min-height: calc(#{$input-height});
+        margin: 0;
+        padding-left: 0;
+
+        input {
+            flex: 0 0 auto;
+            width: 1.125rem;
+            height: 1.125rem;
+            margin: 0;
+            accent-color: $primary;
+        }
+        .form-check-label {
+            font-size: $font-size-sm;
+        }
+    }
+    .form-row-errors {
+        grid-column: 1 / -1;
+        margin-top: -.25rem;
+    }
+}
+@include media-breakpoint-down(md) {
+    .form-page .form-rows-head.form-rows-day {
+        display: none;
+    }
+    .form-page .form-row-line.form-rows-day {
+        grid-template-columns: 5.5rem minmax(0, 1fr) 2.75rem;
+        padding-bottom: .5rem;
+        border-bottom: 1px solid $gray-200;
+
+        .form-row-product {
+            grid-column: 1 / -1;
+        }
+        .form-row-check {
+            grid-column: 1 / 3;
+        }
+        .form-row-remove {
+            grid-column: 3;
+            grid-row: 2 / 4;
+            align-self: center;
+        }
+    }
+}
+// The product of a row with its search looks like the fields beside it.
+.form-row-product .select2-container .select2-selection--single {
+    display: flex;
+    align-items: center;
+    height: calc(#{$input-height}) !important;
+    border-color: $input-border-color !important;
+    border-radius: $input-border-radius;
+
+    .select2-selection__rendered {
+        padding-left: $input-padding-x;
+    }
+}
+// The calendar of a date field in the colours of the workshop.
+.form-page .datepicker,
+.list-toolbar .datepicker {
+    .datepicker-cell.selected,
+    .datepicker-cell.selected:hover {
+        color: $white;
+        background-color: $primary;
+    }
+    .datepicker-cell.today:not(.selected) {
+        color: $body-color;
+        background-color: mix($primary, $white, 15%);
+    }
+    .datepicker-cell.focused:not(.selected) {
+        background-color: $gray-200;
+    }
+}
+// A production day that exists looks the same in every calendar of a date
+// field: bold with a dot under it. Where it can't be chosen again, in the
+// form of a day, the cursor says so.
+.datepicker-cell.day-exists,
+.datepicker-cell.day-taken {
+    position: relative;
+    color: $body-color;
+    font-weight: 600;
+
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: .25rem;
+        left: 50%;
+        width: .3125rem;
+        height: .3125rem;
+        margin-left: -.15625rem;
+        background-color: $primary;
+        border-radius: 50%;
+    }
+    &.selected::after {
+        background-color: $white;
+    }
+}
+.datepicker-cell.day-taken {
+    cursor: not-allowed;
+}
+// The calendars are the same size wherever they open.
+.form-page .datepicker-picker,
+.list-toolbar .datepicker-picker {
+    font-size: .9375rem;
+    font-weight: 400;
+}
+.list-toolbar .day-filter {
+    width: 11rem;
+    flex-wrap: nowrap;
+}
+@include media-breakpoint-down(lg) {
+    .list-toolbar .day-filter {
+        width: 100%;
+    }
+}
+// The calendar opens under its field, the icon in front of it is part of
+// the field.
+.day-picker-group,
+.day-filter {
+    position: relative;
+
+    .input-group-text {
+        color: $primary;
+        background-color: $white;
+    }
+    .form-control {
+        border-left: 0;
+        padding-left: 0;
+    }
+    .datepicker {
+        top: 100% !important;
+        left: 0 !important;
+    }
+}
+// Buttons that tick all or none of a list of checkboxes, at the end of the
+// line of its label.
+.form-check-toggle {
+    float: right;
+    margin-top: -.25rem;
+
+    .btn {
+        padding: 0 .25rem;
+    }
+}
+// The search of a select: the list is a card with the search field on top,
+// the line under the cursor in the tint of the brand colour.
+.select2-container--default {
+    .select2-dropdown {
+        min-width: 16rem;
+        overflow: hidden;
+        border: 1px solid $gray-300;
+        border-radius: $border-radius;
+        box-shadow: $box-shadow;
+    }
+    .select2-search--dropdown {
+        padding: .5rem;
+
+        .select2-search__field {
+            padding: .375rem .625rem;
+            border: 1px solid $gray-300;
+            border-radius: $border-radius-sm;
+            outline: 0;
+
+            &:focus {
+                border-color: mix($primary, $white, 50%);
+                box-shadow: 0 0 0 .2rem rgba($primary, .15);
+            }
+        }
+    }
+    .select2-results__option {
+        padding: .375rem .75rem;
+        font-size: .9375rem;
+    }
+    // Stronger than the stylesheet of select2, which is loaded after this.
+    .select2-results .select2-results__option[aria-selected=true] {
+        font-weight: 600;
+        background-color: $gray-100;
+    }
+    .select2-results .select2-results__option--highlighted[aria-selected] {
+        color: $primary;
+        background-color: mix($primary, $white, 12%);
+    }
+    .select2-selection--single .select2-selection__placeholder {
+        color: $input-placeholder-color;
+    }
+}
+.form-row-product .select2-container .select2-selection--single {
+    background-image: escape-svg($form-select-indicator);
+    background-repeat: no-repeat;
+    background-position: right .75rem center;
+    background-size: 16px 12px;
+
+    .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+}
+// A filter of a list with a search is as high as the selects beside it.
+.list-toolbar .list-filter .select2-container {
+    width: 13rem !important;
+    min-width: 0;
+
+    .select2-selection--single {
+        display: flex;
+        align-items: center;
+        height: calc(#{$input-height-sm}) !important;
+        font-size: $font-size-sm;
+        border-color: $input-border-color !important;
+        border-radius: $border-radius-sm;
+        background-image: escape-svg($form-select-indicator);
+        background-repeat: no-repeat;
+        background-position: right .5rem center;
+        background-size: 16px 12px;
+
+        .select2-selection__rendered {
+            padding-left: $input-padding-x-sm;
+            padding-right: 2.75rem;
+        }
+        .select2-selection__clear {
+            margin-right: 1.25rem;
+            color: $text-muted;
+        }
+    }
+}
+@include media-breakpoint-down(lg) {
+    .list-toolbar .list-filter .select2-container {
+        width: 100% !important;
+
+        .select2-selection--single {
+            height: 2.75rem !important;
+            font-size: 1rem;
+        }
+    }
+}
+// The points of sale of a production day scroll in their box where there
+// are many of them.
+.form-page #id_point_of_sales {
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+// A long address or a long name of what is deleted along breaks inside its
+// card instead of widening the page on a narrow phone.
+.detail-card,
+.delete-card {
+  overflow-wrap: anywhere;
+}
+
+// The positions of a shop order have up to five columns; on a phone the table
+// takes the full width of its card, the cells stand closer and the text is a
+// little smaller so the page does not move sideways.
+@media (max-width: 575.98px) {
+  .shop-order-table {
+    font-size: 0.875rem;
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+    width: calc(100% + 1.5rem);
+  }
+
+  .shop-order-table > :not(caption) > * > * {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+
+  .shop-order-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
 }

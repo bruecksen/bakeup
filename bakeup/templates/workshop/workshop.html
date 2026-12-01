@@ -1,18 +1,18 @@
 {% extends "workshop/base.html" %}
 {% load i18n %}
 
-{% load crispy_forms_tags %}
-{% load render_table from django_tables2 %}
+{% block title %}{% trans "Dashboard" %}{% endblock %}
 
-{% block title %}{% trans "Workshop" %}{% endblock %}
-
-{% block page_heading %}
-{% blocktranslate trimmed %}
-Hi {{ user }}, welcome to bakeup!
-{% endblocktranslate %}
+{% block page_header %}
+<div class="dashboard-head d-print-none">
+  <h1 class="dashboard-title">{{ greeting }}</h1>
+  <div class="dashboard-head-aside">
+    <span class="dashboard-today">{{ today.date|date:"l, j. F" }} · {% trans "CW" %} {{ today.week }}</span>
+    <a class="btn btn-surface btn-sm" href="/shop/" target="_blank" rel="noopener" title="{% trans 'View shop' %}" aria-label="{% trans 'View shop' %}"><i class="fas fa-shop" aria-hidden="true"></i><span class="d-none d-sm-inline"> {% trans "View shop" %}</span></a>
+  </div>
+</div>
 {% endblock %}
+
 {% block page_content %}
-  {% include "workshop/includes/dashboard.html" %}
-
-
+{% include "workshop/includes/dashboard.html" %}
 {% endblock %}

@@ -1,0 +1,60 @@
+{% load i18n %}
+<div class="day-calendar{% if calendar.is_week %} is-week{% endif %}">
+  <div class="day-calendar-head">
+    <span class="day-calendar-month">{% if calendar.is_week %}{% trans "CW" %} {{ calendar.week_number }} <small class="text-muted">{{ calendar.week_start|date:"j. N" }} – {{ calendar.week_end|date:"j. N Y" }}</small>{% else %}{{ calendar.month|date:"F Y" }}{% endif %}</span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'View' %}">
+      <a class="btn btn-sm btn-surface{% if not calendar.is_week %} active{% endif %}" href="{{ calendar.month_view_url }}"{% if not calendar.is_week %} aria-current="true"{% endif %}
+        hx-get="{{ calendar.month_view_url }}" hx-target="closest .day-calendar" hx-select=".day-calendar" hx-swap="outerHTML"{% if not calendar.mode %} hx-push-url="true"{% endif %}>{% trans "Month" %}</a>
+      <a class="btn btn-sm btn-surface{% if calendar.is_week %} active{% endif %}" href="{{ calendar.week_view_url }}"{% if calendar.is_week %} aria-current="true"{% endif %}
+        hx-get="{{ calendar.week_view_url }}" hx-target="closest .day-calendar" hx-select=".day-calendar" hx-swap="outerHTML"{% if not calendar.mode %} hx-push-url="true"{% endif %}>{% trans "Week" %}</a>
+    </div>
+    <div class="btn-group btn-group-sm" role="group">
+      <a class="btn btn-sm btn-surface" href="{{ calendar.previous_url }}" aria-label="{{ calendar.previous_label }}"
+        hx-get="{{ calendar.previous_url }}" hx-target="closest .day-calendar" hx-select=".day-calendar" hx-swap="outerHTML"{% if not calendar.mode %} hx-push-url="true"{% endif %}><i class="fas fa-chevron-left"></i></a>
+      <a class="btn btn-sm btn-surface" href="{{ calendar.today_url }}"
+        hx-get="{{ calendar.today_url }}" hx-target="closest .day-calendar" hx-select=".day-calendar" hx-swap="outerHTML"{% if not calendar.mode %} hx-push-url="true"{% endif %}>{% trans "Today" %}</a>
+      <a class="btn btn-sm btn-surface" href="{{ calendar.next_url }}" aria-label="{{ calendar.next_label }}"
+        hx-get="{{ calendar.next_url }}" hx-target="closest .day-calendar" hx-select=".day-calendar" hx-swap="outerHTML"{% if not calendar.mode %} hx-push-url="true"{% endif %}><i class="fas fa-chevron-right"></i></a>
+    </div>
+    {% if calendar.mode == "overlay" %}
+    <button type="button" class="btn-close day-calendar-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+    {% endif %}
+  </div>
+  <div class="day-calendar-grid">
+    {% if not calendar.is_week %}
+    {% for weekday in calendar.weekdays %}
+    <div class="day-calendar-weekday">{{ weekday }}</div>
+    {% endfor %}
+    {% endif %}
+    {% for week in calendar.weeks %}
+    {% for cell in week %}
+    {% if cell.day %}
+    <a href="{{ cell.url }}" class="day-calendar-cell has-day{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}"{% if calendar.mode and calendar.target %} hx-get="{{ cell.url }}" hx-target="{{ calendar.target }}" hx-select="{{ calendar.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if cell.is_selected %} aria-current="date"{% endif %}{% if cell.products and not calendar.is_week %} data-popover-tip{% endif %}>
+      <span class="day-calendar-date">{% if calendar.is_week %}<span class="day-calendar-weekday-name">{{ cell.date|date:"D" }}</span> {% endif %}{{ cell.date.day }}{% if calendar.is_week %}.{% endif %}</span>
+      {% if cell.is_today %}<span class="day-calendar-today">{% trans "Today" %}</span>{% endif %}
+      {% if cell.state_label %}<span class="badge rounded-pill {{ cell.state_css_class }}">{{ cell.state_label }}</span>{% endif %}
+      <span class="day-calendar-info">{% blocktranslate count counter=cell.day.orders %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</span>
+      <span class="progress day-calendar-progress" role="progressbar" aria-label="{% trans 'Sold in shop' %}" aria-valuenow="{{ cell.sold_percent }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ cell.sold_percent }}%"></span></span>
+      {% if calendar.is_week %}
+      <span class="day-calendar-products">
+        {% for product in cell.products %}
+        <span class="day-calendar-product"><span class="day-calendar-product-qty">{{ product.ordered }}<span class="text-muted"> / {{ product.max }}</span></span> <span class="day-calendar-product-name">{{ product.name }}</span></span>
+        {% endfor %}
+      </span>
+      {% elif cell.products %}
+      {% include "workshop/includes/day_products_tip.html" with date=cell.date products=cell.products %}
+      {% endif %}
+    </a>
+    {% else %}
+    <div class="day-calendar-cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}">
+      <span class="day-calendar-date">{% if calendar.is_week %}<span class="day-calendar-weekday-name">{{ cell.date|date:"D" }}</span> {% endif %}{{ cell.date.day }}{% if calendar.is_week %}.{% endif %}</span>
+      {% if cell.is_today %}<span class="day-calendar-today">{% trans "Today" %}</span>{% endif %}
+      {% if cell.can_add and calendar.can_add_day %}
+      <a class="day-calendar-add" href="{% url 'workshop:production-day-add' %}?day_of_sale={{ cell.date|date:'Y-m-d' }}" aria-label="{% trans 'Add production day' %} {{ cell.date|date:'SHORT_DATE_FORMAT' }}"><i class="fas fa-plus"></i></a>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+  </div>
+</div>
