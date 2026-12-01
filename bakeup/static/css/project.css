@@ -19750,3 +19750,19 @@ i.step-check-all {
   margin-right: 4px;
   margin-right: 0.25rem;
 }
+
+.detail-stack {
+  max-width: 704px;
+  max-width: 44rem;
+}
+
+.detail-list-icons dt i,
+.detail-card-title i {
+  margin-right: 4px;
+  margin-right: 0.25rem;
+  color: rgba(205, 102, 70, 0.75);
+}
+
+.detail-card-title i {
+  font-size: 0.875em;
+}

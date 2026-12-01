@@ -5206,3 +5206,17 @@ i.step-check-all {
 .form-page .form-actions .btn i {
     margin-right: .25rem;
 }
+// An entry whose parts follow each other in one column, e.g. an order and
+// under it its positions.
+.detail-stack {
+    max-width: 44rem;
+}
+// Labels that start with their icon.
+.detail-list-icons dt i,
+.detail-card-title i {
+    margin-right: .25rem;
+    color: rgba($primary, .75);
+}
+.detail-card-title i {
+    font-size: .875em;
+}
