@@ -1812,12 +1812,6 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
             border-bottom-color: $primary;
         }
     }
-    // The row sits on the page colour, which is the one of the light badge.
-    .badge {
-        color: inherit !important;
-        font-weight: 500;
-        background-color: rgba($black, .08) !important;
-    }
 }
 // A pane of the day page is its toolbar on the page, where the buttons stand
 // out, and under it the content as a card.
@@ -1834,6 +1828,13 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     & + & {
         margin-top: .75rem;
     }
+}
+// The plan is fetched after the day page loaded, a tap on its tab before it
+// is there shows that it is on its way.
+.day-pane-loading {
+    padding: 3rem 1rem;
+    color: $text-muted;
+    text-align: center;
 }
 // The overview starts with what the day is: its description, then a few
 // label over value pairs in one row that wraps, not cards of their own.

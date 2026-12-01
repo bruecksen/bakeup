@@ -1583,12 +1583,10 @@ msgid "Point of sales"
 msgstr "Abholstellen"
 
 #: bakeup/templates/workshop/productionday_detail.html:62
-#: bakeup/templates/workshop/productionplan_productionday.html:49
 msgid "Finish all"
 msgstr "Alle fertigstellen"
 
 #: bakeup/templates/workshop/productionday_detail.html:63
-#: bakeup/templates/workshop/productionplan_productionday.html:44
 msgid "Start all"
 msgstr "Alle starten"
 
@@ -1650,7 +1648,6 @@ msgid "User"
 msgstr "Benutzer"
 
 #: bakeup/templates/workshop/productionday_detail.html:119
-#: bakeup/templates/workshop/productionplan_productionday.html:59
 msgid "Products"
 msgstr "Produkte"
 
@@ -1715,41 +1712,41 @@ msgstr "Produktionspläne"
 msgid "Add or update production plans"
 msgstr "Ändere oder kreiere Produktionspläne"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:3
-#: bakeup/templates/workshop/productionplan_productionday.html:4
-#: bakeup/templates/workshop/productionplan_productionday.html:38
+#: bakeup/templates/workshop/includes/production_plan_pane.html:17
 msgid "Production Plan"
 msgstr "Produktionsplan"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:23
 msgid "Previous production day"
 msgstr "Vorheriger Backtag"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:31
 msgid "Next production day"
 msgstr "Nächster Backtag"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:40
+#: bakeup/templates/workshop/includes/production_plan_pane.html:13
 msgid "Keep the screen on while this page is open"
 msgstr "Bildschirm anlassen, solange diese Seite offen ist"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:40
+#: bakeup/templates/workshop/includes/production_plan_pane.html:13
 msgid "Screen on"
 msgstr "Bildschirm an"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:65
+#: bakeup/templates/workshop/includes/production_plan_pane.html:9
 msgid "Pieces"
 msgstr "Stück"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:71
+#: bakeup/templates/workshop/includes/production_plan_pane.html:10
 msgid "Total weight"
 msgstr "Gesamtgewicht"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:91
+#: bakeup/templates/workshop/includes/production_plan_pane.html:85
 msgid "There is no production plan for this day yet."
 msgstr "Für diesen Tag gibt es noch keinen Produktionsplan."
 
-#: bakeup/templates/workshop/productionplan_productionday.html:92
+#: bakeup/templates/workshop/productionday_detail.html:140
+msgid "Loading the production plan …"
+msgstr "Der Produktionsplan wird geladen …"
+
+#: bakeup/templates/workshop/includes/production_plan_pane.html:86
 msgid "Create production plan"
 msgstr "Produktionsplan erstellen"
 

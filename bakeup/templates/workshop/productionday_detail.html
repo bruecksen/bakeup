@@ -2,6 +2,11 @@
 {% load i18n %}
 {% load workshop_tags %}
 
+{% block wagtail_non_admin_draftail_head %}
+  {% include "wagtail_non_admin_draftail/draftail_media.html" %}
+  {{ editor.form.media }}
+{% endblock wagtail_non_admin_draftail_head %}
+
 {% block title %}{{ object.day_of_sale|date:"D, j. M Y" }} · {% trans "Production day" %}{% endblock %}
 {% block page_header %}{% endblock %}
 
@@ -11,7 +16,7 @@
   {% include "workshop/includes/production_day_head.html" %}
 
   <div class="tab-content">
-    <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+    <div class="tab-pane fade{% if pane == "overview" %} show active{% endif %}" id="overview" role="tabpanel" aria-labelledby="overview-tab">
       <div class="day-pane-card day-info">
         {% if object.description %}
         <p class="day-info-description">{{ object.description }}</p>
@@ -126,6 +131,25 @@
     </div>
 
     {% include "workshop/includes/day_orders.html" %}
+
+    <div class="tab-pane fade{% if pane == "plan" %} show active{% endif %}" id="plan" role="tabpanel" aria-labelledby="plan-tab" data-pane-views="doughs ingredients">
+      {% if pane == "plan" %}
+      {% include "workshop/includes/production_plan_pane.html" %}
+      {% else %}
+      <div id="plan-content" class="day-pane-loading" hx-get="{{ plan_url }}" hx-trigger="load" hx-select="#plan-content" hx-swap="outerHTML" role="status">
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {% trans "Loading the production plan …" %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="tab-pane fade{% if pane == "reminder" %} show active{% endif %}" id="reminder" role="tabpanel" aria-labelledby="reminder-tab">
+      {% include "workshop/includes/reminder_pane.html" %}
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="production-plan-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content"></div>
   </div>
 </div>
 </div>

@@ -32,6 +32,7 @@ from django.http import (
     QueryDict,
 )
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.response import TemplateResponse
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
@@ -227,7 +228,7 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         plans = day.production_plans.filter(parent_plan__isnull=True).exclude(
             state=ProductionPlan.State.CANCELED
         )
-        tabs = {tab["key"]: tab for tab in day.get_tabs(None)}
+        tabs = {tab["key"]: tab for tab in day.get_tabs()}
         step = self.PHASE_TABS[phase]
         return {
             "day": day,
@@ -237,7 +238,9 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
             "phase_css_class": dot,
             "plans": plans.count(),
             "plans_produced": plans.filter(state=ProductionPlan.State.PRODUCED).count(),
-            "reminder_badge": tabs["reminder"].get("badge"),
+            "reminder_badge": ReminderMessage.objects.get_badge(
+                day, list(day.customer_orders.values_list("pk", "point_of_sale_id"))
+            ),
             "step": {
                 "icon": self.STEPS[step][0],
                 "label": self.STEPS[step][1],
@@ -1465,47 +1468,15 @@ def get_production_plan_doughs(cards):
 def get_production_plan_summary(cards):
     """The figures of the plan at the start of its toolbar.
 
-    Only what the cards don't say: the number of products is the badge of
-    the products tab, the state shows on every card (its button, progress or
-    badge) and as the dot of the day in the week strip.
+    Only what the cards don't say: the number of products is in the last row
+    of the product table of the overview, the state shows on every card (its
+    button, progress or badge) and as the dot of the day in the week strip.
     """
     active = [card for card in cards if not card["root"].is_canceled]
     return {
         "pieces": sum(card["root"].quantity for card in active),
         "weight": sum(card["weight"] for card in active),
     }
-
-
-class ProductionPlanOfProductionDay(StaffPermissionsMixin, TemplateView):
-    template_name = "workshop/productionplan_productionday.html"
-    production_day = None
-
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.production_day = get_object_or_404(ProductionDay, pk=kwargs["pk"])
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        cards = get_production_plan_cards(
-            self.production_day, get_chosen_steps(self.request)
-        )
-        context["cards"] = cards
-        context["summary"] = get_production_plan_summary(cards)
-        context["production_day"] = self.production_day
-        context["day_switch"] = get_day_switch(self.production_day, "plan")
-        # Three views of the plan: the cards, the doughs over all products and
-        # the ingredients of all of them, chosen in the toolbar. Printing
-        # prints the one on screen.
-        context["plan_views"] = [
-            {"key": "plan", "label": _("Plan")},
-            {"key": "doughs", "label": _("Doughs")},
-            {"key": "ingredients", "label": _("Ingredients")},
-        ]
-        context["doughs"] = get_production_plan_doughs(cards)
-        context["plan_actions"] = Actions(
-            [Action(_("Print"), icon="fas fa-print", kind="secondary", is_print=True)]
-        )
-        return context
 
 
 @require_POST
@@ -2259,8 +2230,8 @@ def get_production_day_product_rows(production_day):
     rows = []
     for day_product in production_day.production_day_products.select_related(
         "product", "group", "production_plan"
-    ):
-        ordered = day_product.get_order_quantity()
+    ).with_order_quantity():
+        ordered = day_product.order_quantity
         maximum = day_product.max_quantity or 0
         rows.append(
             {
@@ -2454,20 +2425,19 @@ class ProductionDayCalendarView(StaffPermissionsMixin, TemplateView):
         return context
 
 
-def get_day_actions(production_day, link):
-    """The actions of a production day, the same in the head of all its pages.
+def get_day_actions(production_day):
+    """The actions of a production day in the head of the day page.
 
     Editing is the one quiet button. The one filled button is the next step
     of the day: starting comes first, finishing waits in the menu until
     nothing is left to start. Everything else is in the menu.
 
-    Start and finish run in place on the day page and the plan, the page
-    comes back with the plans in their new state. The pickup emails have no
-    swap target, there they are links and come back by their next. What takes
-    a next comes back to the page it was opened from.
+    Start and finish run in place, the page comes back with the plans in
+    their new state and the open pane stays open. What takes a next comes
+    back to the day page, project.js adds the open pane to it.
     """
     pk = production_day.pk
-    next_url = "?next=" + production_day.get_section_url(link)
+    next_url = "?next=" + production_day.get_absolute_url()
     plans = ProductionPlan.objects.filter(
         production_day=production_day, parent_plan__isnull=True
     )
@@ -2542,43 +2512,42 @@ def get_day_actions(production_day, link):
     return actions
 
 
-def get_current_day_url(production_day, link):
+def get_current_day_url(production_day):
     """The way back to the current production day, the next one from today
     like the sidebar opens it. None on that day itself."""
     current = ProductionDay.objects.upcoming().first() or ProductionDay.objects.first()
     if current and current.pk != production_day.pk:
-        return current.get_section_url(link)
+        return current.get_absolute_url()
 
 
-def get_day_switch(production_day, link):
-    """The head of the pages of a production day.
+def get_day_switch(production_day, pane="overview"):
+    """The head of the day page.
 
     The date is the title of the page and opens the calendar, beside it the
     way back to the current day. Under it the week of the day as a strip
     with the previous and the next production day at its ends, then the tab
-    row. The actions in
-    the title row are the same on every page, what belongs to one page is in
-    the toolbar of its section. link is the page, the days of the strip and
-    of the calendar lead to the same page of another day. The figures of the
-    day are on its overview, the ones of the plan in its toolbar.
+    row with pane open. The actions in the title row belong to the day, what
+    belongs to one pane is in its toolbar. The days of the strip and of the
+    calendar swap the day page, project.js keeps the open pane. The figures
+    of the day are on its overview, the ones of the plan in its toolbar.
     """
     day = production_day.day_of_sale
     switch = {
         "production_day": production_day,
-        "target": ProductionDay.CALENDAR_LINKS[link][2],
+        "target": ProductionDay.CALENDAR_LINKS["day"][2],
         "week": get_production_day_calendar(
-            day, selected=day, link=link, week=day, mode="strip"
+            day, selected=day, link="day", week=day, mode="strip"
         ),
-        "tabs": production_day.get_tabs(link),
-        "actions": get_day_actions(production_day, link),
-        "current_url": get_current_day_url(production_day, link),
+        "tabs": production_day.get_tabs(pane),
+        "actions": get_day_actions(production_day),
+        "current_url": get_current_day_url(production_day),
     }
     for key, method in [
         ("previous_url", ProductionDay.get_previous_by_day_of_sale),
         ("next_url", ProductionDay.get_next_by_day_of_sale),
     ]:
         try:
-            switch[key] = method(production_day).get_section_url(link)
+            switch[key] = method(production_day).get_absolute_url()
         except ProductionDay.DoesNotExist:
             switch[key] = None
     return switch
@@ -2601,10 +2570,11 @@ def production_day_reminder_redirect_view(request):
 PICKUP_CHIPS_MAX = 6
 
 
-def get_day_order_groups(production_day, bills):
+def get_day_order_groups(bills, orders):
     """The orders list of a day, by point of sale and then by customer, with
     the products of each point. The orders without a point of sale, which
-    the delivery bill doesn't print, come last."""
+    the delivery bill doesn't print, come last. orders are all orders of the
+    day, as get_delivery_bills has them."""
     groups = [
         {
             "key": str(bill["point_of_sale"].pk),
@@ -2615,15 +2585,7 @@ def get_day_order_groups(production_day, bills):
         }
         for bill in bills
     ]
-    without = list(
-        CustomerOrder.objects.filter(
-            production_day=production_day, point_of_sale__isnull=True
-        )
-        .with_is_first_order()
-        .select_related("customer__user")
-        .prefetch_related("notes", "positions__product", "positions__production_plan")
-        .order_by("customer__user__last_name")
-    )
+    without = [order for order in orders if order.point_of_sale_id is None]
     if without:
         groups.append(
             {
@@ -2634,13 +2596,6 @@ def get_day_order_groups(production_day, bills):
                 "summary": [],
             }
         )
-    for group in groups:
-        for order in group["orders"]:
-            # From the loaded positions, CustomerOrder.is_picked_up asks the
-            # database for every order.
-            order.picked_up = all(
-                position.is_picked_up for position in order.positions.all()
-            )
     return groups
 
 
@@ -2660,190 +2615,47 @@ def get_unlocked_order_ids(production_day):
     )
 
 
-def get_delivery_bills(production_day):
+def get_delivery_bills(production_day, orders):
     """The orders of a day by point of sale, for the delivery bills: the
-    groups of the orders list and the printed delivery bill."""
-    point_of_sales = []
-    points_of_sale = (
-        PointOfSale.objects.filter(customer_orders__production_day=production_day)
-        .distinct()
-        .order_by("name")
-    )
-    for point_of_sale in points_of_sale:
-        positions = CustomerOrderPosition.objects.exclude(
+    groups of the orders list and the printed delivery bill. orders are all
+    orders of the day (CustomerOrderQuerySet.for_delivery_bills), the bills
+    are made of them without asking for each point again."""
+    summaries = {}
+    for point_of_sale, name, quantity in (
+        CustomerOrderPosition.objects.exclude(
             Q(production_plan__state=ProductionPlan.State.CANCELED)
             | Q(production_plan__isnull=True)
-        ).filter(
-            order__point_of_sale=point_of_sale, order__production_day=production_day
         )
-        order_summary = positions.values("product__name").annotate(
-            quantity=Sum("quantity")
+        .filter(order__production_day=production_day)
+        .values_list("order__point_of_sale", "product__name")
+        .annotate(quantity=Sum("quantity"))
+        .order_by("product__name")
+    ):
+        summaries.setdefault(point_of_sale, []).append(
+            {"product__name": name, "quantity": quantity}
         )
-        orders = list(
-            CustomerOrder.objects.filter(
-                point_of_sale=point_of_sale, production_day=production_day
-            )
-            .with_is_first_order()
-            .select_related("customer__user")
-            .prefetch_related(
-                "notes", "positions__product", "positions__production_plan"
-            )
-            .order_by("customer__user__last_name")
-        )
+    # The orders come by the name of their point of sale.
+    by_point = {}
+    for order in orders:
+        # From the loaded positions, CustomerOrder.is_picked_up asks the
+        # database for every order otherwise.
+        order.picked_up = order.is_picked_up
+        if order.point_of_sale_id is not None:
+            by_point.setdefault(order.point_of_sale_id, []).append(order)
+    point_of_sales = []
+    for point_orders in by_point.values():
+        point_of_sale = point_orders[0].point_of_sale
         point_of_sales.append(
             {
                 "point_of_sale": point_of_sale,
-                "orders": orders,
+                "orders": point_orders,
                 # Without any note the column goes, the others get its room.
-                "has_notes": any(order.notes.all() for order in orders),
-                "summary": order_summary,
-                "all_picked_up": not CustomerOrderPosition.objects.filter(
-                    order__production_day=production_day,
-                    order__point_of_sale=point_of_sale,
-                    is_picked_up=False,
-                ).exists(),
+                "has_notes": any(order.notes.all() for order in point_orders),
+                "summary": summaries.get(point_of_sale.pk, []),
+                "all_picked_up": all(order.picked_up for order in point_orders),
             }
         )
     return point_of_sales
-
-
-class ProductionDayDetailView(StaffPermissionsMixin, DetailView):
-    model = ProductionDay
-    template_name = "workshop/productionday_detail.html"
-
-    def get_orders_url(self):
-        # The orders pane, as a next it is quoted: the hash would end the url.
-        return quote(f"{self.object.get_absolute_url()}#orders", safe="/")
-
-    def get_orders_actions(self, phase, has_plans_to_start, groups):
-        """The toolbar of the orders. Printing the delivery bill is the one
-        button, everything else is in the menu: adding and editing orders
-        (while handing out still possible for the products not started) and,
-        while handing out, marking a point of sale as picked up."""
-        pk = self.object.pk
-        next_url = f"?next={self.get_orders_url()}"
-        handing_out = phase == "handing_out"
-        actions = Actions(
-            [
-                Action(
-                    _("Add order"),
-                    reverse("workshop:order-add", kwargs={"production_day": pk})
-                    + next_url,
-                    "fas fa-plus",
-                ),
-                Action(
-                    _("Edit orders"),
-                    reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
-                    "fas fa-edit",
-                ),
-                Action(
-                    _("Print delivery bill"),
-                    icon="fas fa-print",
-                    kind="secondary",
-                    is_print=True,
-                ),
-            ]
-        )
-        if has_plans_to_start:
-            actions.append(
-                Action(
-                    _("Order max. quantities"),
-                    reverse(
-                        "workshop:production-day-order-max-quantities",
-                        kwargs={"pk": pk},
-                    ),
-                    "fas fa-arrow-up-wide-short",
-                    is_htmx=True,
-                )
-            )
-        actions.append(
-            Action(
-                _("Show in order list"),
-                reverse("workshop:order-list") + f"?production_day={pk}",
-                "fas fa-shopping-basket",
-            )
-        )
-        if handing_out:
-            # For the chosen point of sale only, the list shows the one that
-            # fits. All points: the whole day is marked as picked up.
-            actions.append(
-                Action(
-                    _("All picked up"),
-                    reverse("workshop:production-day-all-picked-up", kwargs={"pk": pk}),
-                    "fas fa-square-check",
-                    is_htmx=True,
-                    pickup="all",
-                )
-            )
-            for group in groups:
-                if group["key"] == "none":
-                    continue
-                all_picked_up = all(order.picked_up for order in group["orders"])
-                actions.append(
-                    Action(
-                        _("None picked up") if all_picked_up else _("All picked up"),
-                        reverse(
-                            "workshop:pos-all-picked-up",
-                            kwargs={"production_day": pk, "pos": group["key"]},
-                        ),
-                        "far fa-square" if all_picked_up else "fas fa-square-check",
-                        is_htmx=True,
-                        pickup=group["key"],
-                    )
-                )
-        return actions
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        has_plans_to_start = ProductionPlan.objects.filter(
-            production_day=self.object,
-            state=ProductionPlan.State.PLANNED,
-            parent_plan__isnull=True,
-        ).exists()
-        # The delivery bill is printed only, by point of sale. The same bills
-        # are the groups of the orders list.
-        context["point_of_sales"] = get_delivery_bills(self.object)
-        phase = self.object.get_phase()
-        groups = get_day_order_groups(self.object, context["point_of_sales"])
-        context["phase"] = phase
-        context["order_groups"] = groups
-        context["pickup_as_select"] = len(groups) > PICKUP_CHIPS_MAX
-        context["has_order_notes"] = any(
-            order.notes.all() for group in groups for order in group["orders"]
-        )
-        context["has_prices"] = self.object.has_products_with_price()
-        if phase == "handing_out":
-            context["unlocked_orders"] = get_unlocked_order_ids(self.object)
-            # The packing list of all points, for "all" in the list.
-            context["order_summary"] = (
-                CustomerOrderPosition.objects.exclude(
-                    Q(production_plan__state=ProductionPlan.State.CANCELED)
-                    | Q(production_plan__isnull=True)
-                )
-                .filter(order__production_day=self.object)
-                .values("product__name")
-                .annotate(quantity=Sum("quantity"))
-                .order_by("product__name")
-            )
-        context["stats"] = get_production_day_stats(self.object)
-        context["product_rows"] = get_production_day_product_rows(self.object)
-        context["product_totals"] = get_production_day_product_totals(
-            context["product_rows"]
-        )
-        # Editing or deleting an order comes back to the orders pane.
-        context["order_next"] = f"{self.object.get_absolute_url()}#orders"
-        context["product_mappings"] = list(
-            self.object.product_mapping.select_related(
-                "source_product", "target_product"
-            )
-        )
-        # The toolbars of the panes are quiet, the one filled button of the
-        # page is the next step of the day in its head.
-        context["orders_actions"] = self.get_orders_actions(
-            phase, has_plans_to_start, groups
-        )
-        context["day_switch"] = get_day_switch(self.object, "day")
-        return context
 
 
 #
@@ -3234,24 +3046,20 @@ def production_day_reminder_mail_view(request, production_day, pk):
     )
 
 
-class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
-    """The pickup emails of a day: how many orders were notified, per point
-    of sale, a table of its emails and the editor of one email, see
-    ReminderMessage.
+class ProductionDayRemindersMixin:
+    """The pickup emails of a day, a pane of the day page: how many orders
+    were notified, per point of sale, a table of its emails and the editor of
+    one email, see ReminderMessage.
 
-    The page has one editor. Without ?edit it is the editor of a new email,
+    The pane has one editor. Without ?edit it is the editor of a new email,
     hidden above the table until "New email" or a chip opens it in place
     (?new=1 opens it without JavaScript). With ?edit=<pk> it is the editor of
-    that draft, open under its row. The editor of the text doesn't survive an
-    htmx swap, so it comes with the page and is posted with a page load."""
+    that draft, open under its row. Both come with the URL of the pickup
+    emails, ProductionDayReminderView.
 
-    template_name = "workshop/productionday_reminder.html"
-
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.production_day = get_object_or_404(
-            ProductionDay, pk=kwargs["production_day"]
-        )
+    The editor of the text is started by the scripts of the page, so the
+    pane comes with the day page and not with htmx, and it is posted to the
+    URL of the pickup emails with a page load."""
 
     def get_page_url(self):
         return get_reminder_url(self.production_day)
@@ -3470,8 +3278,7 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
             "test_email": self.request.user.email,
         }
 
-    def get_context_data(self, mail=None, form=None, is_open=False, **kwargs):
-        context = super().get_context_data(**kwargs)
+    def get_reminder_context(self, mail=None, form=None, is_open=False):
         overview = self.get_overview(connection.get_tenant())
         for point in overview["points"]:
             # A point with open orders starts an email to them.
@@ -3489,26 +3296,267 @@ class ProductionDayReminderView(StaffPermissionsMixin, TemplateView):
                 overview["order_list"],
                 overview["notified_ids"],
             )
-        editor = self.get_editor(overview, mail, form, is_open or bool(mail))
-        context["production_day"] = self.production_day
-        context["day_switch"] = get_day_switch(self.production_day, "reminder")
-        context["overview"] = overview
-        context["editor"] = editor
-        context["new_url"] = get_new_reminder_url(self.production_day)
-        # "New email" opens the editor in place, or loads the page with it
-        # while a draft is edited.
-        context["reminder_actions"] = Actions(
+        new_url = get_new_reminder_url(self.production_day)
+        return {
+            "production_day": self.production_day,
+            "overview": overview,
+            "editor": self.get_editor(overview, mail, form, is_open or bool(mail)),
+            # The forms of the pane post to the pickup emails, not to the
+            # address the page was opened with.
+            "reminder_url": self.get_page_url(),
+            "new_url": new_url,
+            # "New email" opens the editor in place, or loads the page with it
+            # while a draft is edited.
+            "reminder_actions": Actions(
+                [
+                    Action(
+                        _("New email"),
+                        new_url,
+                        "fas fa-plus",
+                        kind="primary",
+                        id="reminder-new",
+                    )
+                ]
+            ),
+        }
+
+
+class ProductionDayDetailView(
+    StaffPermissionsMixin, ProductionDayRemindersMixin, DetailView
+):
+    """A production day: its head and four panes, the overview, the orders,
+    the production plan and the pickup emails. The tabs switch between them
+    without loading, pane is the one open when the page comes.
+
+    The pickup emails come with the page: the editor of their text is started
+    by the scripts of the page (wagtail_non_admin_draftail_head) and is ready
+    when its tab is opened. The plan is fetched right after the page loaded
+    (ProductionPlanOfProductionDay answers htmx with the pane), so the page
+    isn't slower by it. The URLs of the plan and of the pickup emails open the
+    page with their pane, the plan then comes in it.
+    """
+
+    model = ProductionDay
+    template_name = "workshop/productionday_detail.html"
+    pane = "overview"
+
+    def setup(self, request, *args, **kwargs):
+        super().setup(request, *args, **kwargs)
+        self.object = self.production_day = get_object_or_404(
+            ProductionDay, pk=kwargs[self.pk_url_kwarg]
+        )
+
+    def get(self, request, *args, **kwargs):
+        return self.render_to_response(self.get_context_data())
+
+    def get_plan_context(self):
+        cards = get_production_plan_cards(self.object, get_chosen_steps(self.request))
+        return {
+            "production_day": self.object,
+            "cards": cards,
+            "summary": get_production_plan_summary(cards),
+            # Three views of the plan: the cards, the doughs over all products
+            # and the ingredients of all of them, chosen in the toolbar.
+            # Printing prints the one on screen.
+            "plan_views": [
+                {"key": "plan", "label": _("Plan")},
+                {"key": "doughs", "label": _("Doughs")},
+                {"key": "ingredients", "label": _("Ingredients")},
+            ],
+            "doughs": get_production_plan_doughs(cards),
+            "plan_actions": Actions(
+                [
+                    Action(
+                        _("Print"), icon="fas fa-print", kind="secondary", is_print=True
+                    )
+                ]
+            ),
+            # Start, finish and cancel of a card come back to the plan, with
+            # htmx to its pane.
+            "day_url": self.object.get_section_url("plan"),
+        }
+
+    def get_orders_url(self):
+        # The orders pane, as a next it is quoted: the hash would end the url.
+        return quote(f"{self.object.get_absolute_url()}#orders", safe="/")
+
+    def get_orders_actions(self, phase, has_plans_to_start, groups):
+        """The toolbar of the orders. Printing the delivery bill is the one
+        button, everything else is in the menu: adding and editing orders
+        (while handing out still possible for the products not started) and,
+        while handing out, marking a point of sale as picked up."""
+        pk = self.object.pk
+        next_url = f"?next={self.get_orders_url()}"
+        handing_out = phase == "handing_out"
+        actions = Actions(
             [
                 Action(
-                    _("New email"),
-                    context["new_url"],
+                    _("Add order"),
+                    reverse("workshop:order-add", kwargs={"production_day": pk})
+                    + next_url,
                     "fas fa-plus",
-                    kind="primary",
-                    id="reminder-new",
-                )
+                ),
+                Action(
+                    _("Edit orders"),
+                    reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
+                    "fas fa-edit",
+                ),
+                Action(
+                    _("Print delivery bill"),
+                    icon="fas fa-print",
+                    kind="secondary",
+                    is_print=True,
+                ),
             ]
         )
+        if has_plans_to_start:
+            actions.append(
+                Action(
+                    _("Order max. quantities"),
+                    reverse(
+                        "workshop:production-day-order-max-quantities",
+                        kwargs={"pk": pk},
+                    ),
+                    "fas fa-arrow-up-wide-short",
+                    is_htmx=True,
+                )
+            )
+        actions.append(
+            Action(
+                _("Show in order list"),
+                reverse("workshop:order-list") + f"?production_day={pk}",
+                "fas fa-shopping-basket",
+            )
+        )
+        if handing_out:
+            # For the chosen point of sale only, the list shows the one that
+            # fits. All points: the whole day is marked as picked up.
+            actions.append(
+                Action(
+                    _("All picked up"),
+                    reverse("workshop:production-day-all-picked-up", kwargs={"pk": pk}),
+                    "fas fa-square-check",
+                    is_htmx=True,
+                    pickup="all",
+                )
+            )
+            for group in groups:
+                if group["key"] == "none":
+                    continue
+                all_picked_up = all(order.picked_up for order in group["orders"])
+                actions.append(
+                    Action(
+                        _("None picked up") if all_picked_up else _("All picked up"),
+                        reverse(
+                            "workshop:pos-all-picked-up",
+                            kwargs={"production_day": pk, "pos": group["key"]},
+                        ),
+                        "far fa-square" if all_picked_up else "fas fa-square-check",
+                        is_htmx=True,
+                        pickup=group["key"],
+                    )
+                )
+        return actions
+
+    def get_context_data(self, mail=None, form=None, is_open=False, **kwargs):
+        context = super().get_context_data(**kwargs)
+        has_plans_to_start = ProductionPlan.objects.filter(
+            production_day=self.object,
+            state=ProductionPlan.State.PLANNED,
+            parent_plan__isnull=True,
+        ).exists()
+        # The delivery bill is printed only, by point of sale. The same bills
+        # are the groups of the orders list.
+        orders = list(self.object.customer_orders.for_delivery_bills())
+        context["point_of_sales"] = get_delivery_bills(self.object, orders)
+        phase = self.object.get_phase()
+        groups = get_day_order_groups(context["point_of_sales"], orders)
+        context["phase"] = phase
+        context["order_groups"] = groups
+        context["pickup_as_select"] = len(groups) > PICKUP_CHIPS_MAX
+        context["has_order_notes"] = any(
+            order.notes.all() for group in groups for order in group["orders"]
+        )
+        if phase == "handing_out":
+            context["unlocked_orders"] = get_unlocked_order_ids(self.object)
+            # The packing list of all points, for "all" in the list.
+            context["order_summary"] = (
+                CustomerOrderPosition.objects.exclude(
+                    Q(production_plan__state=ProductionPlan.State.CANCELED)
+                    | Q(production_plan__isnull=True)
+                )
+                .filter(order__production_day=self.object)
+                .values("product__name")
+                .annotate(quantity=Sum("quantity"))
+                .order_by("product__name")
+            )
+        context["stats"] = get_production_day_stats(self.object)
+        # The sales of the stats are there only with prices.
+        context["has_prices"] = context["stats"]["sales"] is not None
+        context["product_rows"] = get_production_day_product_rows(self.object)
+        context["product_totals"] = get_production_day_product_totals(
+            context["product_rows"]
+        )
+        # Editing or deleting an order comes back to the orders pane.
+        context["order_next"] = f"{self.object.get_absolute_url()}#orders"
+        context["product_mappings"] = list(
+            self.object.product_mapping.select_related(
+                "source_product", "target_product"
+            )
+        )
+        # The toolbars of the panes are quiet, the one filled button of the
+        # page is the next step of the day in its head.
+        context["orders_actions"] = self.get_orders_actions(
+            phase, has_plans_to_start, groups
+        )
+        context.update(self.get_reminder_context(mail, form, is_open))
+        context["pane"] = self.pane
+        # The plan comes with the page when it opens with it, otherwise the
+        # page fetches it from here.
+        context["plan_url"] = self.object.get_section_url("plan")
+        if self.pane == "plan":
+            context.update(self.get_plan_context())
+        context["day_switch"] = get_day_switch(self.object, self.pane)
         return context
+
+
+class ProductionPlanOfProductionDay(ProductionDayDetailView):
+    """The production plan of a day, a pane of the day page.
+
+    The day page fetches it with htmx right after it loaded, the answer is
+    the pane alone, with the actions of the head for the cards: their start
+    and finish come back here and change the head too (hx-select-oob).
+    Without htmx it is the day page with the plan open and in it already.
+    """
+
+    pane = "plan"
+
+    def get(self, request, *args, **kwargs):
+        htmx = request.htmx
+        # Going back in the history restores the whole page.
+        if htmx and not htmx.history_restore_request:
+            context = self.get_plan_context()
+            context["day_switch"] = {
+                "actions": get_day_actions(self.object),
+                "target": ProductionDay.CALENDAR_LINKS["day"][2],
+            }
+            response = TemplateResponse(
+                request, "workshop/productionplan_productionday.html", context
+            )
+        else:
+            response = super().get(request, *args, **kwargs)
+        # The same URL answers with the page or with the pane.
+        patch_vary_headers(response, ["HX-Request"])
+        return response
+
+
+class ProductionDayReminderView(ProductionDayDetailView):
+    """The pickup emails of a day: the day page with their pane open, the
+    editor as ?new and ?edit ask for it, see ProductionDayRemindersMixin.
+    Its forms post here and come back here."""
+
+    pane = "reminder"
+    pk_url_kwarg = "production_day"
 
     def get_mail(self, pk, *states):
         return ReminderMessage.objects.filter(

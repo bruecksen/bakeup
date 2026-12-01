@@ -15405,11 +15405,6 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   background: none;
   border-bottom-color: #CD6646;
 }
-.day-tabs .badge {
-  color: inherit !important;
-  font-weight: 500;
-  background-color: rgba(0, 0, 0, 0.08) !important;
-}
 
 .production-day-detail .tab-content > .tab-pane {
   padding: 0;
@@ -15427,6 +15422,13 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 .day-pane-card + .day-pane-card {
   margin-top: 12px;
   margin-top: 0.75rem;
+}
+
+.day-pane-loading {
+  padding: 48px 16px;
+  padding: 3rem 1rem;
+  color: #6c757d;
+  text-align: center;
 }
 
 .day-info {
