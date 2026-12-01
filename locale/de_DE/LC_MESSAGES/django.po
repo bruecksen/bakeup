@@ -3517,9 +3517,6 @@ msgstr "Stammdaten"
 msgid "Password"
 msgstr "Passwort"
 
-msgid "Change email"
-msgstr "E-Mail ändern"
-
 msgid "Subscribe to the newsletter or unsubscribe at any time. When you subscribe, you get an email to confirm it."
 msgstr "Melde dich jederzeit zum Newsletter an oder ab. Bei der Anmeldung bekommst du eine E-Mail zur Bestätigung."
 
