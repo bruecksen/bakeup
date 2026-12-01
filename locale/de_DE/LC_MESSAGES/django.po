@@ -3495,3 +3495,9 @@ msgstr "Video abspielen"
 
 msgid "Recipe"
 msgstr "Rezept"
+
+msgid "Basic data"
+msgstr "Grunddaten"
+
+msgid "Pictures and video"
+msgstr "Bilder und Video"

@@ -19635,23 +19635,6 @@ i.step-check-all {
   white-space: nowrap;
 }
 
-.product-facts {
-  display: -webkit-box;
-  display: -ms-flexbox;
-  display: flex;
-  -ms-flex-wrap: wrap;
-      flex-wrap: wrap;
-  gap: 16px 24px;
-  gap: 1rem 1.5rem;
-}
-.product-facts .product-facts-text {
-  -webkit-box-flex: 1;
-      -ms-flex: 1 1 288px;
-          flex: 1 1 288px;
-  -ms-flex: 1 1 18rem;
-      flex: 1 1 18rem;
-  min-width: 0;
-}
 .product-facts .product-chips {
   display: -webkit-box;
   display: -ms-flexbox;
@@ -19855,10 +19838,17 @@ i.step-check-all {
 }
 
 .product-head-chips {
-  margin-top: -6px;
-  margin-top: -0.375rem;
-  margin-bottom: 12px;
-  margin-bottom: 0.75rem;
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+  gap: 6px;
+  gap: 0.375rem;
+  margin-left: 8px;
+  margin-left: 0.5rem;
+  font-weight: 400;
+  vertical-align: middle;
 }
 .product-head-chips .list-chip {
   background-color: #fff;

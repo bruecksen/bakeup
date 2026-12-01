@@ -5123,14 +5123,6 @@ i.step-check-all {
 // The product page: what the product is as chips and label value pairs
 // beside its pictures, then the recipe.
 .product-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 1.5rem;
-
-    .product-facts-text {
-        flex: 1 1 18rem;
-        min-width: 0;
-    }
     .product-chips {
         display: flex;
         flex-wrap: wrap;
@@ -5294,8 +5286,12 @@ i.step-check-all {
 // bakery works on, and what the shop shows of the product. The most
 // important of that stays as chips under the title.
 .product-head-chips {
-    margin-top: -.375rem;
-    margin-bottom: .75rem;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin-left: .5rem;
+    font-weight: 400;
+    vertical-align: middle;
 
     .list-chip {
         background-color: $white;
