@@ -2683,6 +2683,14 @@ class PickupEmailsEditorTest(PickupEmailsViewTest):
             'id="reminder-editor"', html.split(f'id="reminder-row-{draft.pk}"')[1]
         )
         self.assertContains(page, f'href="{self.new_url()}" class="btn btn-primary"')
+        # The steps of the open draft are in its editor, its row has none.
+        self.assertEqual(
+            {
+                mail.subject: [str(action.label) for action in mail.actions]
+                for mail in page.context["overview"]["mails"]
+            },
+            {"Erst": [], "Andere": ["Bearbeiten", "Senden", "Duplizieren", "Löschen"]},
+        )
         self.assertEqual(
             (
                 form["recipients"].value(),

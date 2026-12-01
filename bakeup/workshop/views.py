@@ -3285,6 +3285,12 @@ class ProductionDayRemindersMixin:
             if point["open"]:
                 point["url"] = get_new_reminder_url(self.production_day, [point["key"]])
         for item in overview["mails"]:
+            # The draft open in the editor has its steps there: a second
+            # "Send" in its row would send the text as it was last saved.
+            if mail is not None and item.pk == mail.pk:
+                item.actions = Actions()
+                item.send = None
+                continue
             item.actions = self.get_mail_actions(item)
             item.send = next(
                 (action for action in item.actions if item.is_planned and action.opens),
