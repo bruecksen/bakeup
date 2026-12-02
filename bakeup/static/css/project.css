@@ -19597,6 +19597,15 @@ i.step-check-all {
   }
 }
 @media (max-width: 767.98px) {
+  .day-head {
+    margin-top: -3rem;
+  }
+  .day-title .production-day-switch {
+    margin-block: 0.25rem;
+    margin-left: 2.75rem;
+  }
+}
+@media (max-width: 767.98px) {
   .list-page > .list-head,
   .page-head {
     margin-top: -3rem;

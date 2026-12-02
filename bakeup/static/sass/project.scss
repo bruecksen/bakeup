@@ -5078,6 +5078,17 @@ i.step-check-all {
         gap: .375rem;
     }
 }
+// The head of a production day too: the date is in the bar beside the menu
+// button, the actions that don't fit there go under it over the full width.
+@include media-breakpoint-down(md) {
+    .day-head {
+        margin-top: -3rem;
+    }
+    .day-title .production-day-switch {
+        margin-block: .25rem;
+        margin-left: 2.75rem;
+    }
+}
 // On a phone the head of a page is the bar beside the menu button: the
 // title of a list, or the way back of an entry with its title under it,
 // and the actions as their icons at the end.
