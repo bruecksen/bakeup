@@ -11,7 +11,7 @@ from django.http import HttpResponseRedirect
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from bakeup.newsletter.models import Audience, Contact
+from bakeup.newsletter.models import Contact
 from bakeup.pages.templatetags.pages_tags import point_of_sale_page_url
 from bakeup.shop.models import PointOfSale
 
@@ -178,7 +178,7 @@ class UserFormMixin:
                         "last_name": user.last_name,
                     },
                 )
-                contact.audiences.add(Audience.objects.filter(is_default=True).first())
+                contact.add_to_default_audience()
                 if not contact.is_active:
                     contact.send_activation_email(request)
 

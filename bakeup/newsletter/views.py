@@ -17,7 +17,6 @@ from wagtail.models import Site
 from bakeup.contrib.utils import get_json_http_response
 from bakeup.newsletter.forms import SubscribeForm
 from bakeup.newsletter.models import (
-    Audience,
     Contact,
     NewsletterListPage,
     NewsletterRecipients,
@@ -133,9 +132,7 @@ def subscribe_api(request):
                                 "last_name": form.cleaned_data.get("last_name", ""),
                             },
                         )  # create a new contact instance
-                        contact.audiences.add(
-                            Audience.objects.filter(is_default=True).first()
-                        )
+                        contact.add_to_default_audience()
                         msg = settings.NEWSLETTER_SUBSCRIBE_FORM_MSG_SUCCESS
                         if not contact.is_active:
                             contact.send_activation_email(request)
