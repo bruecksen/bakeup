@@ -20,6 +20,9 @@ env.read_env(str(ROOT_DIR / ".env"))
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#debug
 DEBUG = env.bool("DJANGO_DEBUG", False)
+# Lets manage.py create_example_days write into the database. Off unless the
+# environment turns it on, so the command does nothing on production.
+EXAMPLE_DATA_ALLOWED = env.bool("DJANGO_EXAMPLE_DATA_ALLOWED", False)
 # Local time zone. Choices are
 # http://en.wikipedia.org/wiki/List_of_tz_zones_by_name
 # though not all of them may be available with every OS.
