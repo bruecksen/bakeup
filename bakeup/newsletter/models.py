@@ -497,6 +497,14 @@ class Contact(ClusterableModel):
         full_name = "%s %s" % (self.first_name, self.last_name)
         return full_name.strip()
 
+    def add_to_default_audience(self):
+        """Puts the contact into the default audience of the tenant. A tenant
+        without one keeps the contact without an audience: signing up or
+        subscribing must not fail over it."""
+        audience = Audience.objects.filter(is_default=True).first()
+        if audience:
+            self.audiences.add(audience)
+
     def clean(self) -> None:
         super().clean()
         self.email = self.email.lower()
