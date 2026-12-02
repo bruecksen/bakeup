@@ -1,7 +1,9 @@
 from typing import Any, Sequence
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from factory import Faker, post_generation
+from factory import Sequence as FactorySequence
 from factory.django import DjangoModelFactory
 
 
@@ -30,3 +32,10 @@ class UserFactory(DjangoModelFactory):
     class Meta:
         model = get_user_model()
         django_get_or_create = ["username"]
+
+
+class GroupFactory(DjangoModelFactory):
+    name = FactorySequence(lambda n: f"Group {n}")
+
+    class Meta:
+        model = Group
