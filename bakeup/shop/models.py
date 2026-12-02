@@ -271,20 +271,33 @@ class ProductionDay(CommonBaseClass):
         dashboard: the day page with the hash of the pane, the URLs of the
         plan and the pickup emails open the day page with their pane. No
         queries: the tabs carry no figures, those are in the panes.
+
+        short_label is what a phone shows instead, so the four fit in a row.
         """
         day_url = self.get_absolute_url()
         return [
             {
                 "key": key,
                 "label": label,
+                "short_label": short_label,
                 "url": url,
                 "is_active": active == key,
             }
-            for key, label, url in [
-                ("overview", _("Overview"), day_url),
-                ("orders", _("Orders"), f"{day_url}#orders"),
-                ("plan", _("Production plan"), self.get_section_url("plan")),
-                ("reminder", _("Pickup emails"), self.get_section_url("reminder")),
+            for key, label, short_label, url in [
+                ("overview", _("Overview"), "", day_url),
+                ("orders", _("Orders"), "", f"{day_url}#orders"),
+                (
+                    "plan",
+                    _("Production plan"),
+                    _("Plan"),
+                    self.get_section_url("plan"),
+                ),
+                (
+                    "reminder",
+                    _("Pickup emails"),
+                    _("Emails"),
+                    self.get_section_url("reminder"),
+                ),
             ]
         ]
 

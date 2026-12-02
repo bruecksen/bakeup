@@ -3474,6 +3474,15 @@ i.step-check-all {
     .day-title-week {
         display: none;
     }
+    // Four tabs in the row of a phone, with their short labels.
+    .day-tabs {
+        gap: 0;
+
+        .nav-link {
+            padding-inline: .5rem;
+            font-size: .9375rem;
+        }
+    }
     // The switch of the views starts the toolbar, the figures get a line of
     // their own under it.
     .section-toolbar .view-switch {
@@ -5076,6 +5085,17 @@ i.step-check-all {
         align-items: center;
         justify-content: center;
         gap: .375rem;
+    }
+}
+// The head of a production day too: the date is in the bar beside the menu
+// button, the actions that don't fit there go under it over the full width.
+@include media-breakpoint-down(md) {
+    .day-head {
+        margin-top: -3rem;
+    }
+    .day-title .production-day-switch {
+        margin-block: .25rem;
+        margin-left: 2.75rem;
     }
 }
 // On a phone the head of a page is the bar beside the menu button: the

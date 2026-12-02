@@ -3522,3 +3522,7 @@ msgstr "Newsletter abonnieren"
 
 msgid "Subscribed, but not confirmed yet. Please check your emails to confirm the subscription."
 msgstr "Angemeldet, aber noch nicht bestätigt. Bitte schau in deine E-Mails, um die Anmeldung zu bestätigen."
+
+#: bakeup/shop/models.py
+msgid "Emails"
+msgstr "E-Mails"

@@ -17578,6 +17578,13 @@ i.step-check-all {
   .day-title-week {
     display: none;
   }
+  .day-tabs {
+    gap: 0;
+  }
+  .day-tabs .nav-link {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
   .section-toolbar .view-switch {
     margin-right: auto;
   }
@@ -19594,6 +19601,15 @@ i.step-check-all {
         -ms-flex-pack: center;
             justify-content: center;
     gap: 0.375rem;
+  }
+}
+@media (max-width: 767.98px) {
+  .day-head {
+    margin-top: -3rem;
+  }
+  .day-title .production-day-switch {
+    margin-block: 0.25rem;
+    margin-left: 2.75rem;
   }
 }
 @media (max-width: 767.98px) {
