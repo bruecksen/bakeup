@@ -17578,6 +17578,13 @@ i.step-check-all {
   .day-title-week {
     display: none;
   }
+  .day-tabs {
+    gap: 0;
+  }
+  .day-tabs .nav-link {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
   .section-toolbar .view-switch {
     margin-right: auto;
   }

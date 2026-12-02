@@ -2090,14 +2090,20 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                         {
                             "key": key,
                             "label": label,
+                            "short_label": short_label,
                             "url": tab_url,
                             "is_active": key == active,
                         }
-                        for key, label, tab_url in [
-                            ("overview", "Übersicht", day_url),
-                            ("orders", "Bestellungen", f"{day_url}#orders"),
-                            ("plan", "Produktionsplan", urls["plan"]),
-                            ("reminder", "Abhol-E-Mails", urls["reminder"]),
+                        for key, label, short_label, tab_url in [
+                            ("overview", "Übersicht", "", day_url),
+                            ("orders", "Bestellungen", "", f"{day_url}#orders"),
+                            ("plan", "Produktionsplan", "Plan", urls["plan"]),
+                            (
+                                "reminder",
+                                "Abhol-E-Mails",
+                                "E-Mails",
+                                urls["reminder"],
+                            ),
                         ]
                     ],
                 )
