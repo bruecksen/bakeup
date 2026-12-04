@@ -1,20 +1,7 @@
-{% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
+{% extends "workshop/confirm_delete_base.html" %}
+{% load i18n %}
 
-{% block title %}Delete product{% endblock %}
-
-{% block page_content %}
-<div id="content-container" class="container p-none">
-    <div class="side-p">
-        <h3>Are you sure?</h3>
-        <p>You're about to delete {{ object }}. Please confirm.</p>
-        <form action="" method="post">
-            {% csrf_token %}
-            <input class="btn btn-link"
-                   type="button" value="Cancel"
-                   onclick="window.history.go(-1);"/>
-            <input class="btn btn-primary" type="submit" value="Confirm"/>
-        </form>
-    </div>
-</div>
-{% endblock %}
+{% block title %}{% trans "Delete production plan" %}{% endblock %}
+{% block page_back %}{% url 'workshop:production-plan-next' as url %}{% include "workshop/includes/page_back.html" with label=_("Production days") %}<span class="page-crumb-current" aria-current="page">{% trans "Delete production plan" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Delete production plan" %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:production-plan-next' %}{% endblock %}

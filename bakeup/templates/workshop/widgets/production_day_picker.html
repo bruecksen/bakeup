@@ -1,0 +1,6 @@
+{% load i18n %}<div class="input-group input-group-sm day-filter">
+  <span class="input-group-text"><i class="fas fa-calendar-day" aria-hidden="true"></i></span>
+  <input type="text" class="form-control" value="{{ selected_day }}" placeholder="{% trans 'Production Day' %}" aria-label="{% trans 'Production Day' %}" autocomplete="off" data-day-picker="allow" data-day-picker-days="day-filter-days">
+  <input type="hidden" name="{{ widget.name }}" value="{{ selected }}" id="{{ widget.attrs.id }}">
+  {{ days|json_script:"day-filter-days" }}
+</div>

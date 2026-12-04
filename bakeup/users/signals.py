@@ -5,7 +5,7 @@ from django.db import connection
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from bakeup.newsletter.models import Audience, Contact
+from bakeup.newsletter.models import Contact
 from bakeup.shop.models import Customer, PointOfSale
 from bakeup.users.models import GroupToken, Token, User
 
@@ -52,7 +52,7 @@ def create_user_customer(sender, instance, created, **kwargs):
                 last_name=instance.last_name,
                 user=instance,
             )
-        contact.audiences.add(Audience.objects.filter(is_default=True).first())
+        contact.add_to_default_audience()
 
 
 @receiver(email_confirmed)

@@ -25,17 +25,20 @@ from bakeup.workshop.views import (
     CustomerOrderBatchView,
     CustomerOrderCreateView,
     CustomerOrderDeleteView,
+    CustomerOrderDetailView,
     CustomerOrderListView,
     CustomerOrderTemplateOverview,
     CustomerOrderUpdateView,
     CustomerUpdateView,
     GroupCreateView,
     GroupDeleteView,
+    GroupDetailView,
     GroupListView,
     GroupUpdateView,
     IngredientAutocomplete,
     PointOfSaleCreateView,
     PointOfSaleDeleteView,
+    PointOfSaleDetailView,
     PointOfSaleListView,
     PointOfSaleUpdateView,
     ProductAddView,
@@ -55,12 +58,9 @@ from bakeup.workshop.views import (
     ProductionDayUpdateView,
     ProductionPlanAddView,
     ProductionPlanDeleteView,
-    ProductionPlanDetailView,
-    ProductionPlanListView,
     ProductionPlanOfProductionDay,
     ProductListView,
     ProductUpdateView,
-    RecipeDetailView,
     RecipeListView,
     TagAddView,
     TagDeleteView,
@@ -177,7 +177,6 @@ urlpatterns = [
         name="product-instructions-update",
     ),
     path("products/", view=ProductListView.as_view(), name="product-list"),
-    path("recipes/<int:pk>/", view=RecipeDetailView.as_view(), name="recipe-detail"),
     path("recipes/", view=RecipeListView.as_view(), name="recipe-list"),
     path(
         "products/hierarchy/<int:pk>/delete/",
@@ -222,16 +221,6 @@ urlpatterns = [
         "production-plans/production-day/<int:pk>/",
         view=ProductionPlanOfProductionDay.as_view(),
         name="production-plan-production-day",
-    ),
-    path(
-        "production-plans/list/",
-        view=ProductionPlanListView.as_view(),
-        name="production-plan-list",
-    ),
-    path(
-        "production-plans/<int:pk>/",
-        view=ProductionPlanDetailView.as_view(),
-        name="production-plan-detail",
     ),
     path(
         "production-plans/<int:production_day>/start-all/",
@@ -426,12 +415,16 @@ urlpatterns = [
         name="order-add",
     ),
     path(
+        "orders/<int:pk>/", view=CustomerOrderDetailView.as_view(), name="order-detail"
+    ),
+    path(
         "orders/<int:pk>/is-picked-up/",
         view=customer_order_toggle_picked_up_view,
         name="order-is-picked-up",
     ),
     path("groups/", view=GroupListView.as_view(), name="group-list"),
     path("groups/add/", view=GroupCreateView.as_view(), name="group-add"),
+    path("groups/<int:pk>/", view=GroupDetailView.as_view(), name="group-detail"),
     path(
         "groups/<int:pk>/delete/", view=GroupDeleteView.as_view(), name="group-delete"
     ),
@@ -478,6 +471,11 @@ urlpatterns = [
     ),
     path(
         "points-of-sale/", view=PointOfSaleListView.as_view(), name="point-of-sale-list"
+    ),
+    path(
+        "points-of-sale/<int:pk>/",
+        view=PointOfSaleDetailView.as_view(),
+        name="point-of-sale-detail",
     ),
     path(
         "points-of-sale/add/",

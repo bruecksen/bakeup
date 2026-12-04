@@ -78,7 +78,7 @@ msgstr ""
 
 #: bakeup/newsletter/models.py:163 bakeup/newsletter/models.py:177
 msgid "Newsletter"
-msgstr ""
+msgstr "Newsletter"
 
 #: bakeup/newsletter/models.py:171
 msgid "Content"
@@ -809,7 +809,7 @@ msgstr "Menü öffnen"
 #: bakeup/templates/workshop/batch_customerorder_form.html:20
 #: bakeup/templates/workshop/batch_customerorder_form.html:63
 msgid "Update orders"
-msgstr "Ändere Bestellungen"
+msgstr "Bestellungen bearbeiten"
 
 #: bakeup/templates/workshop/batch_customerorder_form.html:7
 msgid "Update orders for"
@@ -817,7 +817,7 @@ msgstr "Ändere Bestellungen für den"
 
 #: bakeup/templates/workshop/category_confirm_delete.html:5
 msgid "Delete category"
-msgstr "Lösche Kategorie"
+msgstr "Kategorie löschen"
 
 #: bakeup/templates/workshop/category_confirm_delete.html:11
 #: bakeup/templates/workshop/tag_confirm_delete.html:11
@@ -904,7 +904,7 @@ msgstr ""
 
 #: bakeup/templates/workshop/customer_detail.html:21
 msgid "Account"
-msgstr "Benuzterkonto"
+msgstr "Benutzerkonto"
 
 #: bakeup/templates/workshop/customer_detail.html:24
 msgid "Customer number"
@@ -939,7 +939,7 @@ msgstr ""
 #: bakeup/templates/workshop/customer_list.html:13
 #: bakeup/templates/workshop/group_list.html:8 bakeup/workshop/forms.py:331
 msgid "Groups"
-msgstr ""
+msgstr "Gruppen"
 
 #: bakeup/templates/workshop/customer_detail.html:102
 msgid "date joined"
@@ -984,19 +984,15 @@ msgstr "Exportieren"
 
 #: bakeup/templates/workshop/customer_list.html:22
 msgid "Export Ready2Order"
-msgstr ""
+msgstr "Ready2Order-Export"
 
 #: bakeup/templates/workshop/customer_list.html:23
-#, fuzzy
-#| msgid "Export"
 msgid "Export sevDesk"
-msgstr "Exportieren"
+msgstr "sevDesk-Export"
 
 #: bakeup/templates/workshop/customer_list.html:24
-#, fuzzy
-#| msgid "Export"
 msgid "Export billbee"
-msgstr "Exportieren"
+msgstr "billbee-Export"
 
 #: bakeup/templates/workshop/customer_list.html:48
 #: bakeup/templates/workshop/group_list.html:39
@@ -1309,7 +1305,7 @@ msgstr "Produkte"
 #: bakeup/templates/workshop/tag_list.html:6
 #: bakeup/templates/workshop/tag_list.html:7
 msgid "Tags"
-msgstr ""
+msgstr "Schlagwörter"
 
 #: bakeup/templates/workshop/includes/sidebar.html:65
 msgid "CMS"
@@ -1330,13 +1326,11 @@ msgstr "Einloggen"
 #: bakeup/templates/workshop/instruction_form.html:5
 #: bakeup/templates/workshop/instruction_form.html:7
 msgid "Update Instructions"
-msgstr "Anweisungen korrigieren"
+msgstr "Anweisungen bearbeiten"
 
 #: bakeup/templates/workshop/order_list.html:21
-#, fuzzy
-#| msgid "Export"
 msgid "Export easybill"
-msgstr "Exportieren"
+msgstr "easybill-Export"
 
 #: bakeup/templates/workshop/point_of_sale_form.html:5
 #: bakeup/templates/workshop/product_detail.html:15
@@ -1374,7 +1368,7 @@ msgstr ""
 #: bakeup/templates/workshop/product_detail.html:13
 #: bakeup/templates/workshop/recipe_detail.html:15
 msgid "Edit product"
-msgstr "Produkt ändern"
+msgstr "Produkt bearbeiten"
 
 #: bakeup/templates/workshop/product_detail.html:16
 #: bakeup/templates/workshop/product_form.html:11
@@ -1589,12 +1583,10 @@ msgid "Point of sales"
 msgstr "Abholstellen"
 
 #: bakeup/templates/workshop/productionday_detail.html:62
-#: bakeup/templates/workshop/productionplan_productionday.html:49
 msgid "Finish all"
 msgstr "Alle fertigstellen"
 
 #: bakeup/templates/workshop/productionday_detail.html:63
-#: bakeup/templates/workshop/productionplan_productionday.html:44
 msgid "Start all"
 msgstr "Alle starten"
 
@@ -1656,7 +1648,6 @@ msgid "User"
 msgstr "Benutzer"
 
 #: bakeup/templates/workshop/productionday_detail.html:119
-#: bakeup/templates/workshop/productionplan_productionday.html:59
 msgid "Products"
 msgstr "Produkte"
 
@@ -1685,7 +1676,7 @@ msgstr "Menge"
 #: bakeup/templates/workshop/productionday_form.html:8
 #: bakeup/templates/workshop/productionday_form.html:61
 msgid "Update production day"
-msgstr "Ändere Produktionstag"
+msgstr "Produktionstag bearbeiten"
 
 #: bakeup/templates/workshop/productionday_form.html:6
 #: bakeup/templates/workshop/productionday_form.html:8
@@ -1721,41 +1712,41 @@ msgstr "Produktionspläne"
 msgid "Add or update production plans"
 msgstr "Ändere oder kreiere Produktionspläne"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:3
-#: bakeup/templates/workshop/productionplan_productionday.html:4
-#: bakeup/templates/workshop/productionplan_productionday.html:38
+#: bakeup/templates/workshop/includes/production_plan_pane.html:17
 msgid "Production Plan"
 msgstr "Produktionsplan"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:23
 msgid "Previous production day"
 msgstr "Vorheriger Backtag"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:31
 msgid "Next production day"
 msgstr "Nächster Backtag"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:40
+#: bakeup/templates/workshop/includes/production_plan_pane.html:13
 msgid "Keep the screen on while this page is open"
 msgstr "Bildschirm anlassen, solange diese Seite offen ist"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:40
+#: bakeup/templates/workshop/includes/production_plan_pane.html:13
 msgid "Screen on"
 msgstr "Bildschirm an"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:65
+#: bakeup/templates/workshop/includes/production_plan_pane.html:9
 msgid "Pieces"
 msgstr "Stück"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:71
+#: bakeup/templates/workshop/includes/production_plan_pane.html:10
 msgid "Total weight"
 msgstr "Gesamtgewicht"
 
-#: bakeup/templates/workshop/productionplan_productionday.html:91
+#: bakeup/templates/workshop/includes/production_plan_pane.html:85
 msgid "There is no production plan for this day yet."
 msgstr "Für diesen Tag gibt es noch keinen Produktionsplan."
 
-#: bakeup/templates/workshop/productionplan_productionday.html:92
+#: bakeup/templates/workshop/productionday_detail.html:140
+msgid "Loading the production plan …"
+msgstr "Der Produktionsplan wird geladen …"
+
+#: bakeup/templates/workshop/includes/production_plan_pane.html:86
 msgid "Create production plan"
 msgstr "Produktionsplan erstellen"
 
@@ -2108,9 +2099,6 @@ msgstr "„%(name)s“ neu anlegen"
 #~ msgid "Add new %(object_name)s "
 #~ msgstr "Neues %(object_name)s hinzufügen"
 
-#~ msgid "Recipe"
-#~ msgstr "Rezept"
-
 #~ msgid "none yet"
 #~ msgstr "noch keine"
 
@@ -2218,9 +2206,6 @@ msgstr "Produktionstage"
 
 #~ msgid "Sold out"
 #~ msgstr "Ausverkauft"
-
-#~ msgid "Subscription"
-#~ msgstr "Abo"
 
 #~ msgid "The following planned orders will be deleted"
 #~ msgstr "Die folgenden offenen Bestellungen werden storniert"
@@ -3237,3 +3222,307 @@ msgstr "Aufgabe hinzufügen …"
 
 msgid "View shop"
 msgstr "Shop ansehen"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Previous page"
+msgstr "Zurück"
+
+msgid "Next page"
+msgstr "Weiter"
+
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "Seite %(page)s von %(pages)s"
+
+msgid "Nothing matches."
+msgstr "Nichts gefunden."
+
+msgid "Change the search or reset the filters."
+msgstr "Ändere die Suche oder setze die Filter zurück."
+
+msgid "Nothing here yet."
+msgstr "Hier ist noch nichts."
+
+msgid "No orders yet."
+msgstr "Noch keine Bestellungen."
+
+msgid "Orders come in from the shop, or you add them on a production day."
+msgstr "Bestellungen kommen aus dem Shop, oder du legst sie an einem Produktionstag an."
+
+msgid "Mark as collected"
+msgstr "Als abgeholt markieren"
+
+msgid "Mark as not collected"
+msgstr "Als nicht abgeholt markieren"
+
+msgid "Select a month"
+msgstr "Wähle einen Monat"
+
+msgid "No products yet."
+msgstr "Noch keine Produkte."
+
+msgid "Products are what you sell in the shop."
+msgstr "Produkte sind das, was du im Shop verkaufst."
+
+msgid "No ingredients or doughs yet."
+msgstr "Noch keine Zutaten oder Teige."
+
+msgid "Ingredients and doughs are what your products are made of."
+msgstr "Aus Zutaten und Teigen bestehen deine Produkte."
+
+msgid "No categories yet."
+msgstr "Noch keine Kategorien."
+
+msgid "Categories sort your products, ingredients and doughs."
+msgstr "Kategorien ordnen deine Produkte, Zutaten und Teige."
+
+msgid "No tags yet."
+msgstr "Noch keine Schlagwörter."
+
+msgid "Tags mark products across the categories."
+msgstr "Schlagwörter kennzeichnen Produkte über die Kategorien hinweg."
+
+msgid "No customers yet."
+msgstr "Noch keine Kunden."
+
+msgid "Customers sign up in the shop, or you add them here."
+msgstr "Kunden registrieren sich im Shop, oder du legst sie hier an."
+
+msgid "No groups yet."
+msgstr "Noch keine Gruppen."
+
+msgid "Customers join a group with its signup link."
+msgstr "Kunden treten einer Gruppe über ihren Registrierungslink bei."
+
+msgid "No points of sale yet."
+msgstr "Noch keine Abholstellen."
+
+msgid "Points of sale are where your customers pick up their orders."
+msgstr "An Abholstellen holen deine Kunden ihre Bestellungen ab."
+
+msgid "No products to subscribe to yet."
+msgstr "Noch keine Produkte im Abo."
+
+msgid "A product of your range can be subscribed to once it is an abo product."
+msgstr "Ein Produkt aus deinem Sortiment kann abonniert werden, sobald es ein Abo-Produkt ist."
+
+msgid "Select a subscription product"
+msgstr "Wähle ein Abo-Produkt"
+
+msgid "Subscription"
+msgstr "Abo"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Internal"
+msgstr "Intern"
+
+msgid "Primary point of sale"
+msgstr "Primär"
+
+msgid "Used in"
+msgstr "Verwendet in"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Member since"
+msgstr "Mitglied seit"
+
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+msgid "No subscription yet."
+msgstr "Noch kein Abo."
+
+#, python-format
+msgid "%(counter)s position"
+msgid_plural "%(counter)s positions"
+msgstr[0] "%(counter)s Position"
+msgstr[1] "%(counter)s Positionen"
+
+msgid "Edit customer"
+msgstr "Kunde bearbeiten"
+
+msgid "Edit category"
+msgstr "Kategorie bearbeiten"
+
+msgid "Edit tag"
+msgstr "Schlagwort bearbeiten"
+
+msgid "Edit group"
+msgstr "Gruppe bearbeiten"
+
+msgid "Edit point of sale"
+msgstr "Abholstelle bearbeiten"
+
+msgid "Edit order"
+msgstr "Bestellung bearbeiten"
+
+msgid "Create production plans"
+msgstr "Produktionspläne erstellen"
+
+msgid "Creates all production plans of a production day. A plan that exists and is still planned is updated."
+msgstr "Erstellt alle Produktionspläne eines Produktionstags. Ein vorhandener Plan, der noch geplant ist, wird aktualisiert."
+
+msgid "Select abo products"
+msgstr "Abo-Produkte auswählen"
+
+msgid "Source product"
+msgstr "Ausgangsprodukt"
+
+msgid "Create customer orders"
+msgstr "Bestellungen anlegen"
+
+msgid "Creates the orders of all customers with a running abo, unless a customer already has an order for this production day."
+msgstr "Legt die Bestellungen aller Kunden mit laufendem Abo an, sofern ein Kunde für diesen Produktionstag noch keine Bestellung hat."
+
+msgid "Previous product mappings"
+msgstr "Bisherige Zuordnungen"
+
+msgid "No previous product mappings yet."
+msgstr "Noch keine Zuordnungen."
+
+msgid "Breadcrumb"
+msgstr "Navigationspfad"
+
+#, python-format
+msgid "<strong>%(object)s</strong> can't be deleted while it is still used by:"
+msgstr "<strong>%(object)s</strong> kann nicht gelöscht werden, solange es noch verwendet wird von:"
+
+#, python-format
+msgid "You are about to delete <strong>%(object)s</strong>."
+msgstr "Du löschst <strong>%(object)s</strong>."
+
+msgid "This can't be undone."
+msgstr "Das lässt sich nicht rückgängig machen."
+
+msgid "This is deleted with it:"
+msgstr "Das wird mit gelöscht:"
+
+msgid "These orders are deleted with it:"
+msgstr "Diese Bestellungen werden mit gelöscht:"
+
+msgid "Remove ingredient"
+msgstr "Zutat entfernen"
+
+#, python-format
+msgid "You are about to remove <strong>%(ingredient)s</strong> from <strong>%(product)s</strong>."
+msgstr "Du entfernst <strong>%(ingredient)s</strong> aus <strong>%(product)s</strong>."
+
+msgid "Delete production day"
+msgstr "Produktionstag löschen"
+
+msgid "Delete production plan"
+msgstr "Produktionsplan löschen"
+
+msgid "Remove product from the day"
+msgstr "Produkt vom Tag entfernen"
+
+#, python-format
+msgid "You are about to remove <strong>%(product)s</strong> from <strong>%(production_day)s</strong>."
+msgstr "Du entfernst <strong>%(product)s</strong> vom <strong>%(production_day)s</strong>."
+
+msgid "Delete point of sale"
+msgstr "Abholstelle löschen"
+
+msgid "Delete customer"
+msgstr "Kunde löschen"
+
+#, python-format
+msgid "You are about to delete <strong>%(name)s</strong> and everything that belongs to the customer:"
+msgstr "Du löschst <strong>%(name)s</strong> und alles, was zum Kunden gehört:"
+
+msgid "Order"
+msgstr "Bestellung"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Ordered on"
+msgstr "Bestellt am"
+
+msgid "No positions."
+msgstr "Keine Positionen."
+
+msgid "Who signs up with this link joins the group."
+msgstr "Wer sich über diesen Link registriert, tritt der Gruppe bei."
+
+msgid "No customers in this group yet."
+msgstr "Noch keine Kunden in dieser Gruppe."
+
+msgid "Short name"
+msgstr "Kurzbezeichnung"
+
+msgid "No pick-up times yet."
+msgstr "Noch keine Abholzeiten."
+
+msgid "Info for customers"
+msgstr "Infos für Kund:innen"
+
+msgid "Not collected yet"
+msgstr "Noch nicht abgeholt"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Customer account"
+msgstr "Kundenkonto"
+
+msgid "Enlarge"
+msgstr "Vergrößern"
+
+msgid "Play video"
+msgstr "Video abspielen"
+
+msgid "Recipe"
+msgstr "Rezept"
+
+msgid "Basic data"
+msgstr "Grunddaten"
+
+msgid "Pictures and video"
+msgstr "Bilder und Video"
+
+msgid "Search product …"
+msgstr "Produkt suchen …"
+
+msgid "Select all"
+msgstr "Alle auswählen"
+
+msgid "Deselect all"
+msgstr "Alle abwählen"
+
+msgid "Master data"
+msgstr "Stammdaten"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Subscribe to the newsletter or unsubscribe at any time. When you subscribe, you get an email to confirm it."
+msgstr "Melde dich jederzeit zum Newsletter an oder ab. Bei der Anmeldung bekommst du eine E-Mail zur Bestätigung."
+
+msgid "Subscribe to the newsletter"
+msgstr "Newsletter abonnieren"
+
+msgid "Subscribed, but not confirmed yet. Please check your emails to confirm the subscription."
+msgstr "Angemeldet, aber noch nicht bestätigt. Bitte schau in deine E-Mails, um die Anmeldung zu bestätigen."
+
+#: bakeup/shop/models.py
+msgid "Emails"
+msgstr "E-Mails"

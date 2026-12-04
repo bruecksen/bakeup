@@ -1,11 +1,12 @@
 import django_filters
 import django_tables2 as tables
 from django import forms
-from django.conf import settings
 from django.contrib.auth.models import Group
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.db.models.functions import Lower, TruncMonth
+from django.urls import reverse
 from django.utils import formats
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django_tables2.utils import A
 from taggit.models import Tag
@@ -17,7 +18,66 @@ from bakeup.shop.models import (
     PointOfSale,
     ProductionDay,
 )
-from bakeup.workshop.models import Category, Product, ProductionPlan
+from bakeup.workshop.models import Category, Product
+from bakeup.workshop.templatetags.workshop_tags import clever_unit
+
+NUMBER_ATTRS = {"th": {"class": "col-number"}, "td": {"class": "col-number"}}
+WRAP_ATTRS = {"td": {"class": "col-wrap"}}
+# A name wraps instead of pushing the other columns out of the table.
+NAME_ATTRS = {"td": {"class": "col-name"}}
+
+
+class ActionsColumn(tables.TemplateColumn):
+    """The ⋮ menu of a row, the last column. It sticks to the edge of a
+    table that scrolls sideways."""
+
+    def __init__(self, template_name):
+        super().__init__(
+            template_name=template_name,
+            verbose_name="",
+            orderable=False,
+            exclude_from_export=True,
+            attrs={"th": {"class": "col-actions"}, "td": {"class": "col-actions"}},
+        )
+
+
+class TruncatedColumn(tables.Column):
+    """Long text on one line, cut off, with all of it as the title."""
+
+    def render(self, value):
+        return format_html(
+            '<span class="cell-truncate" title="{}">{}</span>', value, value
+        )
+
+
+class ProductionDayPicker(forms.Select):
+    """A production day chosen in a calendar instead of a long list: only
+    the days that exist can be picked (initDayPickers in project.js). The
+    value stays the pk of the day."""
+
+    template_name = "workshop/widgets/production_day_picker.html"
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        days = {
+            day.strftime("%d.%m.%Y"): pk
+            for pk, day in self.choices.queryset.values_list("pk", "day_of_sale")
+        }
+        selected = str(value) if value else ""
+        context["days"] = days
+        context["selected"] = selected
+        context["selected_day"] = next(
+            (day for day, pk in days.items() if str(pk) == selected), ""
+        )
+        return context
+
+
+class NameSearchFilter(django_filters.FilterSet):
+    """The search of a list that is found by its name only."""
+
+    search = django_filters.filters.CharFilter(
+        field_name="name", lookup_expr="icontains", label=_("Search")
+    )
 
 
 class ProductFilter(django_filters.FilterSet):
@@ -52,46 +112,54 @@ class ProductFilter(django_filters.FilterSet):
 
 
 class ProductTable(tables.Table):
-    pk = tables.LinkColumn("workshop:product-detail", args=[A("pk")], verbose_name="#")
-    name = tables.LinkColumn("workshop:product-detail", args=[A("pk")])
-    action = tables.TemplateColumn(
-        template_name="tables/product_action_column.html", verbose_name=""
+    name = tables.TemplateColumn(
+        template_name="tables/product_name_column.html", attrs=NAME_ATTRS
     )
+    description = TruncatedColumn()
+    category = tables.Column(accessor="category__name", verbose_name=_("Category"))
+    weight = tables.Column(attrs=NUMBER_ATTRS)
+    price = tables.Column(
+        accessor="sale_price__price",
+        verbose_name=_("Price"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
+    )
+    # In how many recipes an ingredient or a dough is: what is still needed
+    # and what can go.
+    used_in = tables.Column(
+        verbose_name=_("Used in"), attrs=NUMBER_ATTRS, empty_values=(None, 0)
+    )
+    action = ActionsColumn("tables/product_action_column.html")
 
     class Meta:
         model = Product
-        fields = ("pk", "name", "description", "category", "is_recurring")
+        fields = ("name", "description", "category")
 
-
-class ProductionPlanTable(tables.Table):
-    pk = tables.LinkColumn(
-        "workshop:production-plan-detail", args=[A("pk")], verbose_name="#"
-    )
-    action = tables.TemplateColumn(
-        template_name="tables/production_plan_action_column.html", verbose_name=""
-    )
-    product = tables.TemplateColumn("#{{ record.product.pk }} {{ record.product }}")
-
-    class Meta:
-        model = Product
-        fields = ("pk", "start_date", "product", "quantity", "duration")
+    def render_weight(self, value):
+        return clever_unit(value)
 
 
 class CustomerOrderFilter(django_filters.FilterSet):
     customer = django_filters.ModelChoiceFilter(
-        queryset=Customer.objects.all().order_by(Lower("user__last_name")),
+        queryset=Customer.objects.select_related("user").order_by(
+            Lower("user__last_name")
+        ),
         empty_label=_("Select a customer"),
+        # Too many to scroll through, searched by typing (project.js).
+        widget=forms.Select(attrs={"data-typeahead": ""}),
     )
     production_day = django_filters.ModelChoiceFilter(
-        queryset=ProductionDay.objects.all(), empty_label=_("Select a production day")
+        queryset=ProductionDay.objects.all(),
+        empty_label=_("Select a production day"),
+        widget=ProductionDayPicker,
     )
     point_of_sale = django_filters.ModelChoiceFilter(
         queryset=PointOfSale.objects.all(), empty_label=_("Select a point of sale")
     )
     month = django_filters.ChoiceFilter(
         method="filter_by_month",
-        label="Monat",
-        empty_label="Monat auswählen",
+        label=_("Month"),
+        empty_label=_("Select a month"),
     )
     search = django_filters.filters.CharFilter(
         method="filter_search", label=_("Search")
@@ -139,29 +207,43 @@ class CustomerOrderFilter(django_filters.FilterSet):
 
 
 class CustomerOrderTable(tables.Table):
-    # order_nr = tables.LinkColumn('workshop:order-update', args=[A('pk')], verbose_name='#', order_by='pk')
-    # order_nr = tables.LinkColumn(verbose_name='#', order_by='pk')
+    # The first column of a list leads to its entry.
+    number = tables.LinkColumn(
+        "workshop:order-detail",
+        args=[A("pk")],
+        accessor="pk",
+        verbose_name="#",
+        exclude_from_export=True,
+    )
     production_day = tables.LinkColumn(
         "workshop:production-day-detail",
-        args=[A("production_day.pk")],
+        args=[A("production_day__pk")],
         verbose_name=_("Production Day"),
     )
     customer = tables.TemplateColumn(
         template_name="tables/customer_order_customer_column.html",
         verbose_name=_("Customer"),
     )
+    # Shown under the customer, a column of its own only in the export.
     email = tables.TemplateColumn(
-        "{{ record.customer.user.email }}", verbose_name=_("eMail"), orderable=False
+        "{{ record.customer.user.email }}",
+        verbose_name=_("eMail"),
+        orderable=False,
+        visible=False,
     )
     positions = tables.TemplateColumn(
         template_name="tables/customer_order_positions_column.html",
         verbose_name=_("Positions"),
         orderable=False,
     )
+    # The sum of the positions, counted with the orders of the list
+    # (CustomerOrderQuerySet.for_order_list) and not once more for every row.
     price_total = tables.TemplateColumn(
-        "{% if record.price_total %}<nobr>{{ record.price_total }} €</nobr>{% endif %}",
+        "{% if record.list_price_total %}{{ record.list_price_total }} €{% endif %}",
+        accessor="list_price_total",
         verbose_name=_("Sum"),
         orderable=False,
+        attrs=NUMBER_ATTRS,
     )
     collected = tables.TemplateColumn(
         template_name="tables/customer_order_collected_column.html",
@@ -174,15 +256,12 @@ class CustomerOrderTable(tables.Table):
     first_order = tables.Column(
         empty_values=(), verbose_name=_("First order"), visible=False
     )
-    actions = tables.TemplateColumn(
-        template_name="tables/customer_order_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
-    )
+    actions = ActionsColumn("tables/customer_order_actions_column.html")
     note = tables.TemplateColumn(
-        "{{ record.notes.first.content|default:'' }}",
+        "{{ record.notes.all.0.content|default:'' }}",
         verbose_name=_("Note"),
         orderable=False,
+        attrs=WRAP_ATTRS,
     )
 
     class Meta:
@@ -198,6 +277,7 @@ class CustomerOrderTable(tables.Table):
             "note",
             "first_order",
         )
+        sequence = ("number", "...")
 
     def value_customer(self, record):
         return record.customer or ""
@@ -214,7 +294,7 @@ class CustomerOrderTable(tables.Table):
                 "{}x {}{}".format(
                     position.quantity,
                     position.product,
-                    " {}".format(position.price_total) or "",
+                    " {}".format(position.price_total) if position.price_total else "",
                 )
                 for position in value.all()
             ]
@@ -241,31 +321,42 @@ class ProductionDayExportTable(tables.Table):
 
 
 class GroupTable(tables.Table):
+    name = tables.LinkColumn("workshop:group-detail", args=[A("pk")])
     token = tables.TemplateColumn(
-        "{% load workshop_tags %}{% token_url record.token %}",
+        template_name="tables/group_token_column.html",
         verbose_name=_("Signup url"),
     )
-    user_count = tables.Column(empty_values=(), verbose_name=_("Users"))
-    actions = tables.TemplateColumn(
-        template_name="tables/group_actions_column.html", verbose_name=""
-    )
+    user_count = tables.Column(verbose_name=_("Users"), attrs=NUMBER_ATTRS)
+    actions = ActionsColumn("tables/group_actions_column.html")
 
     class Meta:
         model = Group
         fields = ("name", "token")
 
-    def render_user_count(self, value, record):
-        return record.user_set.count()
-
 
 class CustomerTable(tables.Table):
-    customer_number = tables.Column(verbose_name="#", order_by="pk")
-    email = tables.LinkColumn(
-        "workshop:customer-detail",
-        args=[A("pk")],
-        text=lambda record: record.user.email,
-        verbose_name=_("eMail"),
-        order_by="user__email",
+    # The name leads to the customer, the number is a column of the export.
+    customer_number = tables.Column(verbose_name="#", visible=False)
+    # The name with the email under it, the export has a column for each.
+    name = tables.TemplateColumn(
+        template_name="tables/customer_name_column.html",
+        verbose_name=_("Name"),
+        order_by=("user__last_name", "user__first_name"),
+        exclude_from_export=True,
+    )
+    email = tables.Column(
+        accessor="user__email", verbose_name=_("eMail"), visible=False
+    )
+    first_name = tables.Column(accessor="user__first_name", visible=False)
+    last_name = tables.Column(accessor="user__last_name", visible=False)
+    date_joined = tables.DateColumn(accessor="user__date_joined")
+    first_order_date = tables.DateColumn(verbose_name=_("First order"))
+    is_active = tables.BooleanColumn(accessor="user__is_active", visible=False)
+    inactive = tables.TemplateColumn(
+        template_name="tables/customer_inactive_column.html",
+        verbose_name="",
+        orderable=False,
+        exclude_from_export=True,
     )
     abos = tables.TemplateColumn(
         template_name="tables/customer_abos_column.html",
@@ -273,47 +364,45 @@ class CustomerTable(tables.Table):
         exclude_from_export=True,
         orderable=False,
     )
-    actions = tables.TemplateColumn(
-        template_name="tables/customer_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
-    )
+    actions = ActionsColumn("tables/customer_actions_column.html")
     street = tables.Column(visible=False)
     postal_code = tables.Column(visible=False)
     city = tables.Column(visible=False)
     telephone_number = tables.Column(visible=False)
-    first_order_date = tables.DateColumn(verbose_name=_("First order"))
 
     class Meta:
         model = Customer
-        fields = (
+        fields = ("point_of_sale",)
+        sequence = (
             "customer_number",
+            "name",
             "email",
-            "user__first_name",
-            "user__last_name",
-            "user__date_joined",
+            "first_name",
+            "last_name",
+            "date_joined",
             "first_order_date",
-            "user__is_active",
+            "is_active",
+            "inactive",
             "point_of_sale",
             "abos",
+            "actions",
+            "...",
         )
 
     def value_street(self, record):
         return "{} {}".format(record.street, record.street_number)
 
+    def value_date_joined(self, value):
+        # The export keeps the full timestamp in the form it always had, the
+        # list shows the date only.
+        return str(value)
+
 
 class CustomerFilter(django_filters.FilterSet):
-    meta_product = django_filters.ModelChoiceFilter(
-        method="filter_meta_products",
-        queryset=Product.objects.filter(
-            category__name__iexact=settings.META_PRODUCT_CATEGORY_NAME
-        ),
-        empty_label="Select Meta Product",
-    )
     abo_product = django_filters.ModelChoiceFilter(
         method="filter_abo_products",
         queryset=Product.objects.filter(is_recurring=True, is_sellable=True),
-        empty_label="Select Abo Product",
+        empty_label=_("Select a subscription product"),
     )
     point_of_sale = django_filters.ModelChoiceFilter(
         queryset=PointOfSale.objects.all(), empty_label=_("Select a point of sale")
@@ -330,9 +419,6 @@ class CustomerFilter(django_filters.FilterSet):
     class Meta:
         model = Customer
         fields = ("point_of_sale",)
-
-    # def filter_meta_products(self, queryset, name, value):
-    #     return queryset.filter(order_templates__positions__product=value)
 
     def filter_abo_products(self, queryset, name, value):
         return queryset.filter(
@@ -353,65 +439,111 @@ class CustomerFilter(django_filters.FilterSet):
         )
 
 
-class ProductionPlanFilter(django_filters.FilterSet):
-    state = django_filters.MultipleChoiceFilter(
-        choices=ProductionPlan.State.choices, widget=forms.CheckboxSelectMultiple
-    )
-    production_day = django_filters.ModelChoiceFilter(
-        queryset=ProductionDay.objects.all(), empty_label=_("Select a production day")
+class PointOfSaleFilter(django_filters.FilterSet):
+    search = django_filters.filters.CharFilter(
+        method="filter_search", label=_("Search")
     )
 
-    class Meta:
-        model = ProductionPlan
-        fields = ("production_day",)
-
-
-class PointOfSaleTable(tables.Table):
-    name = tables.LinkColumn("workshop:point-of-sale-update", args=[A("pk")])
-    customers = tables.TemplateColumn(
-        "{{ record.get_customer_count }}", verbose_name=_("Customers")
-    )
-    actions = tables.TemplateColumn(
-        template_name="tables/point_of_sale_actions_column.html",
-        verbose_name="",
-        exclude_from_export=True,
-    )
-
-    class Meta:
-        model = PointOfSale
-        order_by = "production_day"
-        fields = (
-            "name",
-            "short_name",
-            "city",
-            "is_primary",
-            "is_internal",
-            "customers",
-            "actions",
+    def filter_search(self, queryset, name, value):
+        return queryset.filter(
+            Q(name__icontains=value)
+            | Q(short_name__icontains=value)
+            | Q(city__icontains=value)
         )
 
 
+class PointOfSaleTable(tables.Table):
+    name = tables.TemplateColumn(
+        template_name="tables/point_of_sale_name_column.html", attrs=NAME_ATTRS
+    )
+    customers = tables.Column(
+        accessor="customer_count", verbose_name=_("Customers"), attrs=NUMBER_ATTRS
+    )
+    actions = ActionsColumn("tables/point_of_sale_actions_column.html")
+
+    class Meta:
+        model = PointOfSale
+        fields = ("name", "short_name", "city", "customers")
+
+
 class CustomerOrderTemplateTable(tables.Table):
-    # token = tables.TemplateColumn(
-    #     "{% load workshop_tags %}{% token_url record.token %}",
-    #     verbose_name=_("Signup url"),
-    # )
+    name = tables.LinkColumn("workshop:product-detail", args=[A("pk")])
+    max_recurring_order_qty = tables.Column(attrs=NUMBER_ATTRS)
     abo_count = tables.TemplateColumn(
         "<a href='{% url 'workshop:customer-list'"
         " %}?abo_product={{record.pk}}'>{{record.abo_count}}</a>",
         verbose_name=_("Subscriptions"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
     )
-    abo_qty_count = tables.Column(empty_values=(), verbose_name=_("Quantity"))
-    # actions = tables.TemplateColumn(
-    #     template_name="tables/group_actions_column.html", verbose_name=""
-    # )
+    abo_qty_count = tables.Column(
+        empty_values=(),
+        verbose_name=_("Quantity"),
+        orderable=False,
+        attrs=NUMBER_ATTRS,
+    )
 
     class Meta:
         model = Product
         fields = ("name", "max_recurring_order_qty")
 
-    # def render_user_count(self, value, record):
-    #     return record.customerorderposition_positions.count()
-
     def render_abo_qty_count(self, value, record):
         return record.abo_sum
+
+
+class CategoryTable(tables.Table):
+    """The categories as the tree they are: in the order of the tree, a
+    child indented under its parent, so the columns don't sort."""
+
+    name = tables.TemplateColumn(template_name="tables/category_name_column.html")
+    products = tables.Column(
+        empty_values=(), verbose_name=_("Products"), attrs=NUMBER_ATTRS
+    )
+    actions = ActionsColumn("tables/category_actions_column.html")
+
+    class Meta:
+        model = Category
+        fields = ("name",)
+        orderable = False
+
+    def get_product_counts(self):
+        """The products of every category with the ones of its descendants,
+        counted once for the whole tree instead of once per row."""
+        if not hasattr(self, "_product_counts"):
+            own = dict(
+                Product.objects.filter(category__isnull=False)
+                .values_list("category")
+                .annotate(count=Count("pk"))
+            )
+            paths = dict(Category.objects.values_list("pk", "path"))
+            self._product_counts = {
+                pk: sum(
+                    count
+                    for other, count in own.items()
+                    if paths.get(other, "").startswith(path)
+                )
+                for pk, path in paths.items()
+            }
+        return self._product_counts
+
+    def render_products(self, record):
+        return format_html(
+            '<a href="{}?all=1&amp;category={}">{}</a>',
+            reverse("workshop:product-list"),
+            record.pk,
+            self.get_product_counts().get(record.pk, 0),
+        )
+
+
+class TagTable(tables.Table):
+    name = tables.LinkColumn("workshop:tag-update", args=[A("pk")])
+    num_times = tables.TemplateColumn(
+        template_name="tables/tag_products_column.html",
+        verbose_name=_("Products"),
+        attrs=NUMBER_ATTRS,
+    )
+    actions = ActionsColumn("tables/tag_actions_column.html")
+
+    class Meta:
+        model = Tag
+        fields = ("name",)

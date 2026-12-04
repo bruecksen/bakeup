@@ -102,7 +102,7 @@
   <div class="day-pane-card">
     <div class="day-empty">
       <p>{% trans "There are no orders for this day yet." %}</p>
-      <a href="{% url 'workshop:order-add' production_day=object.pk %}?next={{ order_next|urlencode:'' }}" class="btn btn-primary"><i class="fas fa-plus-circle"></i> {% trans "Add order" %}</a>
+      <a href="{% url 'workshop:order-add' production_day=object.pk %}?next={{ order_next|urlencode:'' }}" class="btn btn-primary"><i class="fas fa-plus"></i> {% trans "Add order" %}</a>
     </div>
   </div>
   {% endif %}

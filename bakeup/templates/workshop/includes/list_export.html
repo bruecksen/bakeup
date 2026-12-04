@@ -1,0 +1,11 @@
+{% load i18n %}
+<div id="list-export" class="list-export dropdown">
+  {% if list_exports %}
+  <button type="button" class="btn btn-surface dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans "Export" %}" aria-label="{% trans "Export" %}"><i class="fas fa-file-download" aria-hidden="true"></i> <span class="list-button-label">{% trans "Export" %}</span></button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    {% for label, url in list_exports %}
+    <li><a class="dropdown-item" href="{{ url }}">{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>

@@ -4,67 +4,57 @@
 {% load django_bootstrap5 %}
 
 {% block title %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
-{% block page_heading %}
-{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}
-{% endblock %}
+{% block page_back %}{% url 'workshop:production-day-next' as list_url %}{% if object.pk %}{% include "workshop/includes/page_back.html" with url=object.get_absolute_url label=object.day_of_sale|date:"D, j. M Y" parent_url=list_url parent_label=_("Production days") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Production days") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}</span>{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Update production day" %}{% else %}{% trans "Add new production day" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<form class="form-horizontal" method="POST">
+<form class="form-page form-page-medium" method="POST">
+  {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}" />
-<div class="row">
-  <div class="col col-sm-4">
-      {% csrf_token %}
-      {{ formset.management_form }}
-      <div class="card p-3 mb-3">
-        {% bootstrap_field form.day_of_sale %}
-        {% if form.point_of_sales %}
-        {% bootstrap_field form.point_of_sales %}
-        {% endif %}
-        {% bootstrap_field form.description %}
+  {{ formset.management_form }}
+  <section class="form-section">
+    <h2 class="form-section-title">{% trans "Day" %}</h2>
+    {{ taken_days|json_script:"taken-days" }}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.day_of_sale.id_for_label }}">{{ form.day_of_sale.label }}</label>
+      <div class="input-group day-picker-group">
+        <span class="input-group-text"><i class="fas fa-calendar-day" aria-hidden="true"></i></span>
+        {{ form.day_of_sale }}
       </div>
-  </div>
-</div>
-<div class="row">
-  <div class="col">
-    <div class="card p-3 mb-3 formset-container">
-      <p class="text-muted small">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
-      {% for formset_form in formset %}
-        <div class="row formset border-bottom mb-2">
-          <div class="col">
-            {% bootstrap_field formset_form.product label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.max_quantity label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.group label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.is_published label_class='fw-bold' %}
-          </div>
-          <div class="col">
-            {% bootstrap_field formset_form.DELETE label_class='fw-bold' %}
-            {% bootstrap_field formset_form.id %}
-          </div>
-        </div>
-      {% endfor %}
-      <span id="formset-before-element"></span>
-      <a id="add-form" class="btn btn-dark d-inline"><i class="fa-solid fa-circle-plus"></i> {% trans "Add another product" %}</a>
+      {% for error in form.day_of_sale.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
     </div>
-  </div>
-</div>
-<div class="row">
-  <div class="col">
-    <div class="control-group">
-      <div class="controls">
-        <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-        <button type="submit" class="btn btn-primary" name="add-new">
-          {% if object %}{% trans "Update production day" %}{% else %}{% trans "Create production day" %}{% endif %}
-        </button>
+    {% if form.point_of_sales %}
+    <div class="form-check-toggle">
+      <button type="button" class="btn btn-link btn-sm" data-check-all="point_of_sales" data-check-value="1">{% trans "Select all" %}</button>
+      <button type="button" class="btn btn-link btn-sm" data-check-all="point_of_sales" data-check-value="">{% trans "Deselect all" %}</button>
+    </div>
+    {% bootstrap_field form.point_of_sales %}
+    {% endif %}
+    {% bootstrap_field form.description %}
+  </section>
+  <section class="form-section formset-container" data-product-placeholder="{% trans 'Search product …' %}">
+    <h2 class="form-section-title">{% trans "Products" %}</h2>
+    <p class="form-hint">{% trans "As soon as a product is published on this production day, the abo orders for it are created automatically." %}</p>
+    <div class="form-rows-head form-rows-day" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Max quantity" %}</span><span>{% trans "Group" %}</span><span>{% trans "Published" %}</span><span></span></div>
+    {% for formset_form in formset %}
+    <div class="formset form-row-line form-rows-day" data-formset-row>
+      {% bootstrap_field formset_form.product show_label=False wrapper_class='form-row-field form-row-product' %}
+      {% bootstrap_field formset_form.max_quantity show_label=False wrapper_class='form-row-field' %}
+      {% bootstrap_field formset_form.group show_label=False wrapper_class='form-row-field' %}
+      <div class="form-row-field form-row-check">
+        {{ formset_form.is_published }}
+        <label class="form-check-label" for="{{ formset_form.is_published.id_for_label }}">{% trans "Published" %}</label>
       </div>
+      <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+      <div hidden>{{ formset_form.DELETE }}{{ formset_form.id }}</div>
+      {% if formset_form.errors %}<div class="form-row-errors invalid-feedback d-block">{% for field, errors in formset_form.errors.items %}{{ errors|join:" " }} {% endfor %}</div>{% endif %}
     </div>
-  </div>
-</div>
+    {% endfor %}
+    <span id="formset-before-element"></span>
+    <div class="form-add-row"><a id="add-form" class="btn btn-surface btn-sm" href="#"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
+  </section>
+  {% include "workshop/includes/form_actions.html" %}
 </form>
+{% include "workshop/includes/typeahead.html" %}
 {% include "workshop/includes/formset.html" %}
 {% endblock %}

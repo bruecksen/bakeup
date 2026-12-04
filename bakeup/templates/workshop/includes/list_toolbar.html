@@ -1,0 +1,23 @@
+{% load i18n django_bootstrap5 %}
+{% if search_field or filter_fields %}
+<form id="list-filter-form" class="section-toolbar list-toolbar d-print-none" action="{{ request.path }}" method="get" role="search"{% if filters_are_kept %} data-filters-kept{% endif %}
+  hx-get="{{ request.path }}" hx-trigger="input delay:300ms from:#list-search, change from:#list-filters, submit" hx-sync="this:replace" hx-target="#list-region" hx-select="#list-region" hx-select-oob="#list-filter-count,#list-reset,#list-export" hx-swap="outerHTML" hx-push-url="true">
+  {% block list_hidden_fields %}{% if "all" in request.GET %}<input type="hidden" name="all" value="1">{% endif %}{% endblock %}
+  {% if search_field %}
+  <div class="input-group input-group-sm section-toolbar-filter list-search">
+    <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
+    <input type="search" id="list-search" name="{{ search_field.html_name }}" value="{{ search_field.value|default:'' }}" class="form-control" placeholder="{% trans 'Search' %}" aria-label="{% trans 'Search' %}" autocomplete="off">
+  </div>
+  {% endif %}
+  {% if filter_fields %}
+  <button type="button" class="btn btn-surface list-filter-toggle d-lg-none" title="{% trans "Filter" %}" aria-label="{% trans "Filter" %}" data-bs-toggle="collapse" data-bs-target="#list-filters" aria-expanded="false" aria-controls="list-filters"><i class="fas fa-sliders" aria-hidden="true"></i> <span class="list-button-label">{% trans "Filter" %}</span>{% include "workshop/includes/list_filter_count.html" %}</button>
+  <div id="list-filters" class="list-filters collapse">
+    {% for field in filter_fields %}
+    {% bootstrap_field field size='sm' show_label=False wrapper_class='list-filter' success_css_class='' %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% include "workshop/includes/list_reset.html" %}
+  <noscript><button type="submit" class="btn btn-surface">{% trans "Filter" %}</button></noscript>
+</form>
+{% endif %}

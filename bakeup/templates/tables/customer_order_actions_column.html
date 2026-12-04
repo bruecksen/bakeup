@@ -1,4 +1,8 @@
-<div class="btn-group btn-group-sm" role="group" aria-label="Column action links">
-    <a href="{% url 'workshop:order-update' pk=record.pk %}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
-    <a href="{% url 'workshop:order-delete' pk=record.pk %}" class="btn btn-primary"><i class="fas fa-trash"></i></a>
-</div>
+{% extends "tables/row_actions.html" %}
+{% load i18n %}
+{% block items %}
+<li><a class="dropdown-item" href="{% url 'workshop:order-update' pk=record.pk %}"><i class="fas fa-edit fa-fw" aria-hidden="true"></i> {% trans "Edit" %}</a></li>
+<li><button type="button" class="dropdown-item" hx-post="{% url 'workshop:order-is-picked-up' pk=record.pk %}?row" hx-target="closest tr" hx-swap="outerHTML"><i class="fas fa-check fa-fw" aria-hidden="true"></i> {% if record.is_picked_up %}{% trans "Mark as not collected" %}{% else %}{% trans "Mark as collected" %}{% endif %}</button></li>
+<li><hr class="dropdown-divider"></li>
+<li><a class="dropdown-item text-danger" href="{% url 'workshop:order-delete' pk=record.pk %}"><i class="fas fa-trash-can fa-fw" aria-hidden="true"></i> {% trans "Delete" %}</a></li>
+{% endblock %}

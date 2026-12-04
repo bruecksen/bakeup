@@ -57,8 +57,8 @@ def abo_products(sellable_products):
 def production_day_form_data():
     """
     The POST data of the production day form. A row is a dict with the
-    product, `id` for an existing row, and optionally `is_published`, `DELETE`
-    and `max_quantity`.
+    product, `id` for an existing row, and optionally `is_published`, `DELETE`,
+    `max_quantity` and `group`.
     """
 
     def build(day_of_sale, rows, **fields):
@@ -73,6 +73,8 @@ def production_day_form_data():
             data[f"form-{index}-max_quantity"] = row.get("max_quantity", 10)
             if "id" in row:
                 data[f"form-{index}-id"] = row["id"]
+            if row.get("group"):
+                data[f"form-{index}-group"] = row["group"].pk
             # Unticked checkboxes are not posted.
             for checkbox in ["is_published", "DELETE"]:
                 if row.get(checkbox):

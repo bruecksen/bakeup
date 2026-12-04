@@ -1,2 +1,2 @@
 {% load i18n %}
-{% if record.is_picked_up %}<i class="fas fa-circle-check fa-lg text-success" title="{% trans 'Collected' %}"></i><span class="visually-hidden">{% trans "Collected" %}</span>{% endif %}
+{% if record.is_picked_up %}<i class="fas fa-check list-check" title="{% trans 'Collected' %}" aria-hidden="true"></i><span class="visually-hidden">{% trans "Collected" %}</span>{% endif %}

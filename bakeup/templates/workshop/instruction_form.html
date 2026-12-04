@@ -1,24 +1,7 @@
-{% extends "workshop/base.html" %}
+{% extends "workshop/form_base.html" %}
 {% load i18n %}
-{% load crispy_forms_tags %}
 
 {% block title %}{% trans "Update Instructions" %}{% endblock %}
-{% block page_heading %}
-<h1>{% trans "Update Instructions" %}</h1>
-{% endblock %}
-
-{% block page_content %}
-
-  <form class="form-horizontal" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form|crispy }}
-    <div class="control-group">
-      <div class="controls">
-        <button type="submit" class="btn btn-primary" name="add-new">
-          {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
-        </button>
-      </div>
-    </div>
-  </form>
-
-{% endblock %}
+{% block page_back %}{% url 'workshop:product-detail' pk=object.product.pk as url %}{% include "workshop/includes/page_back.html" with label=object.product.name %}<span class="page-crumb-current" aria-current="page">{% trans "Update Instructions" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Update Instructions" %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:product-detail' pk=object.product.pk %}{% endblock %}

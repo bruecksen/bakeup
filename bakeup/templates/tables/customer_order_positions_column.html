@@ -1,5 +1,5 @@
-<ul class="list-unstyled mb-0">
-    {% for position in record.positions.all %}
-    <li class="">{{ position.quantity}} x {{ position.product }}{% if position.price_total %} {{ position.price_total }}{% endif %}</li>
-    {% endfor %}
+<ul class="list-unstyled mb-0 order-positions">
+  {% for position in record.positions.all %}
+  <li><span class="quantity">{{ position.quantity }} x</span> <span class="position-name">{{ position.product }}{% if position.price_total %}<small class="text-muted text-nowrap"> {{ position.price_total }}</small>{% endif %}</span></li>
+  {% endfor %}
 </ul>

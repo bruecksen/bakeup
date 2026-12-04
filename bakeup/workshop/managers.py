@@ -96,9 +96,10 @@ class ReminderMessageManager(AbstractBaseManager):
         )
 
     def get_badge(self, production_day, order_ids):
-        """The badge of the pickup emails tab: nothing while nothing is sent, a
-        check when a mail went to every order, "12 / 14" when to some. Two small
-        queries, order_ids are the orders of the day with their point of sale."""
+        """How far the pickup emails of a day got, for the next day on the
+        dashboard: nothing while nothing is sent, a check when a mail went to
+        every order, "12 / 14" when to some. Two small queries, order_ids are
+        the orders of the day with their point of sale."""
         mails = list(
             self.filter(
                 production_day=production_day, state__in=self.model.MAIL_STATES

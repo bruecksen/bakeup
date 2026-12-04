@@ -39,7 +39,7 @@ from bakeup.shop.tests.factories import (
     PointOfSaleFactory,
 )
 from bakeup.users.models import User
-from bakeup.users.tests.factories import UserFactory
+from bakeup.users.tests.factories import GroupFactory, UserFactory
 from bakeup.workshop.models import (
     DismissedTodo,
     Instruction,
@@ -1899,16 +1899,16 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
             str(response.context["form"].initial["day_of_sale"]), "2030-05-17"
         )
 
-    def test_overlay_is_the_calendar_alone_and_links_to_the_plan(self):
+    def test_overlay_is_the_calendar_alone_and_swaps_the_day_page(self):
         day = self.production_day.day_of_sale
-        params = {"overlay": 1, "link": "plan", "selected": day.isoformat()}
+        params = {"overlay": 1, "link": "day", "selected": day.isoformat()}
         response = self.calendar(month=day.strftime("%Y-%m"), **params)
         self.assertTemplateNotUsed(response, "workshop/base.html")
         calendar = response.context["calendar"]
         cell = self.cells(response)[day]
         self.assertTrue(cell["is_selected"])
-        self.assertEqual(cell["url"], self.day_url())
-        self.assertContains(response, 'hx-target="#production-day"')
+        self.assertEqual(cell["url"], self.detail_url())
+        self.assertContains(response, 'hx-target="#production-day-detail"')
         # Month, week and the arrows stay in the layer, section and day.
         for key in ["previous_url", "next_url", "month_view_url", "week_view_url"]:
             query = QueryDict(calendar[key].split("?")[1])
@@ -1920,7 +1920,16 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
         # Only choosing a day changes the URL of the page behind the layer.
         days = [cell for cell in self.cells(response).values() if cell["day"]]
         self.assertContains(response, "hx-push-url", count=len(days))
-        # Adding a day belongs to the day pages.
+
+    def test_calendar_of_the_plan_loads_its_page(self):
+        # The plan's URL answers htmx with its pane, so its calendar loads
+        # the page and offers no day to add.
+        day = self.production_day.day_of_sale
+        params = {"overlay": 1, "link": "plan", "selected": day.isoformat()}
+        response = self.calendar(month=day.strftime("%Y-%m"), **params)
+        self.assertEqual(self.cells(response)[day]["url"], self.day_url())
+        self.assertContains(response, f'href="{self.day_url()}"')
+        self.assertNotContains(response, f'hx-get="{self.day_url()}"')
         self.assertNotContains(response, reverse("workshop:production-day-add"))
 
     def test_close_button_only_in_the_layer(self):
@@ -1937,7 +1946,8 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
             with self.subTest(link=link):
                 response = self.client.get(url)
                 overlay_url = response.context["day_switch"]["week"]["overlay_url"]
-                self.assertIn(f"link={link}", overlay_url)
+                # All of them are the day page.
+                self.assertIn("link=day", overlay_url)
                 self.assertContains(
                     response,
                     f'<div class="day-calendar-loader" hidden hx-get="{overlay_url}"'
@@ -2019,7 +2029,8 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
         for link, url in self.section_urls(other).items():
             with self.subTest(link=link):
                 response = self.client.get(url)
-                current_url = self.section_urls(current)[link]
+                # The day page, project.js keeps the open pane.
+                current_url = self.section_urls(current)["day"]
                 self.assertEqual(
                     response.context["day_switch"]["current_url"], current_url
                 )
@@ -2031,7 +2042,7 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
         self.assertIsNone(response.context["day_switch"]["current_url"])
         self.assertNotContains(response, "day-title-current")
 
-    def test_strip_keeps_the_section_on_every_day_page(self):
+    def test_strip_leads_to_the_day_page_of_the_other_days(self):
         day = self.production_day.day_of_sale
         monday = day - timedelta(days=day.weekday())
         # The neighbours of the day that are in its week.
@@ -2054,7 +2065,8 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                     [day],
                 )
                 for other in others:
-                    other_url = self.section_urls(other)[link]
+                    # The day page, project.js keeps the open pane.
+                    other_url = self.section_urls(other)["day"]
                     self.assertEqual(cells[other.day_of_sale]["url"], other_url)
                     self.assertContains(response, f'href="{other_url}"')
                 self.assertContains(response, 'id="day-calendar-modal"', count=1)
@@ -2062,90 +2074,97 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                     response, f'hx-get="{strip["overlay_url"]}"'.replace("&", "&amp;")
                 )
 
-    def test_plan_tab_is_checked_once_everything_is_produced(self):
-        def badge():
-            tabs = self.detail().context["day_switch"]["tabs"]
-            return [tab.get("badge") for tab in tabs if tab["key"] == "plan"][0]
-
-        plan = self.root()
-        self.assertIsNone(badge())
-        # In production isn't produced yet.
-        plan.set_production()
-        self.assertIsNone(badge())
-        plan.state = ProductionPlan.State.PRODUCED
-        plan.save()
-        self.assertEqual(badge(), "✓")
-        # A cancelled plan beside it doesn't hold the check back.
-        ProductionPlan.objects.create(
-            production_day=self.production_day,
-            product=Product.duplicate(self.cake),
-            quantity=10,
-            state=ProductionPlan.State.CANCELED,
-        )
-        self.assertEqual(badge(), "✓")
-        # Only cancelled plans are nothing produced.
-        plan.state = ProductionPlan.State.CANCELED
-        plan.save()
-        self.assertIsNone(badge())
-
-    def test_tabs_keep_the_day_on_every_day_page(self):
+    def test_tabs_are_the_four_panes_of_the_day_page(self):
         self.add_order()
         urls = self.section_urls()
         day_url = urls["day"]
         for link, url in urls.items():
             with self.subTest(link=link):
                 tabs = self.client.get(url).context["day_switch"]["tabs"]
-                self.assertEqual(
-                    [(tab["key"], tab["url"]) for tab in tabs],
-                    [
-                        ("overview", f"{day_url}#overview"),
-                        ("orders", f"{day_url}#orders"),
-                        ("plan", urls["plan"]),
-                        ("reminder", urls["reminder"]),
-                    ],
-                )
+                # The URL of each section leads to the day page with its
+                # pane open, the pane of the URL is open.
                 active = "overview" if link == "day" else link
                 self.assertEqual(
-                    [tab["key"] for tab in tabs if tab.get("is_active")], [active]
-                )
-                # Only the day page switches its two panes in place, the
-                # ingredients are a view of the plan, the delivery bill is
-                # printed from the orders.
-                panes = ["overview", "orders"]
-                self.assertEqual(
-                    [tab["key"] for tab in tabs if tab.get("is_pane")],
-                    panes if link == "day" else [],
-                )
-                # Day page and plan swap into each other, the emails load.
-                swaps = {
-                    "day": {"plan": urls["plan"]},
-                    "plan": dict.fromkeys(panes, day_url),
-                    "reminder": {},
-                }[link]
-                self.assertEqual(
-                    {tab["key"]: tab["swap_url"] for tab in tabs if "swap_url" in tab},
-                    swaps,
-                )
-                # Only the orders carry their number.
-                self.assertEqual(
-                    {tab["key"]: tab["badge"] for tab in tabs if "badge" in tab},
-                    {"orders": 1},
+                    tabs,
+                    [
+                        {
+                            "key": key,
+                            "label": label,
+                            "short_label": short_label,
+                            "url": tab_url,
+                            "is_active": key == active,
+                        }
+                        for key, label, short_label, tab_url in [
+                            ("overview", "Übersicht", "", day_url),
+                            ("orders", "Bestellungen", "", f"{day_url}#orders"),
+                            ("plan", "Produktionsplan", "Plan", urls["plan"]),
+                            (
+                                "reminder",
+                                "Abhol-E-Mails",
+                                "E-Mails",
+                                urls["reminder"],
+                            ),
+                        ]
+                    ],
                 )
 
-    def test_tab_row_links_and_panes(self):
+    def test_every_section_url_is_the_day_page_with_its_pane_open(self):
         urls = self.section_urls()
+        for link, url in urls.items():
+            with self.subTest(link=link):
+                response = self.client.get(url)
+                self.assertTemplateUsed(response, "workshop/productionday_detail.html")
+                self.assertContains(response, 'id="day-page"', count=1)
+                active = "overview" if link == "day" else link
+                for key in ["overview", "orders", "plan", "reminder"]:
+                    self.assertContains(
+                        response,
+                        f'data-bs-target="#{key}" type="button" role="tab"'
+                        f' aria-controls="{key}"'
+                        f' aria-selected="{"true" if key == active else "false"}"',
+                    )
+                self.assertContains(
+                    response,
+                    f'<div class="tab-pane fade show active" id="{active}"',
+                    count=1,
+                )
+                # The pickup emails are always in the page, their editor is
+                # started by the scripts of the page.
+                self.assertContains(response, 'id="reminder-editor"', count=1)
+                self.assertContains(response, "wagtailadmin/js/draftail.js", count=1)
+
+    def test_day_page_fetches_the_plan_after_it_loaded(self):
         response = self.detail()
-        self.assertContains(response, 'data-bs-target="#orders"')
-        self.assertContains(response, f'class="nav-link" href="{urls["plan"]}"')
-        response = self.client.get(urls["plan"])
-        self.assertNotContains(response, 'data-bs-target="#orders"')
         self.assertContains(
             response,
-            f'data-day-pane="orders" hx-get="{urls["day"]}" hx-target="#day-page"',
+            f'<div id="plan-content" class="day-pane-loading" hx-get="{self.day_url()}"'
+            ' hx-trigger="load" hx-select="#plan-content" hx-swap="outerHTML"',
         )
-        self.assertContains(response, 'id="day-page"', count=1)
-        self.assertContains(response, f'class="nav-link" href="{urls["day"]}#orders"')
-        self.assertContains(response, f'class="nav-link active" href="{urls["plan"]}"')
+        self.assertNotContains(response, 'id="production-plans"')
+        # The URL of the plan brings it in the page.
+        response = self.client.get(self.day_url())
+        self.assertNotContains(response, "day-pane-loading")
+        self.assertContains(response, 'id="production-plans"', count=1)
+
+    def test_plan_answers_htmx_with_its_pane_and_the_head_actions(self):
+        response = self.client.get(self.day_url(), headers={"HX-Request": "true"})
+        self.assertTemplateNotUsed(response, "workshop/base.html")
+        self.assertIn("HX-Request", response["Vary"])
+        content = response.content.decode()
+        self.assertTrue(content.startswith('\n<div id="plan-content"'), content[:80])
+        self.assertIn(f'id="card-{self.day_products[self.bread.pk].pk}"', content)
+        # Start and finish of a card come back to the pane and change the
+        # head too (hx-select-oob).
+        start = reverse("workshop:production-plan-start", kwargs={"pk": self.root().pk})
+        self.assertIn(f'hx-post="{start}?next={self.day_url()}"', content)
+        self.assertIn('<div id="day-actions" class="day-header-actions">', content)
+        self.assertNotIn("day-tabs", content)
+        # Going back in the history restores the whole page.
+        response = self.client.get(
+            self.day_url(),
+            headers={"HX-Request": "true", "HX-History-Restore-Request": "true"},
+        )
+        self.assertTemplateUsed(response, "workshop/productionday_detail.html")
 
     def test_plan_has_a_view_of_its_ingredients(self):
         response = self.client.get(self.day_url())
@@ -2175,7 +2194,7 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
         self.assertIn("<td>Rye flour</td>", table)
         self.assertIn('<td class="text-end">1100 g</td>', table)
         # One print button for whichever view is on screen.
-        self.assertContains(response, "data-print", count=1)
+        self.assertEqual(content.split('id="plan-content"')[1].count("data-print"), 1)
 
     def test_ingredients_are_no_longer_a_pane_of_the_day(self):
         response = self.detail()
@@ -2191,11 +2210,11 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
             "workshop:production-plans-finish", kwargs={"production_day": pk}
         )
         response = self.client.get(self.day_url())
-        self.assertContains(response, f'hx-post="{start}?next={self.day_url()}"')
+        self.assertContains(response, f'hx-post="{start}?next={self.detail_url()}"')
         self.assertNotContains(response, finish)
         self.start_day()
         response = self.client.get(self.day_url())
-        self.assertContains(response, f'hx-post="{finish}?next={self.day_url()}"')
+        self.assertContains(response, f'hx-post="{finish}?next={self.detail_url()}"')
         self.assertNotContains(response, start)
         self.assertContains(response, 'id="wake-lock-toggle"')
 
@@ -2219,7 +2238,9 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                     response = self.client.get(page_url)
                     actions = response.context["day_switch"]["actions"]
                     # Editing is quiet, the next step the one filled button,
-                    # the rest in the menu. All come back to this page.
+                    # the rest in the menu. All come back to the day page,
+                    # project.js adds the open pane.
+                    day_url = urls["day"]
                     self.assertEqual(
                         [(str(a.label), a.kind) for a in actions.buttons],
                         [("Bearbeiten", "secondary"), (label, "primary")],
@@ -2227,19 +2248,14 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                     self.assertEqual([str(a.label) for a in actions.menu], menu)
                     self.assertEqual(
                         [a.url for a in actions.buttons],
-                        [f"{update}?next={page_url}", f"{step}?next={page_url}"],
+                        [f"{update}?next={day_url}", f"{step}?next={day_url}"],
                     )
-                    # In place where the page has a swap target, the pickup
-                    # emails load.
-                    target = response.context["day_switch"]["target"]
-                    if target:
-                        self.assertContains(
-                            response,
-                            f'hx-post="{step}?next={page_url}" hx-target="{target}"',
-                        )
-                    else:
-                        self.assertContains(response, f'href="{step}?next={page_url}"')
-                        self.assertNotContains(response, f'hx-post="{step}')
+                    # In place, the day page comes back.
+                    self.assertContains(
+                        response,
+                        f'hx-post="{step}?next={day_url}"'
+                        ' hx-target="#production-day-detail"',
+                    )
 
     def test_finish_waits_in_the_menu_while_plans_are_left_to_start(self):
         pk = self.production_day.pk
@@ -2261,12 +2277,12 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                 reverse(
                     "workshop:production-plans-start", kwargs={"production_day": pk}
                 )
-                + f"?next={self.day_url()}"
+                + f"?next={self.detail_url()}"
             ],
         )
         self.assertIn(
             reverse("workshop:production-plans-finish", kwargs={"production_day": pk})
-            + f"?next={self.day_url()}",
+            + f"?next={self.detail_url()}",
             [a.url for a in actions.menu],
         )
 
@@ -2332,18 +2348,32 @@ class PickupEmailsViewTest(ProductionDayDetailViewTest):
         upcoming = ProductionDay.objects.upcoming().first()
         self.assertRedirects(response, self.reminder_url(upcoming))
 
-    def test_switcher_loads_the_pages(self):
+    def test_switcher_swaps_the_day_page(self):
         response = self.client.get(self.reminder_url())
         self.assertEqual(response.status_code, 200)
         switch = response.context["day_switch"]
-        self.assertEqual(switch["previous_url"], self.reminder_url(self.prev_day))
-        self.assertEqual(switch["next_url"], self.reminder_url(self.next_day))
-        self.assertContains(response, f'href="{switch["next_url"]}"')
-        self.assertNotContains(response, f'hx-get="{switch["next_url"]}"')
-        self.assertFalse(switch["week"]["can_add_day"])
-        # The strip adds no day here, a new day is only in the ⋯ menu.
-        self.assertNotContains(
-            response, reverse("workshop:production-day-add") + "?day_of_sale="
+        self.assertEqual(switch["previous_url"], self.detail_url(self.prev_day))
+        self.assertEqual(switch["next_url"], self.detail_url(self.next_day))
+        # project.js keeps the pane of the pickup emails open, their tab
+        # loads their page if the editor didn't start after the swap.
+        self.assertContains(
+            response,
+            f'href="{switch["next_url"]}" aria-label="Nächster Backtag"',
+        )
+        self.assertContains(
+            response,
+            f'hx-get="{switch["next_url"]}" hx-target="#production-day-detail"',
+        )
+
+    def test_forms_of_the_pane_post_to_the_pickup_emails(self):
+        response = self.client.get(self.detail_url())
+        self.assertContains(
+            response,
+            f'<form id="reminder-send-form" method="post" action="{self.reminder_url()}">',
+        )
+        self.assertContains(
+            response,
+            f'<form method="post" action="{self.reminder_url()}" class="reminder-editor"',
         )
 
 
@@ -2659,6 +2689,14 @@ class PickupEmailsEditorTest(PickupEmailsViewTest):
             'id="reminder-editor"', html.split(f'id="reminder-row-{draft.pk}"')[1]
         )
         self.assertContains(page, f'href="{self.new_url()}" class="btn btn-primary"')
+        # The steps of the open draft are in its editor, its row has none.
+        self.assertEqual(
+            {
+                mail.subject: [str(action.label) for action in mail.actions]
+                for mail in page.context["overview"]["mails"]
+            },
+            {"Erst": [], "Andere": ["Bearbeiten", "Senden", "Duplizieren", "Löschen"]},
+        )
         self.assertEqual(
             (
                 form["recipients"].value(),
@@ -2808,19 +2846,6 @@ class PickupEmailsEditorTest(PickupEmailsViewTest):
                 [],
             ),
         )
-
-    def tab_badge(self):
-        tabs = self.page().context["day_switch"]["tabs"]
-        return [tab.get("badge") for tab in tabs if tab["key"] == "reminder"][0]
-
-    def test_tab_shows_how_far_the_mails_got(self):
-        self.two_points()
-        self.make_draft()
-        self.assertIsNone(self.tab_badge())
-        self.write("send", points=[self.north.pk])
-        self.assertEqual(self.tab_badge(), "1 / 3")
-        self.write("send", points=[self.south.pk])
-        self.assertEqual(self.tab_badge(), "✓")
 
     def preview(self, subject, **data):
         return self.client.post(
@@ -3126,6 +3151,106 @@ def test_saving_a_production_day_creates_abo_orders_only_for_newly_published_pro
     assert [
         str(message) for message in get_messages(response.wsgi_request)
     ] == shown_messages
+
+
+def abo_customer_of(product, quantity, group=None):
+    customer = UserFactory().customer
+    if group:
+        customer.user.groups.add(group)
+    CustomerOrderTemplatePositionFactory(
+        order_template=CustomerOrderTemplateFactory(customer=customer),
+        product=product,
+        quantity=quantity,
+    )
+    return customer
+
+
+def test_opening_a_published_product_to_more_customers_creates_their_abo_orders(
+    client, staff_user, abo_products, production_day_form_data
+):
+    # Regression test for the follow-up of #608: a product published for one
+    # group first and opened step by step never got the abo orders of the
+    # customers outside the first group.
+    bread = abo_products["Bread"]
+    early, neighbours = (
+        GroupFactory(name="Brotkumpels"),
+        GroupFactory(name="Nachbarschaft"),
+    )
+    early_bird = abo_customer_of(bread, 1, early)
+    neighbour = abo_customer_of(bread, 2, neighbours)
+    anyone = abo_customer_of(bread, 3)
+    production_day = ProductionDayFactory()
+    row = ProductionDayProductFactory(
+        production_day=production_day, product=bread, is_published=False
+    )
+    url = reverse("workshop:production-day-update", kwargs={"pk": production_day.pk})
+    client.force_login(staff_user)
+
+    def save_with(group):
+        response = client.post(
+            url,
+            production_day_form_data(
+                production_day.day_of_sale,
+                [
+                    {
+                        "id": row.pk,
+                        "product": bread,
+                        "is_published": True,
+                        "group": group,
+                    }
+                ],
+            ),
+        )
+        assert response.status_code == 302, response.content.decode()[:500]
+        return sorted(
+            CustomerOrderPosition.objects.values_list("order__customer", "quantity")
+        )
+
+    # Published for the first group only.
+    assert save_with(early) == [(early_bird.pk, 1)]
+    # Opened to the second group instead.
+    assert save_with(neighbours) == sorted([(early_bird.pk, 1), (neighbour.pk, 2)])
+    # Opened to everybody.
+    assert save_with(None) == sorted(
+        [(early_bird.pk, 1), (neighbour.pk, 2), (anyone.pk, 3)]
+    )
+
+
+def test_raising_the_maximum_of_a_published_product_creates_the_missing_abo_orders(
+    client, staff_user, abo_products, production_day_form_data
+):
+    bread = abo_products["Bread"]
+    customers = [abo_customer_of(bread, 2), abo_customer_of(bread, 2)]
+    production_day = ProductionDayFactory()
+    # Sold out by the first abo order.
+    row = ProductionDayProductFactory(
+        production_day=production_day, product=bread, is_published=False, max_quantity=2
+    )
+    url = reverse("workshop:production-day-update", kwargs={"pk": production_day.pk})
+    client.force_login(staff_user)
+
+    def save_with(max_quantity):
+        response = client.post(
+            url,
+            production_day_form_data(
+                production_day.day_of_sale,
+                [
+                    {
+                        "id": row.pk,
+                        "product": bread,
+                        "is_published": True,
+                        "max_quantity": max_quantity,
+                    }
+                ],
+            ),
+        )
+        assert response.status_code == 302, response.content.decode()[:500]
+        return sorted(
+            CustomerOrderPosition.objects.values_list("order__customer", "quantity")
+        )
+
+    assert [quantity for _customer, quantity in save_with(2)] == [2]
+    assert save_with(10) == sorted((customer.pk, 2) for customer in customers)
 
 
 def test_moving_a_production_day_keeps_the_opt_out_when_the_product_gets_published(
@@ -3761,7 +3886,7 @@ def test_product_detail_shows_shop_details_only_for_sellable_products(
 
     assert response.status_code == 200
     content = response.content.decode()
-    vat = f"{product.get_vat_rate_display()}</li>"
+    vat = f"<dd>{product.get_vat_rate_display()}</dd>"
     assert (vat in content) == is_sellable, "VAT rate only for sellable products"
     # A dough temperature that is set shows either way.
     assert "24,5 °C" in content or "24.5 °C" in content
@@ -3893,6 +4018,65 @@ def test_dashboard_shows_the_next_production_day_and_the_tab_of_its_phase(
     )
     assert step_url not in [link["url"] for link in summary["links"]]
     assert "15,00&nbsp;€" in response.content.decode()
+
+
+@pytest.mark.parametrize(
+    "sent_to, badge, shown",
+    [
+        ([], None, '<span class="dashboard-muted">Keine gesendet</span>'),
+        (["north"], "1 / 2", "<dd>1 / 2</dd>"),
+        (
+            ["north", "south"],
+            "✓",
+            '<i class="fas fa-check text-success" aria-hidden="true"></i>'
+            " Alle informiert",
+        ),
+    ],
+)
+def test_dashboard_shows_how_far_the_pickup_emails_of_the_next_day_got(
+    client, staff_user, priced_product, sent_to, badge, shown
+):
+    day = ProductionDayFactory(day_of_sale=timezone.localdate() + timedelta(days=1))
+    points = {
+        "north": PointOfSaleFactory(name="Nord"),
+        "south": PointOfSaleFactory(name="Süd"),
+    }
+    for point in points.values():
+        order_on(day, priced_product, 1, point_of_sale=point)
+    for key in sent_to:
+        ReminderMessage.objects.create(
+            production_day=day,
+            subject="Abholung",
+            body="Dein Brot ist fertig.",
+            state=ReminderMessage.State.SENT,
+            point_of_sale=points[key],
+        )
+
+    response = dashboard(client, staff_user)
+
+    assert response.context["next_day"]["reminder_badge"] == badge
+    assert shown in response.content.decode()
+
+
+@pytest.mark.parametrize("is_htmx", [False, True])
+@pytest.mark.parametrize("user_kind", ["anonymous", "customer", "staff"])
+def test_production_plan_and_its_pane_need_a_staff_user(
+    client, planned_production_day, user_kind, is_htmx
+):
+    url = reverse(
+        "workshop:production-plan-production-day",
+        kwargs={"pk": planned_production_day.pk},
+    )
+    if user_kind != "anonymous":
+        client.force_login(UserFactory(is_staff=user_kind == "staff"))
+
+    response = client.get(url, headers={"HX-Request": "true"} if is_htmx else {})
+
+    if user_kind == "anonymous":
+        assert response.status_code == 302
+        assert response.url == f"{reverse('login')}?next={url}"
+    else:
+        assert response.status_code == {"customer": 403, "staff": 200}[user_kind]
 
 
 def test_dashboard_without_production_days_offers_to_add_one(client, staff_user):

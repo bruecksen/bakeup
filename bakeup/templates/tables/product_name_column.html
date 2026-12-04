@@ -1,0 +1,1 @@
+{% load i18n %}<a href="{% url 'workshop:product-detail' pk=record.pk %}">{{ record.name }}</a>{% if record.is_recurring %} <span class="list-chip">{% trans "Subscription" %}</span>{% endif %}

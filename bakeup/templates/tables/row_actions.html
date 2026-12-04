@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="dropdown row-actions">
+  <button type="button" class="btn btn-surface" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Actions' %}" title="{% trans 'Actions' %}"><i class="fas fa-ellipsis-vertical" aria-hidden="true"></i></button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    {% block items %}
+    {% if edit_url %}<li><a class="dropdown-item" href="{{ edit_url }}"><i class="fas fa-edit fa-fw" aria-hidden="true"></i> {% trans "Edit" %}</a></li>{% endif %}
+    {% block more_items %}{% endblock %}
+    {% if delete_url %}
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item text-danger" href="{{ delete_url }}"><i class="fas fa-trash-can fa-fw" aria-hidden="true"></i> {% trans "Delete" %}</a></li>
+    {% endif %}
+    {% endblock %}
+  </ul>
+</div>

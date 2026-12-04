@@ -1,0 +1,2 @@
+{% extends "tables/row_actions.html" %}
+{% block items %}{% url 'workshop:category-update' pk=record.pk as edit_url %}{% url 'workshop:category-delete' pk=record.pk as delete_url %}{{ block.super }}{% endblock %}
