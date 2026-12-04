@@ -1,89 +1,91 @@
 {% extends "workshop/base.html" %}
 {% load i18n workshop_tags %}
-{% block title %}{% trans "Production Plan" %}{% endblock %}
-{% block page_heading %}{% trans "Production Plan" %}{% endblock %}
-{% block page_heading_action %}
-{% endblock%}
+{% block title %}{{ production_day.day_of_sale|date:"D, j. M Y" }} · {% trans "Production Plan" %}{% endblock %}
+{% block page_header %}{% endblock %}
 
 {% block page_content %}
-{% url 'workshop:production-plan-production-day' pk=production_day.pk as day_url %}
+<div id="day-page">
 <div id="production-day" class="production-day" hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-    <form class="production-day-switch d-print-none" method="post" action="{% url 'workshop:production-plan-next' %}"
-      hx-post="{% url 'workshop:production-plan-next' %}"
-      hx-trigger="change"
-      hx-target="#production-day"
-      hx-select="#production-day"
-      hx-swap="outerHTML"
-      hx-push-url="true">
-      {% csrf_token %}
-      <div class="input-group">
-        {% if production_day_prev %}
-        {% url 'workshop:production-plan-production-day' pk=production_day_prev.pk as prev_url %}
-        <a class="btn btn-outline-primary" href="{{ prev_url }}" aria-label="{% trans 'Previous production day' %}"
-          hx-get="{{ prev_url }}" hx-target="#production-day" hx-select="#production-day" hx-swap="outerHTML" hx-push-url="true"><i class="fas fa-chevron-left"></i></a>
-        {% else %}
-        <span class="btn btn-outline-primary disabled" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>
-        {% endif %}
-        {{ production_day_form.production_day }}
-        {% if production_day_next %}
-        {% url 'workshop:production-plan-production-day' pk=production_day_next.pk as next_url %}
-        <a class="btn btn-outline-primary" href="{{ next_url }}" aria-label="{% trans 'Next production day' %}"
-          hx-get="{{ next_url }}" hx-target="#production-day" hx-select="#production-day" hx-swap="outerHTML" hx-push-url="true"><i class="fas fa-chevron-right"></i></a>
-        {% else %}
-        <span class="btn btn-outline-primary disabled" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-        {% endif %}
-      </div>
-    </form>
-    <h2 class="d-none d-print-block mb-0">{% trans "Production Plan" %} {{ production_day }}</h2>
-    <div id="day-actions" class="d-flex flex-wrap gap-2 d-print-none">
-      <button type="button" id="wake-lock-toggle" class="btn btn-outline-success d-none" aria-pressed="false" title="{% trans 'Keep the screen on while this page is open' %}"><i class="fas fa-sun"></i> {% trans "Screen on" %}</button>
-      {% if has_plans_to_start %}
-      <a href="{% url 'workshop:production-plans-start' production_day=production_day.pk %}?next={{ day_url }}" class="btn btn-warning"
-        hx-post="{% url 'workshop:production-plans-start' production_day=production_day.pk %}?next={{ day_url }}"
-        hx-target="#production-day" hx-select="#production-day" hx-swap="outerMorph"><i class="fas fa-play"></i> {% trans "Start all" %}</a>
-      {% endif %}
-      {% if has_plans_to_finish %}
-      <a href="{% url 'workshop:production-plans-finish' production_day=production_day.pk %}?next={{ day_url }}" class="btn btn-success"
-        hx-post="{% url 'workshop:production-plans-finish' production_day=production_day.pk %}?next={{ day_url }}"
-        hx-target="#production-day" hx-select="#production-day" hx-swap="outerMorph"><i class="fas fa-check"></i> {% trans "Finish all" %}</a>
-      {% endif %}
-    </div>
-  </div>
+  {% include "workshop/includes/production_day_head.html" %}
 
   {% if cards %}
-  <div id="production-summary" class="production-summary row g-2 mb-3">
-    <div class="col-6 col-md-3">
-      <div class="production-stat">
-        <div class="production-stat-value">{{ summary.products }}</div>
-        <div class="production-stat-label">{% trans "Products" %}</div>
-      </div>
+  <div class="section-toolbar">
+    {% trans "View" as view_label %}
+    {% include "workshop/includes/view_switch.html" with id="plan-views" views=plan_views label=view_label %}
+    <div id="production-summary" class="section-toolbar-figures">
+      {% if summary.pieces %}
+      <span class="toolbar-figure"><strong>{{ summary.pieces|floatformat }}</strong> {% trans "Pieces" %}</span>
+      <span class="toolbar-figure"><strong>{{ summary.weight|clever_unit }}</strong> {% trans "Total weight" %}</span>
+      {% endif %}
     </div>
-    <div class="col-6 col-md-3">
-      <div class="production-stat">
-        <div class="production-stat-value">{{ summary.pieces|floatformat }}</div>
-        <div class="production-stat-label">{% trans "Pieces" %}</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="production-stat">
-        <div class="production-stat-value">{{ summary.weight|clever_unit }}</div>
-        <div class="production-stat-label">{% trans "Total weight" %}</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="production-stat production-stat-states">
-        {% for state in summary.states %}{% if state.count %}
-        <span class="badge rounded-pill {{ state.css_class }}">{{ state.count }} {{ state.label }}</span>
-        {% endif %}{% endfor %}
-      </div>
-    </div>
+    <button type="button" id="wake-lock-toggle" class="btn btn-surface d-none d-print-none" aria-pressed="false" aria-label="{% trans 'Screen on' %}" title="{% trans 'Keep the screen on while this page is open' %}"><i class="fas fa-sun" aria-hidden="true"></i></button>
+    {% include "workshop/includes/actions.html" with actions=plan_actions %}
   </div>
-
-  <div id="production-plans">
+  <div id="production-plans" data-view-group="plan-views" data-view-pane="plan">
+    <h2 class="d-none d-print-block mb-3">{% trans "Production Plan" %} {{ production_day }}</h2>
     {% for card in cards %}
       {% include "workshop/includes/production_plan_card.html" %}
     {% endfor %}
+  </div>
+  <div id="plan-doughs" data-view-group="plan-views" data-view-pane="doughs" hidden>
+    <h3 class="delivery-bill-title d-none d-print-flex">{% trans "Doughs" %} <small class="text-muted">{{ production_day }}</small></h3>
+    {% if doughs %}
+    {% for group in doughs %}
+    <h4 class="plan-dough-group">{{ group.label }}</h4>
+    <ul class="plan-doughs">
+      {% for dough in group.doughs %}
+      <li class="plan-dough">
+        <div class="plan-dough-head">
+          <span class="plan-dough-name">{{ dough.product.name }}</span>
+          <span class="plan-dough-total">{{ dough.total|clever_unit }}</span>
+        </div>
+        {% if dough.uses %}
+        <div class="plan-dough-uses">{% for use in dough.uses %}<span>{{ use.product.name }} {{ use.weight|clever_unit }}</span>{% endfor %}</div>
+        {% endif %}
+        <table class="table table-sm plan-dough-rows">
+          {% for row in dough.rows %}
+          <tr>
+            <td>{{ row.product.name }}</td>
+            <td class="text-end">{{ row.weight|clever_rounding }} {{ row.unit }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+    {% else %}
+    <div class="day-pane-card day-empty">
+      <p>{% trans "There are no doughs to make on this day." %}</p>
+    </div>
+    {% endif %}
+  </div>
+  <div id="plan-ingredients" class="day-pane-card" data-view-group="plan-views" data-view-pane="ingredients" hidden>
+    <h3 class="delivery-bill-title d-none d-print-flex">{% trans "Ingredients Summary" %} <small class="text-muted">{{ production_day }}</small></h3>
+    <table class="table day-ingredients">
+      <thead>
+        <tr>
+          <th>{% trans "Ingredient" %}</th>
+          <th class="text-end">{% trans "Amount" %}</th>
+        </tr>
+      </thead>
+      {% for category, products in production_day.get_ingredient_summary_list.items %}
+      <tbody>
+        <tr class="day-ingredients-category">
+          <th scope="rowgroup">{{ category.name }}</th>
+          <th class="text-end">{{ products.sum|clever_rounding }} g</th>
+        </tr>
+        {% for ingredient, quantity in products.items %}
+        {% if ingredient != 'sum' %}
+        <tr>
+          <td>{{ ingredient }}</td>
+          <td class="text-end">{{ quantity|clever_rounding }} {{ ingredient.unit }}</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
   </div>
   {% else %}
   <div class="card production-empty">
@@ -99,4 +101,6 @@
     <div class="modal-content"></div>
   </div>
 </div>
+</div>
+{% include "workshop/includes/production_day_calendar_modal.html" %}
 {% endblock %}

@@ -1,0 +1,24 @@
+{% load i18n %}
+<section id="dashboard-todos" class="dashboard-card dashboard-todos{% if not todo_count %} is-done{% endif %}" aria-labelledby="dashboard-todos-title">
+  <h2 class="dashboard-label" id="dashboard-todos-title"><i class="fas fa-list-check" aria-hidden="true"></i> {% trans "To do" %}{% if todo_count %} <span class="dashboard-count">{{ todo_count }}</span>{% endif %}</h2>
+  {% if todo_count %}
+  <ul class="dashboard-list">
+    {% for todo in todos %}
+    {% include "workshop/includes/dashboard_todo_row.html" with key=todo.key text=todo.text url=todo.url icon=todo.icon tone=todo.tone note="" %}
+    {% endfor %}
+    {% for task in tasks %}
+    {% include "workshop/includes/dashboard_todo_row.html" with key=task.key text=task.text url="" note=task.author %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dashboard-done"><i class="fas fa-check" aria-hidden="true"></i> {% trans "All done" %}</p>
+  {% endif %}
+  <form class="dashboard-task-add" method="post" action="{% url 'workshop:dashboard-todo-add' %}" hx-post="{% url 'workshop:dashboard-todo-add' %}" hx-target="#dashboard-todos" hx-swap="outerHTML">
+    {% csrf_token %}
+    <label class="visually-hidden" for="{{ task_form.text.id_for_label }}">{{ task_form.text.label }}</label>
+    <i class="fas fa-plus fa-fw" aria-hidden="true"></i>
+    {{ task_form.text }}
+    <button type="submit" class="btn btn-sm btn-surface dashboard-task-submit" title="{% trans 'Add' %}" aria-label="{% trans 'Add a task' %}"><i class="fas fa-arrow-turn-down fa-rotate-90" aria-hidden="true"></i></button>
+    {% if task_form.errors.text %}<p class="dashboard-task-error" id="dashboard-task-error">{{ task_form.errors.text.0 }}</p>{% endif %}
+  </form>
+</section>
