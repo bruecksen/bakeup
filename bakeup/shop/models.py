@@ -657,6 +657,19 @@ class ProductionDayProduct(CommonBaseClass):
             return min(max_orderable_quantity, self.product.max_order_qty)
         return max_orderable_quantity
 
+    def calculate_max_quantity_for_customer(self, customer):
+        # A customer keeps what they have ordered already, even when the
+        # bakery has overbooked the product since.
+        own_quantity = (
+            CustomerOrderPosition.objects.filter(
+                Q(product=self.product) | Q(product__product_template=self.product),
+                order__production_day=self.production_day,
+                order__customer=customer,
+            ).aggregate(quantity_sum=Sum("quantity"))["quantity_sum"]
+            or 0
+        )
+        return max(self.calculate_max_quantity(customer), own_quantity)
+
     def is_available_to_customer(self, customer):
         if not self.group:
             return True
@@ -1131,10 +1144,17 @@ class CustomerOrder(CommonBaseClass):
                     )
                     continue
                 max_quantity = production_day_product.calculate_max_quantity(customer)
+                old_position = CustomerOrderPosition.objects.filter(
+                    Q(product=product) | Q(product__product_template=product),
+                    order=customer_order,
+                ).first()
+                own_quantity = old_position.quantity if old_position else 0
+                # The customer keeps or lowers what they have, even when the
+                # product is overbooked; only more than that needs to be free.
                 if (
-                    quantity > 0
+                    quantity > own_quantity
                     and production_day_product.is_sold_out
-                    and max_quantity <= quantity
+                    and max_quantity <= own_quantity
                 ):
                     messages.add_message(
                         request,
@@ -1152,16 +1172,12 @@ class CustomerOrder(CommonBaseClass):
                     )
                     continue
                 if quantity > 0:
-                    quantity = min(quantity, max_quantity)
+                    quantity = min(quantity, max(max_quantity, own_quantity))
                     price = None
                     price_total = None
                     if product.sale_price:
                         price = product.sale_price.price.amount
                         price_total = price * quantity
-                    old_position = CustomerOrderPosition.objects.filter(
-                        Q(product=product) | Q(product__product_template=product),
-                        order=customer_order,
-                    ).first()
                     # Not `created`: that one says whether the order is new.
                     (
                         position,

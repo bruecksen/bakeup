@@ -22,7 +22,7 @@ from django.views.generic import DeleteView, DetailView
 
 from bakeup.contrib.forms import MultiFormsView
 from bakeup.newsletter.forms import NewsletterForm
-from bakeup.newsletter.models import Audience, Contact
+from bakeup.newsletter.models import Contact
 from bakeup.users.forms import TokenAuthenticationForm, UserProfileForm
 from bakeup.users.models import Token
 
@@ -117,7 +117,7 @@ class SignupView(_SignupView):
                     "user": self.user,
                 },
             )
-            contact.audiences.add(Audience.objects.filter(is_default=True).first())
+            contact.add_to_default_audience()
             if not contact.is_active:
                 contact.send_activation_email(self.request)
         return response
@@ -210,7 +210,7 @@ class UserUpdateView(LoginRequiredMixin, SuccessMessageMixin, MultiFormsView):
                     "user": self.request.user,
                 },
             )
-            contact.audiences.add(Audience.objects.filter(is_default=True).first())
+            contact.add_to_default_audience()
             if not contact.is_active:
                 contact.send_activation_email(self.request)
         else:
