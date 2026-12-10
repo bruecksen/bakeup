@@ -1,0 +1,45 @@
+{% extends "workshop/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Order" %} #{{ object.pk }}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Orders") %}<span class="page-crumb-current" aria-current="page">{% trans "Order" %} #{{ object.pk }}</span>{% endblock %}
+{% block page_heading %}{% trans "Order" %} <span class="page-title-figure">#{{ object.pk }}</span>{% if object.is_first_order %}{% include "workshop/includes/first_order_badge.html" %}{% endif %}{% endblock %}
+
+{% block page_content %}
+<div class="detail-stack">
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title"><i class="fas fa-receipt" aria-hidden="true"></i> {% trans "Details" %}</h2>
+    <dl class="detail-list">
+      <dt>{% trans "Production Day" %}</dt>
+      <dd><a href="{% url 'workshop:production-day-detail' pk=object.production_day.pk %}">{{ object.production_day.day_of_sale|date:"l, j. F Y" }}</a></dd>
+      <dt>{% trans "Customer" %}</dt>
+      <dd>{% if object.customer %}<a href="{% url 'workshop:customer-detail' pk=object.customer.pk %}">{{ object.customer }}</a>{% else %}—{% endif %}</dd>
+      {% if object.customer.user.email %}
+      <dt>{% trans "Email" %}</dt>
+      <dd><a href="mailto:{{ object.customer.user.email }}">{{ object.customer.user.email }}</a></dd>
+      {% endif %}
+      <dt>{% trans "Point of sale" %}</dt>
+      <dd>{% if object.point_of_sale %}<a href="{% url 'workshop:point-of-sale-detail' pk=object.point_of_sale.pk %}">{{ object.point_of_sale.name }}</a>{% else %}—{% endif %}</dd>
+      <dt>{% trans "Collected" %}</dt>
+      <dd>{% if object.is_picked_up %}<span class="list-chip"><i class="fas fa-check list-check" aria-hidden="true"></i> {% trans "Collected" %}</span>{% else %}<span class="list-chip">{% trans "Not collected yet" %}</span>{% endif %}</dd>
+      <dt>{% trans "Ordered on" %}</dt>
+      <dd>{{ object.created|date:"j. F Y, H:i" }}</dd>
+      {% for note in object.notes.all %}
+      <dt>{% trans "Note" %}</dt>
+      <dd>{{ note.content|linebreaksbr }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title"><i class="fas fa-shopping-basket" aria-hidden="true"></i> {% trans "Positions" %}</h2>
+    <ul class="list-unstyled mb-0 detail-positions">
+      {% for position in positions %}
+      <li><span class="quantity">{{ position.quantity }} x</span> <a href="{% url 'workshop:product-detail' pk=position.product.product_template_id|default:position.product.pk %}">{{ position.product }}</a>{% if position.price_total %}<span class="detail-positions-price">{{ position.price_total }}</span>{% endif %}</li>
+      {% empty %}
+      <li class="text-muted">{% trans "No positions." %}</li>
+      {% endfor %}
+      {% if object.price_total %}<li class="detail-positions-sum"><span>{% trans "Sum" %}</span><span class="detail-positions-price">{{ object.price_total }} €</span></li>{% endif %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

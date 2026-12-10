@@ -1,0 +1,38 @@
+{% extends "workshop/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ object.name }}{% endblock %}
+{% block page_back %}{% url 'workshop:point-of-sale-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Points of sale") %}<span class="page-crumb-current" aria-current="page">{{ object.name }}</span>{% endblock %}
+{% block page_heading %}{{ object.name }}{% if object.is_primary %} <span class="list-chip">{% trans "Primary point of sale" %}</span>{% endif %}{% if object.is_internal %} <span class="list-chip">{% trans "Internal" %}</span>{% endif %}{% endblock %}
+
+{% block page_content %}
+<div class="detail-grid">
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "General" %}</h2>
+    <dl class="detail-list">
+      <dt>{% trans "Short name" %}</dt>
+      <dd>{{ object.short_name|default:"—" }}</dd>
+      <dt>{% trans "Address" %}</dt>
+      <dd>{% if object.street or object.city %}{{ object.street|default:"" }} {{ object.street_number|default:"" }}<br>{{ object.postal_code|default:"" }} {{ object.city|default:"" }}{% else %}—{% endif %}</dd>
+      <dt>{% trans "Customers" %}</dt>
+      <dd><a href="{% url 'workshop:customer-list' %}?point_of_sale={{ object.pk }}">{{ object.get_customer_count }}</a></dd>
+      <dt>{% trans "Orders" %}</dt>
+      <dd><a href="{% url 'workshop:order-list' %}?point_of_sale={{ object.pk }}">{{ object.get_orders_count }}</a></dd>
+    </dl>
+  </section>
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "Pick-up times" %}</h2>
+    <ul class="list-unstyled mb-0">
+      {% for pickup_time in object.pickup_times.all %}
+      <li>{{ pickup_time }}</li>
+      {% empty %}
+      <li class="text-muted">{% trans "No pick-up times yet." %}</li>
+      {% endfor %}
+    </ul>
+    {% if object.description %}
+    <h2 class="detail-card-title mt-3">{% trans "Info for customers" %}</h2>
+    <p class="mb-0">{{ object.description|linebreaksbr }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

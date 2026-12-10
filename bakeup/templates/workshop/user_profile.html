@@ -1,0 +1,89 @@
+{% extends "workshop/base.html" %}
+{% load crispy_forms_tags i18n %}
+
+{% block title %}{% trans "Profile" %}{% endblock %}
+{% block page_heading %}{% trans "Profile" %} <span class="page-title-figure">{{ user.get_full_name|default:user.email }}</span>{% endblock %}
+
+{% block page_content %}
+<ul class="nav nav-tabs day-tabs d-print-none" role="tablist" data-hash-tabs>
+  <li class="nav-item" role="presentation"><button class="nav-link{% if not first_invalid_form or first_invalid_form == 'user_profile' %} active{% endif %}" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab" aria-controls="details">{% trans "Master data" %}</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{% if first_invalid_form == 'add_email' %} active{% endif %}" id="email-tab" data-bs-toggle="tab" data-bs-target="#email" type="button" role="tab" aria-controls="email">{% trans "Email" %}</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link{% if first_invalid_form == 'change_password' %} active{% endif %}" id="password-tab" data-bs-toggle="tab" data-bs-target="#password" type="button" role="tab" aria-controls="password">{% trans "Password" %}</button></li>
+  {% if request.tenant.clientsetting.is_newsletter_enabled %}
+  <li class="nav-item" role="presentation"><button class="nav-link{% if first_invalid_form == 'newsletter' %} active{% endif %}" id="newsletter-tab" data-bs-toggle="tab" data-bs-target="#newsletter" type="button" role="tab" aria-controls="newsletter">{% trans "Newsletter" %}</button></li>
+  {% endif %}
+  <li class="nav-item" role="presentation"><button class="nav-link" id="account-tab" data-bs-toggle="tab" data-bs-target="#account" type="button" role="tab" aria-controls="account">{% trans "Account" %}</button></li>
+</ul>
+<div class="tab-content page-tab-content">
+  <div class="tab-pane fade{% if not first_invalid_form or first_invalid_form == 'user_profile' %} show active{% endif %}" id="details" role="tabpanel" aria-labelledby="details-tab">
+    <form class="form-page form-page-medium" method="post" action="{{ request.path }}">
+      {% csrf_token %}
+      <section class="form-section">
+        <h2 class="form-section-title">{% trans "Master data" %}</h2>
+        {% crispy forms.user_profile %}
+      </section>
+      <div class="form-actions">
+        <button type="submit" name="action" value="user_profile" class="btn btn-primary">{% trans "Save" %}</button>
+      </div>
+    </form>
+  </div>
+  <div class="tab-pane fade{% if first_invalid_form == 'add_email' %} show active{% endif %}" id="email" role="tabpanel" aria-labelledby="email-tab">
+    <form class="form-page form-page-medium" method="post" action="{{ request.path }}#email">
+      {% csrf_token %}
+      <section class="form-section">
+        <h2 class="form-section-title">{% trans "Email" %}</h2>
+        <p class="form-hint">{% blocktranslate with email=user.email %}Currently <strong>{{ email }}</strong> is stored in your account. You can add a new email address by entering the new email address in the following form and confirming it afterwards.{% endblocktranslate %}</p>
+        {{ forms.add_email|crispy }}
+      </section>
+      <div class="form-actions">
+        <button type="submit" name="action" value="add_email" class="btn btn-primary">{% trans "Save" %}</button>
+      </div>
+    </form>
+  </div>
+  <div class="tab-pane fade{% if first_invalid_form == 'change_password' %} show active{% endif %}" id="password" role="tabpanel" aria-labelledby="password-tab">
+    <form class="form-page form-page-medium" method="post" action="{{ request.path }}#password">
+      {% csrf_token %}
+      <section class="form-section">
+        <h2 class="form-section-title">{% trans "Change Password" %}</h2>
+        {{ forms.change_password|crispy }}
+      </section>
+      <div class="form-actions">
+        <button type="submit" name="action" value="change_password" class="btn btn-primary">{% trans "Save" %}</button>
+      </div>
+    </form>
+  </div>
+  {% if request.tenant.clientsetting.is_newsletter_enabled %}
+  <div class="tab-pane fade{% if first_invalid_form == 'newsletter' %} show active{% endif %}" id="newsletter" role="tabpanel" aria-labelledby="newsletter-tab">
+    <form class="form-page form-page-medium" method="post" action="{{ request.path }}#newsletter">
+      {% csrf_token %}
+      <section class="form-section">
+        <h2 class="form-section-title">{% trans "Newsletter" %}</h2>
+        <p class="form-hint">{% trans "Subscribe to the newsletter or unsubscribe at any time. When you subscribe, you get an email to confirm it." %}</p>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" name="is_subscribed" id="id_is_subscribed"{% if user.contact %} checked{% endif %}>
+          <label class="form-check-label" for="id_is_subscribed">{% trans "Subscribe to the newsletter" %}</label>
+        </div>
+        {% if user.contact and not user.contact.is_active %}
+        <p class="form-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> {% trans "Subscribed, but not confirmed yet. Please check your emails to confirm the subscription." %}</p>
+        {% endif %}
+      </section>
+      <div class="form-actions">
+        <button type="submit" name="action" value="newsletter" class="btn btn-primary">{% trans "Save" %}</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+  <div class="tab-pane fade" id="account" role="tabpanel" aria-labelledby="account-tab">
+    <div class="form-page form-page-medium">
+      <section class="form-section">
+        <h2 class="form-section-title">{% trans "Closure of Your Account" %}</h2>
+        <p>{% trans "Do you really want to close your account and delete all your personal information?" %}</p>
+        <p class="form-hint">{% trans "This can't be undone." %}</p>
+      </section>
+      <div class="form-actions">
+        <a href="{% url 'shop:account-closure' %}" class="btn btn-danger"><i class="fas fa-trash-can" aria-hidden="true"></i> {% trans "Close Account" %}</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

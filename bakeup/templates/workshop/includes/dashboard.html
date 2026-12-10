@@ -81,7 +81,7 @@
       <p class="dashboard-done">{% trans "No further production days are planned." %}</p>
       {% endif %}
       <div class="dashboard-card-footer">
-        <a class="btn btn-surface btn-sm" href="{% url 'workshop:production-day-calendar' %}"><i class="fas fa-calendar-days" aria-hidden="true"></i> {% trans "Calendar" %}</a>
+        <a class="btn btn-surface btn-sm" href="{% url 'workshop:production-day-calendar' %}"><i class="fas fa-calendar-day" aria-hidden="true"></i> {% trans "Calendar" %}</a>
         <a class="btn btn-surface btn-sm" href="{% url 'workshop:production-day-add' %}"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add production day" %}</a>
       </div>
     </section>
@@ -100,7 +100,7 @@
           <dd>{% include "workshop/includes/dashboard_trend.html" with change=figures.orders_change %}</dd>
         </div>
         <div class="dashboard-tile">
-          <dt><i class="fas fa-retweet fa-fw" aria-hidden="true"></i> {% trans "Active subscriptions" %}</dt>
+          <dt><i class="fas fa-repeat fa-fw" aria-hidden="true"></i> {% trans "Active subscriptions" %}</dt>
           <dd class="dashboard-kpi-value">{{ figures.subscriptions }}</dd>
         </div>
         <div class="dashboard-tile">

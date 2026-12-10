@@ -7,83 +7,22 @@
 {% load workshop_tags %}
 
 {% block title %}{{ object.name }}{% endblock %}
-{% block page_heading %}{{ object.name }} {{ object.weight }} {{ object.uom.abbreviation }}{% endblock %}
-{% block page_heading_action %}
-<div class="btn-group btn-group-sm float-end" role="group" aria-label="Basic example">
-  <a href="{% url 'workshop:product-update' pk=object.pk %}" class="btn btn-primary"><i class="fas fa-edit"></i> {% trans "Edit product" %}</a>
-  <a href="{% url 'workshop:product-delete' pk=object.pk %}" class="btn btn-primary"><i class="fas fa-trash-can"></i> {% trans "Delete product" %}</a>
-  <a href="{% url 'workshop:product-add' %}" class="btn btn-primary"><i class="fas fa-circle-plus"></i> {% trans "Add new product" %}</a>
-  <a href="{% url 'workshop:product-copy' pk_copy=object.pk %}" class="btn btn-primary"><i class="fas fa-copy"></i> {% trans "Copy product" %}</a>
-</div>
-{% endblock %}
+{% block page_back %}{% if object.is_sellable %}{% url 'workshop:recipe-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Product range") %}{% else %}{% url 'workshop:product-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Ingredients & doughs") %}{% endif %}<span class="page-crumb-current" aria-current="page">{{ object.name }}</span>{% endblock %}
+{% block page_heading %}{{ object.name }} <span class="page-title-figure">{% if object.uom %}{{ object.weight|clever_unit:object.uom.abbreviation }}{% else %}{{ object.weight|clever_unit }}{% endif %}</span><span class="product-chips product-head-chips">{% if object.category %}<span class="list-chip"><i class="fas fa-list fa-fw" aria-hidden="true"></i> {{ object.category.name }}</span>{% endif %}{% if object.is_sellable and object.sale_price %}<span class="list-chip">{{ object.sale_price.price }}</span>{% endif %}{% if object.is_sellable and object.is_recurring %}<span class="list-chip">{% trans "Subscription" %}</span>{% endif %}</span>{% endblock %}
 
 {% block page_content %}
-<div class="row mb-2">
-  <div class="col-12 col-sm-8">
-    <small>
-    <ul class="list-unstyled list-inline mb-1">
-      {% if object.sku %}<li class="list-inline-item"><strong>SKU:</strong> {{ object.sku }}</li>{% endif %}
-      {% if object.display_name %}<li class="list-inline-item"><strong>{% trans "Shop" %}:</strong> {{ object.display_name|default:'-' }}</li>{% endif %}
-      <li class="list-inline-item"><i class="fa-solid fa-tags fa-fw"></i> {{ object.category.name }}</li>
-      <li class="list-inline-item">{% for tag in object.tags.all %}<span class="badge rounded-pill bg-secondary me-1"><i class="fas fa-tag"></i> {{ tag }}</span>{% endfor %}</li>
-      <li class="list-inline-item">{% if object.is_sellable %}<i class="fa-solid fa-circle-check fa-fw"></i>{% else %}<i class="fa-solid fa-circle-xmark fa-fw"></i>{% endif %} {% trans "Sellable" %}</li>
-    </ul>
-    <ul class="list-unstyled list-inline mb-1">
-      {% if object.is_sellable and object.sale_price %}<li class="list-inline-item"><strong>{% trans "Price" %}:</strong> {{ object.sale_price.price }}{% if object.is_unit_price or object.is_base_price %} <span class="text-muted">({{ object.get_price_display_display }})</span>{% endif %}</li>{% endif %}
-      {% if object.is_sellable %}<li class="list-inline-item"><strong>{% trans "VAT rate" %}:</strong> {{ object.get_vat_rate_display }}</li>{% endif %}
-      {% if object.dough_temperature is not None %}<li class="list-inline-item"><strong>{% trans "Dough temperature" %}:</strong> {{ object.dough_temperature|floatformat }} °C</li>{% endif %}
-      {% if object.mixer_warming is not None %}<li class="list-inline-item"><strong>{% trans "Mixer warming" %}:</strong> {{ object.mixer_warming|floatformat }} °C</li>{% endif %}
-      {% if object.is_sellable %}
-      <li class="list-inline-item">{% if object.is_recurring %}<i class="fa-solid fa-circle-check fa-fw"></i>{% else %}<i class="fa-solid fa-circle-xmark fa-fw"></i>{% endif %} {% trans "recurring product" %}</li>
-      {% if object.max_recurring_order_qty %}<li class="list-inline-item"><strong>{% trans "max recurring order qty" %}: </strong> {{ object.max_recurring_order_qty }}</li>{% endif %}
-      {% if object.max_order_qty %}<li class="list-inline-item"><strong>{% trans "max order qty" %}: </strong> {{ object.max_order_qty }}</li>{% endif %}
-      <li class="list-inline-item">{% if object.is_bio_certified %}<i class="fa-solid fa-circle-check fa-fw"></i>{% else %}<i class="fa-solid fa-circle-xmark fa-fw"></i>{% endif %} {% trans "Bio certified" %}</li>
-      {% endif %}
-    </ul>
-    <ul class="list-unstyled list-inline mb-1">
-      {% for parent in object.childs.all %}
-      <li class="list-inline-item"><i class="fa-solid fa-arrow-up-wide-short"></i> <a href="{% url 'workshop:product-detail' pk=parent.parent.pk %}">{{ parent.parent }} </a></li>
-      {% endfor %}
-    </ul>
-    {% if object.description %}
-    <p>{{ object.description|safe|linebreaksbr|urlize }}</p>
-    {% endif %}
-    </small>
-  </div>
-  {% if object.image %}
-  <div class="col-2 mt-2">
-      {% thumbnail object.image "150" crop="center" as im %}
-      <img src="{{ im.url }}" width="{{ im.width }}" height="{{ im.height }}" class="img-thumbnail float-end mt-2" alt="product image">
-      {% endthumbnail %}
-  </div>
-  {% endif %}
-  {% if object.image_secondary %}
-  <div class="col-2 mt-2">
-      {% thumbnail object.image_secondary "150" crop="center" as im %}
-      <img src="{{ im.url }}" width="{{ im.width }}" height="{{ im.height }}" class="img-thumbnail float-end mt-2" alt="product image">
-      {% endthumbnail %}
-  </div>
-  {% endif %}
-</div>
-<div class="row ">
-  {% if object.video_file %}
-  <div class="offset-8 col-4 mt-2">
-    <div class="ratio ratio-16x9">
-      <video controls class="mt-2">
-          <source src="{{ object.video_file.url }}" type="video/mp4">
-          Your browser does not support the video tag.
-      </video>
-  </div>
-  </div>
-  {% endif %}
-</div>
+<ul class="nav nav-tabs day-tabs product-tabs d-print-none" role="tablist" data-hash-tabs>
+  <li class="nav-item" role="presentation"><button class="nav-link active" id="recipe-tab" data-bs-toggle="tab" data-bs-target="#recipe" type="button" role="tab" aria-controls="recipe" aria-selected="true">{% trans "Recipe" %}</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="product-tab" data-bs-toggle="tab" data-bs-target="#product" type="button" role="tab" aria-controls="product" aria-selected="false">{% trans "Product" %}</button></li>
+</ul>
+<div class="tab-content product-tab-content">
+<div class="tab-pane fade show active" id="recipe" role="tabpanel" aria-labelledby="recipe-tab">
 {% if add_ingredient_form %}{{ add_ingredient_form.media }}{% endif %}
 <div id="recipe-figures"{% if percent_mode %} class="unit-percent"{% endif %}>
-<div class="row mb-4 justify-content-between">
-  {% if key_figures_form %}
-  <div class="col-sm-12 col-md-8 col-lg-6 col-xl-4">
-    <div class="card p-3">
-      <h5>Kennzahlen</h5>
+{% if key_figures_form %}
+<div class="recipe-figures-col">
+    <div class="day-pane-card detail-card">
+      <h2 class="detail-card-title">{% trans "Key figures" %}</h2>
       <form action="{% url 'workshop:product-normalize' pk=object.pk %}" method="POST">
         {% csrf_token %}
         <div class="row">
@@ -92,7 +31,7 @@
             <div class="input-group input-group-sm">
               <input type="text" pattern="[0-9]+([\.,][0-9]+)?" name="fermentation_loss" value="{{ object.get_fermentation_loss|clever_rounding|unlocalize }}" min="0" max="100" step="0.1" class="form-control form-control-sm" placeholder="{% trans 'Fermentation Loss' %}" required="" id="id_fermentation_loss">
               <span class="input-group-text">%</span>
-              <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-scale-balanced"></i></button>
+              <button class="btn btn-surface" type="submit"><i class="fas fa-scale-balanced"></i></button>
             </div>
           </div>
         </div>
@@ -106,7 +45,7 @@
             <div class="input-group input-group-sm">
               <span class="input-group-text">TA</span>
               <input type="number" name="dough_yield" value="{{ key_figures_form.dough_yield.value|unlocalize }}" min="100" step="1" class="form-control form-control-sm" required="" id="id_dough_yield">
-              <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-droplet"></i></button>
+              <button class="btn btn-surface" type="submit"><i class="fas fa-droplet"></i></button>
             </div>
           </div>
         </div>
@@ -121,7 +60,7 @@
             <div class="input-group input-group-sm">
               <input type="text" pattern="[0-9]+([\.,][0-9]+)?" name="salt" value="{{ key_figures_form.salt.value|unlocalize }}" class="form-control form-control-sm" required="" id="id_salt">
               <span class="input-group-text">%</span>
-              <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-cube"></i></button>
+              <button class="btn btn-surface" type="submit"><i class="fas fa-cube"></i></button>
             </div>
           </div>
         </div>
@@ -136,7 +75,7 @@
             <div class="input-group input-group-sm">
               <input type="text" pattern="[0-9]+([\.,][0-9]+)?" name="total_dough_weight" value="{{ key_figures_form.total_dough_weight.value|unlocalize }}" class="form-control form-control-sm" required="" id="id_total_dough_weight">
               <span class="input-group-text">g</span>
-              <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-weight-hanging"></i></button>
+              <button class="btn btn-surface" type="submit"><i class="fas fa-weight-hanging"></i></button>
             </div>
           </div>
         </div>
@@ -157,21 +96,30 @@
             <div class="input-group input-group-sm">
               <input type="text" pattern="[0-9]+([\.,][0-9]+)?" name="pre_ferment" value="{{ key_figures_form.pre_ferment.value|unlocalize }}" class="form-control form-control-sm" required="" id="id_pre_ferment">
               <span class="input-group-text">%</span>
-              <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-wheat-awn"></i></button>
+              <button class="btn btn-surface" type="submit"><i class="fas fa-wheat-awn"></i></button>
             </div>
           </div>
         </div>
       </form>
       {% endif %}
-      {% if key_figures_form.wheat and key_figures_form.wheat.value %}{% bootstrap_field key_figures_form.wheat size='sm' wrapper_class='resize-none' layout='horizontal' horizontal_label_class='col-6' horizontal_field_class='col-6' %}{% endif %}
+      {% if key_figures_form.wheat and key_figures_form.wheat.value %}
+      <div class="row">
+        <div class="col-6 col-form-label">{{ key_figures_form.wheat.label }}</div>
+        <div class="col-6">
+          <ul class="list-unstyled flour-list">
+            {% for flour in key_figures_form.wheat.value.splitlines %}<li>{{ flour }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
     </div>
-  </div>
-  {% endif %}
 </div>
-<div class="row mb-4">
-  <div class="col">
+{% endif %}
+<div class="recipe-list-col">
+  <div>
     <div class="d-flex justify-content-end align-items-center mb-2">
-    <button type="button" id="sort-ingredients" class="btn btn-sm btn-outline-secondary me-2{% if not ingredients_unsorted %} d-none{% endif %}"
+    <h2 class="detail-section-title me-auto mb-0">{% trans "Ingredients" %}</h2>
+    <button type="button" id="sort-ingredients" class="btn btn-sm btn-surface me-2{% if not ingredients_unsorted %} d-none{% endif %}"
       hx-get="{{ object.get_absolute_url }}?sort=1"
       hx-target="#recipe-figures"
       hx-select="#recipe-figures"
@@ -188,9 +136,9 @@
       {% csrf_token %}
       <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Working mode' %}"{% if not object.total_weight_flour %} title="{% trans 'Percentages refer to the flour weight, please add flour first.' %}"{% endif %}>
         <input type="radio" class="btn-check" name="mode" id="recipe-mode-g" value="g" autocomplete="off"{% if not percent_mode %} checked{% endif %}>
-        <label class="btn btn-outline-primary" for="recipe-mode-g" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" title="{% trans 'Recipe mode' %}" data-bs-content="{% trans 'Edit the recipe in grams. When you change a percentage, the dough weight stays fixed and all ingredients are rescaled.' %}">g</label>
+        <label class="btn btn-surface" for="recipe-mode-g" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" title="{% trans 'Recipe mode' %}" data-bs-content="{% trans 'Edit the recipe in grams. When you change a percentage, the dough weight stays fixed and all ingredients are rescaled.' %}">g</label>
         <input type="radio" class="btn-check" name="mode" id="recipe-mode-percent" value="percent" autocomplete="off"{% if percent_mode %} checked{% endif %}{% if not object.total_weight_flour %} disabled{% endif %}>
-        <label class="btn btn-outline-primary" for="recipe-mode-percent" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" title="{% trans "Baker's percentage mode" %}" data-bs-content="{% trans 'Develop the recipe in percentages of the flour. The flour stays fixed, only the changed ingredient moves and the dough weight follows.' %}">%</label>
+        <label class="btn btn-surface" for="recipe-mode-percent" data-bs-toggle="popover" data-bs-trigger="hover" data-bs-placement="top" title="{% trans "Baker's percentage mode" %}" data-bs-content="{% trans 'Develop the recipe in percentages of the flour. The flour stays fixed, only the changed ingredient moves and the dough weight follows.' %}">%</label>
       </div>
     </form>
     </div>
@@ -199,4 +147,49 @@
 </div>
 </div>
 {% include "workshop/includes/instructions.html" with product=object editing=False %}
+</div>
+<div class="tab-pane fade" id="product" role="tabpanel" aria-labelledby="product-tab">
+<div class="detail-stack product-facts">
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "Basic data" %}</h2>
+    <div class="product-chips">
+      {% for tag in object.tags.all %}<span class="list-chip"><i class="fas fa-tag fa-fw" aria-hidden="true"></i> {{ tag }}</span>{% endfor %}
+      {% if object.is_sellable %}<span class="list-chip">{% trans "Sellable" %}</span>{% endif %}
+      {% if object.is_sellable and object.is_recurring %}<span class="list-chip">{% trans "Subscription" %}</span>{% endif %}
+      {% if object.is_sellable and object.is_bio_certified %}<span class="list-chip">{% trans "Bio certified" %}</span>{% endif %}
+    </div>
+    <dl class="detail-list">
+      {% if object.sku %}<dt>SKU</dt><dd>{{ object.sku }}</dd>{% endif %}
+      {% if object.display_name %}<dt>{% trans "Shop" %}</dt><dd>{{ object.display_name }}</dd>{% endif %}
+      {% if object.is_sellable and object.sale_price %}<dt>{% trans "Price" %}</dt><dd>{{ object.sale_price.price }}{% if object.is_unit_price or object.is_base_price %} <span class="text-muted">({{ object.get_price_display_display }})</span>{% endif %}</dd>{% endif %}
+      {% if object.is_sellable %}<dt>{% trans "VAT rate" %}</dt><dd>{{ object.get_vat_rate_display }}</dd>{% endif %}
+      {% if object.is_sellable and object.max_order_qty %}<dt>{% trans "max order qty" %}</dt><dd>{{ object.max_order_qty }}</dd>{% endif %}
+      {% if object.is_sellable and object.max_recurring_order_qty %}<dt>{% trans "max recurring order qty" %}</dt><dd>{{ object.max_recurring_order_qty }}</dd>{% endif %}
+      {% if object.dough_temperature is not None %}<dt>{% trans "Dough temperature" %}</dt><dd>{{ object.dough_temperature|floatformat }} °C</dd>{% endif %}
+      {% if object.mixer_warming is not None %}<dt>{% trans "Mixer warming" %}</dt><dd>{{ object.mixer_warming|floatformat }} °C</dd>{% endif %}
+      {% if object.childs.all %}<dt>{% trans "Used in" %}</dt><dd>{% for parent in object.childs.all %}<a href="{% url 'workshop:product-detail' pk=parent.parent.pk %}">{{ parent.parent }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    </dl>
+    {% if object.description %}<p class="product-description">{{ object.description|safe|linebreaksbr|urlize }}</p>{% endif %}
+  </section>
+  {% if object.image or object.image_secondary or object.video_file %}
+  <section class="day-pane-card detail-card">
+    <h2 class="detail-card-title">{% trans "Pictures and video" %}</h2>
+  <div class="product-media">
+    {% if object.image %}{% thumbnail object.image "240x240" crop="center" as im %}<button type="button" class="product-media-thumb" data-media-full="{{ object.image.url }}" data-media-type="image" title="{% trans 'Enlarge' %}" aria-label="{% trans 'Enlarge' %}"><img src="{{ im.url }}" alt="{{ object.name }}"></button>{% endthumbnail %}{% endif %}
+    {% if object.image_secondary %}{% thumbnail object.image_secondary "240x240" crop="center" as im %}<button type="button" class="product-media-thumb" data-media-full="{{ object.image_secondary.url }}" data-media-type="image" title="{% trans 'Enlarge' %}" aria-label="{% trans 'Enlarge' %}"><img src="{{ im.url }}" alt="{{ object.name }}"></button>{% endthumbnail %}{% endif %}
+    {% if object.video_file %}<button type="button" class="product-media-thumb" data-media-full="{{ object.video_file.url }}" data-media-type="video" title="{% trans 'Play video' %}" aria-label="{% trans 'Play video' %}"><video src="{{ object.video_file.url }}#t=0.1" preload="metadata" muted playsinline tabindex="-1"></video><span class="product-media-play"><i class="fas fa-play" aria-hidden="true"></i></span></button>{% endif %}
+  </div>
+  </section>
+  {% endif %}
+</div>
+</div>
+</div>
+<div class="modal fade media-modal" id="media-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+      <div class="media-modal-body" data-media-body></div>
+    </div>
+  </div>
+</div>
 {% endblock %}

@@ -1,11 +1,7 @@
-<ul class="nav nav-tabs day-tabs d-print-none"{% if day_switch.tabs.0.is_pane %} role="tablist"{% endif %}>
+<ul class="nav nav-tabs day-tabs d-print-none" role="tablist" data-day-url="{{ day_switch.production_day.get_absolute_url }}">
   {% for tab in day_switch.tabs %}
-  <li class="nav-item"{% if tab.is_pane %} role="presentation"{% endif %}>
-    {% if tab.is_pane %}
-    <button class="nav-link{% if tab.is_active %} active{% endif %}" id="{{ tab.key }}-tab" data-bs-toggle="tab" data-bs-target="#{{ tab.key }}" type="button" role="tab" aria-controls="{{ tab.key }}" aria-selected="{% if tab.is_active %}true{% else %}false{% endif %}">{{ tab.label }}{% if tab.badge is not None %} <span class="badge rounded-pill text-bg-light">{{ tab.badge }}</span>{% endif %}</button>
-    {% else %}
-    <a class="nav-link{% if tab.is_active %} active{% endif %}" href="{{ tab.url }}"{% if tab.is_active %} aria-current="true"{% endif %}{% if tab.swap_url %} data-day-pane="{{ tab.key }}" hx-get="{{ tab.swap_url }}" hx-target="#day-page" hx-select="#day-page" hx-swap="outerHTML" hx-push-url="true"{% endif %}>{{ tab.label }}{% if tab.badge is not None %} <span class="badge rounded-pill text-bg-light">{{ tab.badge }}</span>{% endif %}</a>
-    {% endif %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link{% if tab.is_active %} active{% endif %}" id="{{ tab.key }}-tab" data-bs-toggle="tab" data-bs-target="#{{ tab.key }}" type="button" role="tab" aria-controls="{{ tab.key }}" aria-selected="{% if tab.is_active %}true{% else %}false{% endif %}" data-url="{{ tab.url }}">{% if tab.short_label %}<span class="d-sm-none">{{ tab.short_label }}</span><span class="d-none d-sm-inline">{{ tab.label }}</span>{% else %}{{ tab.label }}{% endif %}</button>
   </li>
   {% endfor %}
 </ul>

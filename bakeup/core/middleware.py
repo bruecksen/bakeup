@@ -58,6 +58,16 @@ class PersistentFiltersMiddleware:
             )
             return response
 
+        if (
+            len(query_string) == 0
+            and request.headers.get("HX-History-Restore-Request") == "true"
+        ):
+            # Going back in the browser asks for the list as it stood at that
+            # address: without filters. Sending the remembered filters instead
+            # would show the page that was just left, so they are forgotten.
+            response.delete_cookie("filters{}".format(path.replace("/", "_")))
+            return response
+
         if len(query_string) == 0 and request.COOKIES.get(
             "filters{}".format(path.replace("/", "_"))
         ):

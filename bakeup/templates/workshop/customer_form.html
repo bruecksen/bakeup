@@ -1,32 +1,42 @@
 {% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
-{% load i18n %}
+{% load i18n crispy_forms_tags %}
 
-{% block title %}{% if object %}Update{% else %}{% endif %} Customer{% endblock %}
-{% block page_heading %}
-{% if object %}
-<h1>Update: {{ object }}</h1>
-{% else %}
-<h2>Add new customer</h2>
-{% endif %}
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}{% endblock %}
+{% block page_back %}{% if object %}{% url 'workshop:customer-list' as parent_url %}{% url 'workshop:customer-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object parent_label=_("Customers") %}{% else %}{% url 'workshop:customer-list' as url %}{% include "workshop/includes/page_back.html" with label=_("Customers") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}</span>{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit customer" %}{% else %}{% trans "Add Customer" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<div class="row">
-  <div class="col col-md-6">
-    <form class="form-horizontal" method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      {{ form|crispy }}
-      <div class="control-group">
-        <div class="controls">
-          <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-          <button type="submit" class="btn btn-primary" name="add-new">
-            {% if object %}{% trans "Update" %}{% else %}{% trans "Add" %}{% endif %}
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
-
+<form class="form-page form-page-medium" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="form-section">
+    <h2 class="form-section-title">{% trans "Person" %}</h2>
+    <div class="row">
+      <div class="col-12 col-sm-6">{{ form.first_name|as_crispy_field }}</div>
+      <div class="col-12 col-sm-6">{{ form.last_name|as_crispy_field }}</div>
+    </div>
+    {% if form.email %}{{ form.email|as_crispy_field }}{% endif %}
+    {{ form.telephone_number|as_crispy_field }}
+  </section>
+  <section class="form-section">
+    <h2 class="form-section-title">{% trans "Address" %}</h2>
+    <div class="row">
+      <div class="col-sm-8">{{ form.street|as_crispy_field }}</div>
+      <div class="col-sm-4">{{ form.street_number|as_crispy_field }}</div>
+    </div>
+    <div class="row">
+      <div class="col-4">{{ form.postal_code|as_crispy_field }}</div>
+      <div class="col-8">{{ form.city|as_crispy_field }}</div>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2 class="form-section-title">{% trans "Customer account" %}</h2>
+    {{ form.point_of_sale|as_crispy_field }}
+    {{ form.is_active|as_crispy_field }}
+    {{ form.groups|as_crispy_field }}
+    {% if form.send_invite %}{{ form.send_invite|as_crispy_field }}{% endif %}
+  </section>
+  {% if object %}{% url 'workshop:customer-detail' pk=object.pk as cancel_url %}{% else %}{% url 'workshop:customer-list' as cancel_url %}{% endif %}
+  {% include "workshop/includes/form_actions.html" %}
+</form>
 {% endblock %}

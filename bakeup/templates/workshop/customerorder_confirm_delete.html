@@ -1,21 +1,7 @@
-{% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
+{% extends "workshop/confirm_delete_base.html" %}
 {% load i18n %}
 
-{% block page_heading %}{% trans "Delete order" %}{% endblock page_heading %}
-
-{% block page_content %}
-<div id="content-container" class="container p-none">
-    <div class="side-p">
-        <h3>{% trans "Are you sure?" %}</h3>
-        <p>{% blocktranslate %}You're about to delete the following customer order: <strong>{{ object }}</strong>. Please confirm, .{% endblocktranslate%}</p>
-        <form action="" method="post">
-            {% csrf_token %}
-            <input class="btn btn-link"
-                   type="button" value="{% trans 'Cancel' %}"
-                   onclick="window.history.go(-1);"/>
-            <input class="btn btn-primary" type="submit" value="{% trans 'Confirm' %}"/>
-        </form>
-    </div>
-</div>
-{% endblock %}
+{% block title %}{% trans "Delete order" %}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as list_url %}{% url 'workshop:order-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.pk label_prefix="#" parent_url=list_url parent_label=_("Orders") %}<span class="page-crumb-current" aria-current="page">{% trans "Delete order" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Delete order" %}{% endblock %}
+{% block cancel_url %}{{ cancel_url }}{% endblock %}

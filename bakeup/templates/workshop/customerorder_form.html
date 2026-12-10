@@ -2,79 +2,60 @@
 {% load i18n %}
 {% load django_bootstrap5 %}
 
-{% block title %}{% trans "Add neworder" %}{% endblock %}
-{% block page_heading %}
-{% if object %}{% trans "Update customer order" %}{% else %}{% trans "Add order" %}{% endif %}
-{% endblock %}
+{% block title %}{% if object %}{% trans "Edit order" %}{% else %}{% trans "Add order" %}{% endif %}{% endblock %}
+{% block page_back %}{% url 'workshop:order-list' as list_url %}{% if object %}{% url 'workshop:order-detail' pk=object.pk as url %}{% include "workshop/includes/page_back.html" with label=object.pk label_prefix="#" parent_url=list_url parent_label=_("Orders") %}{% else %}{% include "workshop/includes/page_back.html" with url=list_url label=_("Orders") %}{% endif %}<span class="page-crumb-current" aria-current="page">{% if object %}{% trans "Edit order" %}{% else %}{% trans "Add order" %}{% endif %}</span>{% endblock %}
+{% block page_heading %}{% if object %}{% trans "Edit order" %}{% else %}{% trans "Add order" %}{% endif %}{% endblock %}
 
 {% block page_content %}
-<form class="form-horizontal" method="post">
+<form class="form-page form-page-medium" method="post">
+  {% csrf_token %}
   {{ form.media }}
-<div class="row mb-4">
-  <div class="col-6">
-    <div class="card p-3 mb-3">
-      <ul class="list-unstyled mt-3 mb-3">
+  <section class="form-section">
+    {% if 'production_day' not in form.fields or 'customer' not in form.fields %}
+    <div class="form-summary">
       {% if 'production_day' not in form.fields %}
-        <li><i class="fa-solid fa-calendar-day fa-fw"></i>{{ production_day }}</li>
+      <div class="form-summary-item">
+        <span class="form-summary-label">{% trans "Production Day" %}</span>
+        <a class="form-summary-value" href="{% url 'workshop:production-day-detail' pk=production_day.pk %}"><i class="fas fa-calendar-day" aria-hidden="true"></i> {{ production_day.day_of_sale|date:"l, j. F Y" }}</a>
+      </div>
       {% endif %}
       {% if 'customer' not in form.fields %}
-        <li><i class="fa-solid fa-user fa-fw"></i>{{ object.customer }}</li>
+      <div class="form-summary-item">
+        <span class="form-summary-label">{% trans "Customer" %}</span>
+        {% if object.customer %}
+        <a class="form-summary-value" href="{% url 'workshop:customer-detail' pk=object.customer.pk %}"><i class="fas fa-user" aria-hidden="true"></i> {{ object.customer }}</a>
+        {% if object.customer.user.email %}<span class="form-summary-note">{{ object.customer.user.email }}</span>{% endif %}
+        {% else %}
+        <span class="form-summary-value">—</span>
+        {% endif %}
+      </div>
       {% endif %}
-      </ul>
-      {% if 'production_day' in form.fields %}
-      {% bootstrap_field form.production_day %}
-      {% endif %}
-      {% if 'customer' in form.fields %}
-      {% bootstrap_field form.customer %}
-      {% endif %}
-      {% bootstrap_field form.point_of_sale %}
-      {% bootstrap_form note_form %}
     </div>
-  </div>
-</div>
-<div class="row">
-  <div class="col col-sm-12">
-      {% csrf_token %}
-      {{ formset.management_form }}
-      <div class="card p-3 mb-3 formset-container">
-      {% for form in formset %}
-        <div class="formset">
-          <div class="row">
-            <div class="col">
-              {% bootstrap_field form.product layout='horizontal'  horizontal_label_class='col-md-3' horizontal_field_class='col-md-9' required_css_class='required' %}
-            </div>
-            <div class="col">
-              {% bootstrap_field form.quantity layout='horizontal' horizontal_label_class='col-md-3' horizontal_field_class='col-md-9' required_css_class='required' %}
-            </div>
-            <div class="col">
-              {% bootstrap_field form.DELETE layout='horizontal' whorizontal_label_class='col-md-3' horizontal_field_class='col-md-9' %}
-              {% bootstrap_field form.id %}
-            </div>
-          </div>
-        </div>
-        {% endfor %}
-        <span id="formset-before-element"></span>
-      </div>
-      <div class="row">
-        <div class="col">
-          <a id="add-form" class="btn btn-dark d-inline float-end"><i class="fa-solid fa-circle-plus"></i> {% trans "Add another product" %}</a>
-        </div>
-      </div>
-
-      <div class="row mt-4">
-        <div class="col">
-          <div class="control-group">
-            <div class="controls">
-              <a class="btn btn-outline-primary" onclick="window.history.go(-1);">{% trans "Cancel" %}</a>
-              <button type="submit" class="btn btn-primary" name="add-new">
-                {% if object %}{% trans "Update customer order" %}{% else %}{% trans "Add new order" %}{% endif %}
-              </button>
-            </div>
-          </div>
-          </div>
-      </div>
+    {% endif %}
+    <div class="row">
+      {% if 'production_day' in form.fields %}<div class="col-12">{% bootstrap_field form.production_day %}</div>{% endif %}
+      {% if 'customer' in form.fields %}<div class="col-12">{% bootstrap_field form.customer %}</div>{% endif %}
+      <div class="col-12">{% bootstrap_field form.point_of_sale %}</div>
+      <div class="col-12">{% bootstrap_form note_form %}</div>
     </div>
-  </div>
+  </section>
+  <section class="form-section formset-container" data-product-placeholder="{% trans 'Search product …' %}">
+    <h2 class="form-section-title">{% trans "Positions" %}</h2>
+    {{ formset.management_form }}
+    <div class="form-rows-head" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Quantity" %}</span><span></span></div>
+    {% for form in formset %}
+    <div class="formset form-row-line" data-formset-row>
+      {% bootstrap_field form.product show_label=False wrapper_class='form-row-field form-row-product' required_css_class='required' %}
+      {% bootstrap_field form.quantity show_label=False wrapper_class='form-row-field' required_css_class='required' %}
+      <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+      <div hidden>{{ form.DELETE }}{{ form.id }}</div>
+    </div>
+    {% endfor %}
+    <span id="formset-before-element"></span>
+    <div class="form-add-row"><a id="add-form" class="btn btn-surface btn-sm" href="#"><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Add another product" %}</a></div>
+  </section>
+  {% include "workshop/includes/form_actions.html" %}
 </form>
+{% include "workshop/includes/typeahead.html" %}
 {% include "workshop/includes/formset.html" %}
 {% endblock %}

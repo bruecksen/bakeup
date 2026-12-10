@@ -1,0 +1,61 @@
+{% load django_tables2 i18n %}
+<div class="day-pane-card list-card">
+  {% with rows=table.paginated_rows %}
+  {% if rows|length %}
+  <div class="table-responsive list-scroll">
+    <table {% render_attrs table.attrs class="table" %}>
+      {% if table.show_header %}
+      <thead {% include "tables/list_nav_attrs.html" %}>
+        <tr>
+          {% for column in table.columns %}
+          <th {{ column.attrs.th.as_html }} scope="col">{% if column.orderable %}<a href="{% querystring_replace table.prefixed_order_by_field=column.order_by_alias.next %}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      {% endif %}
+      <tbody>
+        {% for row in rows %}{% include "tables/workshop_table_row.html" %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% with list=table.context %}
+  <div class="reminder-empty list-empty">
+    <i class="{{ list.empty_icon|default:'far fa-folder-open' }} reminder-empty-icon" aria-hidden="true"></i>
+    {% if list.is_filtered %}
+    <p class="reminder-empty-title">{% trans "Nothing matches." %}</p>
+    <p>{% trans "Change the search or reset the filters." %}</p>
+    <a class="btn btn-surface btn-sm" href="{{ request.path }}?reset-filters"><i class="fas fa-times" aria-hidden="true"></i> {% trans "Reset" %}</a>
+    {% else %}
+    <p class="reminder-empty-title">{{ list.empty_title }}</p>
+    {% if list.empty_text %}<p>{{ list.empty_text }}</p>{% endif %}
+    {% if list.add_url %}<a class="btn btn-surface btn-sm" href="{{ list.add_url }}"><i class="fas fa-plus" aria-hidden="true"></i> {{ list.add_label }}</a>{% endif %}
+    {% endif %}
+  </div>
+  {% endwith %}
+  {% endif %}
+  {% endwith %}
+</div>
+{% if table.page and table.paginator.num_pages > 1 %}
+<nav class="list-pagination d-print-none" aria-label="{% trans 'Pages' %}" {% include "tables/list_nav_attrs.html" %}>
+  {% if table.page.has_previous %}
+  <a class="btn btn-surface list-page-step" href="{% querystring_replace table.prefixed_page_field=table.page.previous_page_number %}" rel="prev"><i class="fas fa-chevron-left" aria-hidden="true"></i> <span>{% trans "Previous page" %}</span></a>
+  {% else %}
+  <span class="btn btn-surface list-page-step disabled" aria-disabled="true"><i class="fas fa-chevron-left" aria-hidden="true"></i> <span>{% trans "Previous page" %}</span></span>
+  {% endif %}
+  <span class="list-page-status">{% blocktranslate with page=table.page.number pages=table.paginator.num_pages %}Page {{ page }} of {{ pages }}{% endblocktranslate %}</span>
+  <span class="list-page-numbers">
+    {% for p in table.page|table_page_range:table.paginator %}
+    {% if p == '...' %}<span class="list-page-gap">…</span>
+    {% elif p == table.page.number %}<span class="btn btn-surface active" aria-current="page">{{ p }}</span>
+    {% else %}<a class="btn btn-surface" href="{% querystring_replace table.prefixed_page_field=p %}">{{ p }}</a>
+    {% endif %}
+    {% endfor %}
+  </span>
+  {% if table.page.has_next %}
+  <a class="btn btn-surface list-page-step" href="{% querystring_replace table.prefixed_page_field=table.page.next_page_number %}" rel="next"><span>{% trans "Next page" %}</span> <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+  {% else %}
+  <span class="btn btn-surface list-page-step disabled" aria-disabled="true"><span>{% trans "Next page" %}</span> <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+  {% endif %}
+</nav>
+{% endif %}

@@ -1,26 +1,9 @@
-{% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
+{% extends "workshop/form_base.html" %}
+{% load i18n %}
 
-{% block title %}Create or update production plans for a production day{% endblock %}
-{% block page_heading %}Create or update production plans for a production day{% endblock %}
-
-{% block page_content %}
-  <div class="row">
-    <div class="col col-sm-4">
-      <p>This will create all production plans for a production day or if the production plan already exists and its still in planned state will update the plan.</p>
-      <form class="form-horizontal" method="post">
-        {% csrf_token %}
-        {{ form|crispy }}
-        <div class="control-group">
-          <div class="controls">
-            <a class="btn btn-outline-primary" onclick="window.history.go(-1);">Cancel</a>
-            <button type="submit" class="btn btn-primary" name="add-new">
-              Add
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-{% endblock %}
+{% block title %}{% trans "Create production plans" %}{% endblock %}
+{% block page_back %}{% url 'workshop:production-day-next' as url %}{% include "workshop/includes/page_back.html" with label=_("Production days") %}<span class="page-crumb-current" aria-current="page">{% trans "Create production plans" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Create production plans" %}{% endblock %}
+{% block form_intro %}<p class="form-hint">{% trans "Creates all production plans of a production day. A plan that exists and is still planned is updated." %}</p>{% endblock %}
+{% block submit_label %}{% trans "Create production plans" %}{% endblock %}
+{% block cancel_url %}{% url 'workshop:production-day-next' %}{% endblock %}

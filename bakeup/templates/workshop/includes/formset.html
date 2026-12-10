@@ -6,18 +6,32 @@
     var formsetBeforeElement = document.querySelector("#formset-before-element");
 
     var formNum = formset.length-1;
-    addButton.addEventListener('click', addForm);
+    // A form with a fixed number of rows has no button for another one.
+    if (addButton) {
+        addButton.addEventListener('click', addForm);
+    }
 
     function addForm(e){
         e.preventDefault();
 
         var newForm = formset[0].cloneNode(true);
+        // The copy of a select with a search is a plain select again, the
+        // search is set up for it once it is in the page.
+        newForm.querySelectorAll('.select2-container').forEach(function(el) { el.remove(); });
+        newForm.querySelectorAll('select').forEach(function(select) {
+            select.classList.remove('select2-hidden-accessible');
+            select.removeAttribute('data-select2-id');
+            select.removeAttribute('tabindex');
+            select.removeAttribute('aria-hidden');
+            select.querySelectorAll('option').forEach(function(option) { option.removeAttribute('data-select2-id'); });
+        });
         var formRegex = RegExp(`form-(\\d){1}-`,'g');
 
         formNum++;
         newForm.innerHTML = newForm.innerHTML.replace(formRegex, `form-${formNum}-`);
-        console.log(formset, addButton, totalForms, newForm);
-        console.log(`id_form-${formNum}-product`);
+        // A copy of a row that was removed is a new row again.
+        newForm.hidden = false;
+        newForm.querySelectorAll('input[name$="-DELETE"]').forEach(function(input) { input.checked = false; });
         formsetContainer.insertBefore(newForm, formsetBeforeElement);
         var product = document.getElementById(`id_form-${formNum}-product`);
         if (product) {
@@ -40,5 +54,6 @@
         if (published) {
             published.checked = false;
         }
+        document.dispatchEvent(new CustomEvent('formset:added', {detail: {row: newForm}}));
     }
   </script>

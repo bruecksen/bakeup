@@ -1,8 +1,7 @@
 {% load i18n django_bootstrap5 %}
-<section id="reminder-editor" class="reminder-editor-panel{% if not editor.mail %} day-pane-card{% endif %}" data-mode="{% if editor.mail %}edit{% else %}new{% endif %}"{% if editor.form.is_bound %} data-changed="1"{% endif %}{% if not editor.is_open %} hidden{% endif %}>
-<form method="post" class="reminder-editor" data-send-one="{{ editor.send_one }}" data-send-many="{{ editor.send_many }}">
+<section id="reminder-editor" hx-morph-skip class="reminder-editor-panel{% if not editor.mail %} day-pane-card{% endif %}" data-mode="{% if editor.mail %}edit{% else %}new{% endif %}"{% if editor.form.is_bound %} data-changed="1"{% endif %}{% if not editor.is_open %} hidden{% endif %}>
+<form method="post" action="{{ reminder_url }}" class="reminder-editor" data-send-one="{{ editor.send_one }}" data-send-many="{{ editor.send_many }}">
   {% csrf_token %}
-  {{ editor.form.media }}
   <input type="hidden" name="editor" value="{% if editor.mail %}{{ editor.mail.pk }}{% else %}new{% endif %}">
   <button type="submit" name="save" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
   <h2 class="reminder-editor-title">{% if editor.mail %}{% trans "Edit email" %}{% else %}{% trans "New email" %}{% endif %}</h2>

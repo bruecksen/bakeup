@@ -3,6 +3,7 @@ import functools
 import logging
 import operator
 from datetime import datetime
+from decimal import Decimal
 from functools import partial
 
 from django.conf import settings
@@ -40,7 +41,6 @@ from bakeup.workshop.models import (
     Category,
     Product,
     ProductionPlan,
-    ReminderMessage,
     VatRate,
     prefetch_recipe_trees,
 )
@@ -210,11 +210,12 @@ class ProductionDay(CommonBaseClass):
     objects = ProductionDayQuerySet.as_manager()
 
     # Where a day of the calendar or the day switcher leads: the URL name, its
-    # argument for the day, and the part of that page htmx swaps. The pickup
-    # emails have an editor that doesn't survive a swap, they load the page.
+    # argument for the day, and the part of that page htmx swaps. The plan and
+    # the pickup emails are panes of the day page, their URLs open it with
+    # that pane. They load the page: htmx gets the plan's pane alone there.
     CALENDAR_LINKS = {
         "day": ("workshop:production-day-detail", "pk", "#production-day-detail"),
-        "plan": ("workshop:production-plan-production-day", "pk", "#production-day"),
+        "plan": ("workshop:production-plan-production-day", "pk", None),
         "reminder": ("workshop:production-day-reminder", "production_day", None),
     }
 
@@ -259,66 +260,50 @@ class ProductionDay(CommonBaseClass):
         url_name, kwarg, _target = self.CALENDAR_LINKS[link]
         return reverse(url_name, kwargs={kwarg: self.pk})
 
-    def get_tabs(self, active):
-        """The sections of a production day, the tab row of its pages.
+    def get_tabs(self, active="overview"):
+        """The sections of a production day, the tab row of the day page.
 
-        Overview and orders are panes of the day page, there they switch without
-        loading. The ingredients are a view of the plan, the delivery bill is
-        printed from the orders. From the plan and the pickup
-        emails they link to the day page, the hash opens the pane.
+        All four are panes of the day page and switch without loading, active
+        is the one open when the page comes. The ingredients and the doughs
+        are views of the plan, the delivery bill is printed from the orders.
 
-        Between the day page and the plan htmx swaps the page (swap_url), a full
-        load felt slow. The pickup emails load: their editor needs the scripts of
-        its page and doesn't survive a swap.
+        url is where a link to the section goes from elsewhere, e.g. the
+        dashboard: the day page with the hash of the pane, the URLs of the
+        plan and the pickup emails open the day page with their pane. No
+        queries: the tabs carry no figures, those are in the panes.
 
-        The orders carry their number, the pickup emails how far they got once
-        one is sent. The products are counted in the last row of their table on
-        the overview.
+        short_label is what a phone shows instead, so the four fit in a row.
         """
-        on_day = active == "day"
         day_url = self.get_absolute_url()
-        # Every order with its point of sale: their number is the badge of the
-        # orders, and they tell how far the pickup emails got.
-        order_points = list(self.customer_orders.values_list("pk", "point_of_sale_id"))
-        tabs = [
-            {"key": "overview", "label": _("Overview"), "is_active": on_day},
+        return [
             {
-                "key": "orders",
-                "label": _("Orders"),
-                "badge": len(order_points),
-            },
+                "key": key,
+                "label": label,
+                "short_label": short_label,
+                "url": url,
+                "is_active": active == key,
+            }
+            for key, label, short_label, url in [
+                ("overview", _("Overview"), "", day_url),
+                ("orders", _("Orders"), "", f"{day_url}#orders"),
+                (
+                    "plan",
+                    _("Production plan"),
+                    _("Plan"),
+                    self.get_section_url("plan"),
+                ),
+                (
+                    "reminder",
+                    _("Pickup emails"),
+                    _("Emails"),
+                    self.get_section_url("reminder"),
+                ),
+            ]
         ]
-        for tab in tabs:
-            tab.update(is_pane=on_day, url=f"{day_url}#{tab['key']}")
-            if active == "plan":
-                tab["swap_url"] = day_url
-        for link, label in [
-            ("plan", _("Production plan")),
-            ("reminder", _("Pickup emails")),
-        ]:
-            tabs.append(
-                {
-                    "key": link,
-                    "label": label,
-                    "url": self.get_section_url(link),
-                    "is_active": active == link,
-                }
-            )
-            if link == "reminder":
-                badge = ReminderMessage.objects.get_badge(self, order_points)
-                if badge:
-                    tabs[-1]["badge"] = badge
-            if link == "plan":
-                if on_day:
-                    tabs[-1]["swap_url"] = tabs[-1]["url"]
-                if self.is_produced():
-                    tabs[-1]["badge"] = "✓"
-        return tabs
 
     def is_produced(self):
         """The day is baked: it has plans and every one that wasn't cancelled is
-        produced. The check of the plan tab, like the one of the pickup emails
-        when everybody is told."""
+        produced."""
         states = set(
             self.production_plans.filter(parent_plan__isnull=True)
             .exclude(state=ProductionPlan.State.CANCELED)
@@ -755,6 +740,22 @@ class ProductionDayProductQuerySet(models.QuerySet):
 
     def with_pictures(self):
         return self.exclude(Q(product__image="") | Q(product__image=None))
+
+    def with_order_quantity(self):
+        """The ordered quantity of each, as ProductionDayProduct.get_order_quantity
+        counts it, in the same query."""
+        ordered = (
+            CustomerOrderPosition.objects.filter(
+                Q(product=OuterRef("product"))
+                | Q(product__product_template=OuterRef("product")),
+                order__production_day=OuterRef("production_day"),
+            )
+            .order_by()
+            .values("order__production_day")
+            .annotate(total=Sum("quantity"))
+            .values("total")
+        )
+        return self.annotate(order_quantity=Coalesce(Subquery(ordered), 0))
 
     def get_calendar_products(self, production_days):
         """The products of each day with ordered and maximum quantity.
@@ -1297,6 +1298,41 @@ class CustomerOrderQuerySet(models.QuerySet):
             is_first_order=Q(customer__isnull=False) & ~Exists(earlier_orders)
         )
 
+    def for_delivery_bills(self):
+        """The orders of a day as its orders list and its delivery bills show
+        them, loaded at once: by the name of their point of sale, those without
+        one last, then by customer."""
+        return (
+            self.with_is_first_order()
+            .select_related("customer__user", "point_of_sale")
+            .prefetch_related(
+                "notes", "positions__product", "positions__production_plan"
+            )
+            .order_by(
+                "point_of_sale__name",
+                "point_of_sale",
+                "customer__user__last_name",
+                "pk",
+            )
+        )
+
+    def for_order_list(self):
+        """The orders of the list with what a row shows of them loaded at once:
+        the day, the customer, the positions, the note and the sum."""
+        price_total = (
+            CustomerOrderPosition.objects.filter(order=OuterRef("pk"))
+            .order_by()
+            .values("order")
+            .annotate(total=Sum("price_total"))
+            .values("total")
+        )
+        return (
+            self.with_is_first_order()
+            .annotate(list_price_total=Subquery(price_total))
+            .select_related("production_day", "customer__user", "point_of_sale")
+            .prefetch_related("positions__product", "notes")
+        )
+
 
 class CustomerOrder(CommonBaseClass):
     # order_nr = models.CharField(max_length=255)
@@ -1351,6 +1387,16 @@ class CustomerOrder(CommonBaseClass):
 
     @property
     def price_total(self):
+        # A list loads the positions of its orders at once.
+        if "positions" in getattr(self, "_prefetched_objects_cache", {}):
+            return sum(
+                (
+                    position.price_total.amount
+                    for position in self.positions.all()
+                    if position.price_total is not None
+                ),
+                Decimal(0),
+            )
         return self.positions.aggregate(price_total=Sum("price_total", default=0))[
             "price_total"
         ]
@@ -1366,6 +1412,9 @@ class CustomerOrder(CommonBaseClass):
 
     @property
     def is_picked_up(self):
+        # A list loads the positions of its orders at once.
+        if "positions" in getattr(self, "_prefetched_objects_cache", {}):
+            return all(position.is_picked_up for position in self.positions.all())
         return not self.positions.filter(is_picked_up=False).exists()
 
     @property
