@@ -709,3 +709,108 @@ def test_confirmation_is_sent_when_the_order_is_committed(
     callbacks[0]()
 
     assert sent_mails(mailoutbox) == [([customer.user.email], "Bestellt")]
+
+
+@pytest.fixture
+def bread_ordered_by_two(customer, sellable_products):
+    """
+    The customer has 5 of a bread with a maximum of 10, and the bakery
+    entered another quantity for another customer, without checking the
+    maximum.
+    """
+
+    def create(other_quantity):
+        bread = sellable_products["Bread"]
+        day = ProductionDayFactory()
+        ProductionDayProductFactory(
+            production_day=day, product=bread, is_published=True, max_quantity=10
+        )
+        order = CustomerOrderPositionFactory(
+            order__customer=customer,
+            order__production_day=day,
+            product=bread,
+            quantity=5,
+        ).order
+        CustomerOrderPositionFactory(
+            order__customer=UserFactory().customer,
+            order__production_day=day,
+            product=bread,
+            quantity=other_quantity,
+        )
+        return bread, day, order
+
+    return create
+
+
+def customer_positions(customer):
+    return list(
+        CustomerOrderPosition.objects.filter(order__customer=customer).values_list(
+            "product__name", "quantity"
+        )
+    )
+
+
+def test_overbooked_product_keeps_the_customers_quantity_selected_in_the_order_form(
+    client, customer, bread_ordered_by_two
+):
+    # Regression test for #616: the dropdown offered only what was left for
+    # the customer of an overbooked product, without their own quantity, and
+    # the form sent 0.
+    bread, day, order = bread_ordered_by_two(7)
+    client.force_login(customer.user)
+
+    response = client.get(reverse("shop:order-list"))
+
+    assert response.status_code == 200
+    html = BeautifulSoup(response.content, "html.parser")
+    select = f"#customer-order-form-{order.pk} select[name=product-{bread.pk}]"
+    shown = [option.get_text(strip=True) for option in html.select(f"{select} option")]
+    assert shown == ["0x", "1x", "2x", "3x", "4x", "5x"]
+    selected = html.select(f"{select} option[selected]")
+    assert [option.get_text(strip=True) for option in selected] == ["5x"]
+
+
+@pytest.mark.parametrize(
+    "sent, expected",
+    [
+        # Lowered.
+        (4, 4),
+        # Raised, but nothing is free: the quantity stays.
+        (6, 5),
+    ],
+)
+def test_customer_lowers_but_cannot_raise_the_quantity_of_an_overbooked_product(
+    client, customer, bread_ordered_by_two, sent, expected
+):
+    # Regression test for #616: the position of an overbooked product was
+    # removed and an abo skip recorded when the customer saved the order.
+    bread, day, order = bread_ordered_by_two(7)
+    client.force_login(customer.user)
+
+    response = client.post(
+        reverse("shop:customer-order-add", kwargs={"production_day": day.pk}),
+        {"update": "", f"product-{bread.pk}": sent},
+    )
+
+    assert response.status_code == 302
+    assert customer_positions(customer) == [("Bread", expected)]
+    assert skips() == []
+
+
+def test_resubmitting_a_sold_out_product_shows_no_sold_out_message(
+    client, customer, bread_ordered_by_two
+):
+    # Regression test for #616: a customer who sent their quantity of a sold
+    # out, here overbooked, product again was told it was sold out.
+    bread, day, order = bread_ordered_by_two(7)
+    client.force_login(customer.user)
+
+    response = client.post(
+        reverse("shop:customer-order-add", kwargs={"production_day": day.pk}),
+        {"update": "", f"product-{bread.pk}": 5},
+        follow=True,
+    )
+
+    assert response.status_code == 200
+    assert shown_messages(response) == ["Vielen Dank, die Bestellung wurde geändert."]
+    assert customer_positions(customer) == [("Bread", 5)]

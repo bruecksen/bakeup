@@ -90,7 +90,7 @@ def max_quantity(context, production_day, product):
     production_day_product = ProductionDayProduct.objects.get(
         production_day=production_day, product=product
     )
-    return production_day_product.calculate_max_quantity(
+    return production_day_product.calculate_max_quantity_for_customer(
         context["request"].user.customer
     )
 
