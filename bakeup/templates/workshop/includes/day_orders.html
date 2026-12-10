@@ -69,14 +69,14 @@
               {% if order.customer.user.email %}<div class="day-order-email">{{ order.customer.user.email }}</div>{% endif %}
             </td>
             <td class="day-order-positions">{% include "workshop/includes/order_positions.html" with positions=order.positions.all canceled_only=True %}</td>
-            {% if has_prices %}<td class="text-end text-nowrap">{% if order.price_total %}{{ order.price_total }} €{% endif %}</td>{% endif %}
-            {% if has_order_notes %}<td>{% for note in order.notes.all %}<div class="order-note">{{ note.content }}</div>{% endfor %}</td>{% endif %}
+            {% if has_prices %}<td class="text-end text-nowrap day-order-sum">{% if order.price_total %}{{ order.price_total }} €{% endif %}</td>{% endif %}
+            {% if has_order_notes %}<td class="day-order-note">{% for note in order.notes.all %}<div class="order-note">{{ note.content }}</div>{% endfor %}</td>{% endif %}
             {% if phase == "handing_out" %}
             <td class="text-center day-order-tick">
               <input type="checkbox" class="form-check-input form-input-lg border-dark rounded-0"{% if order.picked_up %} checked{% endif %} aria-label="{% trans 'is picked up' %}" hx-post="{% url 'workshop:order-is-picked-up' pk=order.pk %}" hx-trigger="click" hx-swap="none">
             </td>
             {% endif %}
-            <td class="text-end text-nowrap">
+            <td class="text-end text-nowrap day-order-edit">
               {% if phase == "collecting" or order.pk in unlocked_orders %}
               <div class="btn-group btn-group-sm" role="group">
                 <a href="{% url 'workshop:order-update' pk=order.pk %}?next={{ order_next|urlencode:'' }}" class="btn btn-surface" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><i class="fas fa-edit" aria-hidden="true"></i></a>
