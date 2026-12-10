@@ -18,16 +18,8 @@
   <div class="tab-content">
     <div class="tab-pane fade{% if pane == "overview" %} show active{% endif %}" id="overview" role="tabpanel" aria-labelledby="overview-tab">
       <div class="day-pane-card day-info">
-        {% if object.description %}
-        <p class="day-info-description">{{ object.description }}</p>
-        {% endif %}
+        {% with points=object.point_of_sales.all %}
         <dl class="day-info-list">
-          {% if object.point_of_sales.exists %}
-          <div class="day-info-item day-info-wide">
-            <dt>{% trans "Points of sale" %}</dt>
-            <dd>{% for pos in object.point_of_sales.all %}{{ pos.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
-          </div>
-          {% endif %}
           <div class="day-info-item">
             <dt>{% trans "Orders" %}</dt>
             <dd>{{ stats.orders }}</dd>
@@ -48,7 +40,30 @@
             <dd>{{ stats.sales|floatformat:2 }}&nbsp;€</dd>
           </div>
           {% endif %}
+          {% if points %}
+          <div class="day-info-item">
+            <dt>{% trans "Points of sale" %}</dt>
+            <dd class="dropdown">
+              <button type="button" class="day-info-points" data-bs-toggle="dropdown" aria-expanded="false">{{ points|length }}<span class="visually-hidden"> {% trans "Show points of sale" %}</span><i class="fas fa-angle-down" aria-hidden="true"></i></button>
+              <ul class="dropdown-menu day-info-points-list">
+                {% for pos in points %}
+                <li title="{{ pos.name }}">{{ pos.name }}</li>
+                {% endfor %}
+              </ul>
+            </dd>
+          </div>
+          {% endif %}
         </dl>
+        {% endwith %}
+        {% if object.description %}
+        {% if object.description|length > 100 %}
+        <details class="day-info-description">
+          <summary><span class="day-info-description-text">{{ object.description }}</span><span class="day-info-toggle"><span class="day-info-more">{% trans "show more" %}</span><span class="day-info-less">{% trans "show less" %}</span></span></summary>
+        </details>
+        {% else %}
+        <p class="day-info-description">{{ object.description }}</p>
+        {% endif %}
+        {% endif %}
       </div>
       <div class="day-pane-card">
       <h2 class="d-none d-print-block">{% trans "Products" %} {{ object }}</h2>

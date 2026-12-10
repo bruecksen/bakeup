@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -16,6 +17,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
+from django.utils.html import escape
 from django_tenants.test.client import TenantClient
 
 from bakeup.contrib.models import Note
@@ -1584,13 +1586,11 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
 
     def test_overview_shows_the_day(self):
         self.add_order()
-        self.production_day.point_of_sales.add(self.pos)
         overview = self.pane(self.detail(), "overview", "orders")
         self.assertNotIn("day-info-description", overview)
-        self.assertIn("<dd>Market</dd>", overview)
         # Orders, then the ordered pieces, nothing is published in the shop.
         self.assertEqual(
-            [part.split("</dd>")[0] for part in overview.split("<dd>")[2:4]],
+            [part.split("</dd>")[0] for part in overview.split("<dd>")[1:]],
             ["1", "3"],
         )
         self.assertNotIn("Im Shop verkauft", overview)
@@ -4744,3 +4744,73 @@ def test_an_order_entered_after_a_pickup_email_was_queued_gets_it_too(
         sorted(email.orders.values_list("customer__user__last_name", flat=True))
         == expected
     )
+
+
+def overview_of(client, production_day):
+    response = client.get(
+        reverse("workshop:production-day-detail", kwargs={"pk": production_day.pk})
+    )
+    assert response.status_code == 200
+    content = response.content.decode()
+    return content.split('id="overview"')[1].split('id="orders"')[0]
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        [],
+        ["Market"],
+        ["Market", "Café <Müller & Söhne>, Hof 1"],
+    ],
+)
+def test_overview_collapses_the_points_of_sale_to_their_number(
+    client, staff_user, planned_production_day, names
+):
+    client.force_login(staff_user)
+    for name in names:
+        planned_production_day.point_of_sales.add(PointOfSaleFactory(name=name))
+
+    overview = overview_of(client, planned_production_day)
+
+    if not names:
+        assert "day-info-points" not in overview
+        return
+    # The last figure of the row: its label, the number opens the names.
+    figure = overview.split("</dl>")[0].split('<div class="day-info-item">')[-1]
+    assert "<dt>Abholstellen</dt>" in figure
+    assert f'data-bs-toggle="dropdown" aria-expanded="false">{len(names)}<' in figure
+    points = figure.split('<ul class="dropdown-menu day-info-points-list">')[1].split(
+        "</ul>"
+    )[0]
+    assert sorted(re.findall(r'<li title="(.*?)">(.*?)</li>', points)) == sorted(
+        (escape(name), escape(name)) for name in names
+    ), "every point of sale is a list item of its own, with its name as title"
+
+
+LONG_DESCRIPTION = " ".join(["🎄 Am Samstag gibt es Stollen, Lebkuchen und Brot."] * 3)
+
+
+@pytest.mark.parametrize(
+    ("description", "fragment"),
+    [
+        (
+            "Mit Stollen & Co.",
+            '<p class="day-info-description">Mit Stollen &amp; Co.</p>',
+        ),
+        (
+            LONG_DESCRIPTION,
+            f'<summary><span class="day-info-description-text">{LONG_DESCRIPTION}'
+            '</span><span class="day-info-toggle">'
+            '<span class="day-info-more">mehr anzeigen</span>'
+            '<span class="day-info-less">weniger anzeigen</span></span></summary>',
+        ),
+    ],
+)
+def test_overview_folds_a_long_description(
+    client, staff_user, planned_production_day, description, fragment
+):
+    client.force_login(staff_user)
+    planned_production_day.description = description
+    planned_production_day.save()
+
+    assert fragment in overview_of(client, planned_production_day)

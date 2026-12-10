@@ -15436,13 +15436,6 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   padding: 1rem 1.25rem;
 }
 
-.day-info-description {
-  max-width: 768px;
-  max-width: 48rem;
-  margin: 0 0 12px;
-  margin: 0 0 0.75rem;
-}
-
 .day-info-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
@@ -15462,11 +15455,101 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   font-variant-numeric: tabular-nums;
 }
 
-.day-info-wide {
-  grid-column: span 2;
+.day-info-points {
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  gap: 4px;
+  gap: 0.25rem;
+  padding: 0;
+  color: #212529;
+  font: inherit;
+  background: none;
+  border: 0;
 }
-.day-info-wide dd {
+.day-info-points:hover, .day-info-points[aria-expanded=true] {
+  color: #CD6646;
+}
+.day-info-points .fa-angle-down {
+  color: #6c757d;
+  font-size: 12px;
+  font-size: 0.75rem;
+}
+
+.day-info-points-list {
+  width: -webkit-max-content;
+  width: -moz-max-content;
+  width: max-content;
+  max-width: min(384px, 100vw - 32px);
+  max-width: min(24rem, 100vw - 2rem);
+  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
+  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
+}
+.day-info-points-list li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day-info-points-list li + li {
+  margin-top: 4px;
+  margin-top: 0.25rem;
+}
+
+.day-info-description {
+  max-width: 768px;
+  max-width: 48rem;
+  margin: 12px 0 0;
+  margin: 0.75rem 0 0;
+  font-size: 14px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.day-info-description > summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+}
+.day-info-description > summary::-webkit-details-marker {
+  display: none;
+}
+
+.day-info-description-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+[open] > summary > .day-info-description-text {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
+.day-info-toggle {
+  display: inline-block;
+  color: #6c757d;
+  font-size: 13px;
+  font-size: 0.8125rem;
+}
+summary:hover > .day-info-toggle {
+  color: #CD6646;
+}
+
+.day-info-less,
+[open] > summary .day-info-more {
+  display: none;
+}
+
+[open] > summary .day-info-less {
+  display: inline;
 }
 
 .day-info-of {
@@ -17613,9 +17696,6 @@ i.step-check-all {
     -webkit-box-ordinal-group: 3;
         -ms-flex-order: 2;
             order: 2;
-  }
-  .day-info-wide {
-    grid-column: 1/-1;
   }
   .day-products-fill {
     width: 7rem;

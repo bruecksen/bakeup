@@ -1836,14 +1836,12 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     color: $text-muted;
     text-align: center;
 }
-// The overview starts with what the day is: its description, then a few
-// label over value pairs in one row that wraps, not cards of their own.
+// The overview starts with the figures of the day: a few label over value
+// pairs in one row that wraps, not cards of their own. The last figure, the
+// number of points of sale, opens their names under the whole row; under
+// that, quietly, the description for the shop.
 .day-info {
     padding: 1rem 1.25rem;
-}
-.day-info-description {
-    max-width: 48rem;
-    margin: 0 0 .75rem;
 }
 .day-info-list {
     display: grid;
@@ -1862,13 +1860,96 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
         font-variant-numeric: tabular-nums;
     }
 }
-// The points of sale need more room than a number.
-.day-info-wide {
-    grid-column: span 2;
+// The number is the summary, looking like the other values. The list it
+// opens sits after the figures, so it takes the card's width; :has() shows
+// it while the details are open. Its bottom margin collapses with the
+// description's, the chevron stays small and muted.
+// The points of sale are a figure like the others: their number. It opens
+// their names as a menu under it, placed and closed by Bootstrap's dropdown.
+.day-info-points {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 0;
+    color: $body-color;
+    font: inherit;
+    background: none;
+    border: 0;
 
-    dd {
-        font-weight: 400;
+    &:hover,
+    &[aria-expanded="true"] {
+        color: $primary;
     }
+    .fa-angle-down {
+        color: $text-muted;
+        font-size: .75rem;
+    }
+}
+.day-info-points-list {
+    // As wide as its longest name, not as narrow as the column it hangs in.
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 2rem));
+    padding: .5rem .75rem;
+    font-size: .875rem;
+    font-weight: 400;
+
+    // A long name is cut with an ellipsis, its title has all of it.
+    li {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    li + li {
+        margin-top: .25rem;
+    }
+}
+// The description is written for the shop, in the bakery two lines of it
+// are enough. A long one opens on a tap on it.
+.day-info-description {
+    max-width: 48rem;
+    margin: .75rem 0 0;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+
+    > summary {
+        display: block;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+}
+.day-info-description-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+
+    [open] > summary > & {
+        display: block;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+        line-clamp: none;
+    }
+}
+.day-info-toggle {
+    display: inline-block;
+    color: $text-muted;
+    font-size: .8125rem;
+
+    summary:hover > & {
+        color: $primary;
+    }
+}
+.day-info-less,
+[open] > summary .day-info-more {
+    display: none;
+}
+[open] > summary .day-info-less {
+    display: inline;
 }
 .day-info-of {
     color: $text-muted;
@@ -3506,9 +3587,6 @@ i.step-check-all {
         .btn-group {
             order: 2;
         }
-    }
-    .day-info-wide {
-        grid-column: 1 / -1;
     }
     .day-products-fill {
         width: 7rem;

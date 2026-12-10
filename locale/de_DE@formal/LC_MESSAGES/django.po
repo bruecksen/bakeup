@@ -2363,6 +2363,15 @@ msgid_plural "%(counter)s products"
 msgstr[0] "%(counter)s Produkt"
 msgstr[1] "%(counter)s Produkte"
 
+msgid "Show points of sale"
+msgstr "Abholstellen anzeigen"
+
+msgid "show more"
+msgstr "mehr anzeigen"
+
+msgid "show less"
+msgstr "weniger anzeigen"
+
 msgid "State"
 msgstr "Status"
 
