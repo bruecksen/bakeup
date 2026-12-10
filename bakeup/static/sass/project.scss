@@ -2199,31 +2199,56 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     color: $text-muted;
     font-variant-numeric: tabular-nums;
 }
+// The search, the dropdown and the buttons of the orders in the size of the
+// chips beside them, one row of controls of one height.
+#orders .section-toolbar {
+    .form-control,
+    .form-select,
+    .input-group-text {
+        padding: .375rem .75rem;
+        font-size: 1rem;
+    }
+    .form-select {
+        padding-right: 2.25rem;
+    }
+    .btn {
+        --bs-btn-padding-y: .375rem;
+        --bs-btn-padding-x: .75rem;
+        --bs-btn-font-size: 1rem;
+    }
+    .pickup-chip {
+        padding: .375rem .875rem;
+        font-size: 1rem;
+    }
+}
 // Why the tab looks different while the production runs.
 .section-hint {
     margin: -.25rem 0 .75rem;
     color: $text-muted;
-    font-size: .8125rem;
+    font-size: .9375rem;
 }
 .day-orders-summary {
     margin-bottom: .75rem;
 
     .delivery-bill-summary {
         margin: .25rem 0 0;
+        font-size: 1rem;
     }
 }
 .day-orders-summary-title {
     margin: 0;
-    font-size: .875rem;
+    font-size: 1rem;
     font-weight: 600;
 }
+// The list is read at the counter, at arm's length and by bakers of every
+// age: the body size of the page and nothing below it but the labels.
 .day-orders {
     margin-bottom: 0;
-    font-size: .875rem;
+    font-size: 1rem;
 
     thead th {
         color: $text-muted;
-        font-size: .75rem;
+        font-size: .8125rem;
         font-weight: 600;
         letter-spacing: .04em;
         text-transform: uppercase;
@@ -2239,9 +2264,12 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     }
     .quantity {
         flex: 0 0 auto;
-        min-width: 2.25rem;
+        min-width: 2.5rem;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+    }
+    .position-name small {
+        font-size: .875rem;
     }
 }
 // The orders of a point of sale are a card: its name with the number of
@@ -2250,11 +2278,12 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 .day-orders-card {
     .delivery-bill-summary {
         margin: .5rem 0 .75rem;
+        font-size: 1rem;
     }
 }
 .day-orders-card-title {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
     font-weight: 600;
 }
 .day-orders-group-count {
@@ -2262,13 +2291,16 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     color: $text-muted;
     font-weight: 400;
 }
+// A third of every card, so the positions start on one line down the page.
 .day-order-customer {
+    width: 34%;
     min-width: 11rem;
+    font-size: 1.0625rem;
     font-weight: 500;
 }
 .day-order-email {
     color: $text-muted;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 400;
     word-break: break-all;
 }
@@ -2281,13 +2313,27 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     vertical-align: middle !important;
 
     .form-check-input {
-        width: 1.75rem;
-        height: 1.75rem;
+        width: 2rem;
+        height: 2rem;
         margin: 0;
+        cursor: pointer;
+        transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out, background-color .15s ease-in-out;
+
+        &:hover {
+            border-color: $primary !important;
+            box-shadow: 0 0 0 .25rem rgba($primary, .2);
+        }
+        &:hover:not(:checked) {
+            background-color: mix($primary, $white, 10%);
+        }
     }
 }
 .order-note {
     font-size: .8125rem;
+
+    .day-orders & {
+        font-size: .9375rem;
+    }
 
     & + & {
         margin-top: .25rem;

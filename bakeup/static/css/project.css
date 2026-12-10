@@ -15868,12 +15868,39 @@ summary:hover > .day-info-toggle {
   font-variant-numeric: tabular-nums;
 }
 
+#orders .section-toolbar .form-control,
+#orders .section-toolbar .form-select,
+#orders .section-toolbar .input-group-text {
+  padding: 6px 12px;
+  padding: 0.375rem 0.75rem;
+  font-size: 16px;
+  font-size: 1rem;
+}
+#orders .section-toolbar .form-select {
+  padding-right: 36px;
+  padding-right: 2.25rem;
+}
+#orders .section-toolbar .btn {
+  --bs-btn-padding-y: 6px;
+  --bs-btn-padding-y: .375rem;
+  --bs-btn-padding-x: 12px;
+  --bs-btn-padding-x: .75rem;
+  --bs-btn-font-size: 16px;
+  --bs-btn-font-size: 1rem;
+}
+#orders .section-toolbar .pickup-chip {
+  padding: 6px 14px;
+  padding: 0.375rem 0.875rem;
+  font-size: 16px;
+  font-size: 1rem;
+}
+
 .section-hint {
   margin: -4px 0 12px;
   margin: -0.25rem 0 0.75rem;
   color: #6c757d;
-  font-size: 13px;
-  font-size: 0.8125rem;
+  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .day-orders-summary {
@@ -15883,24 +15910,26 @@ summary:hover > .day-info-toggle {
 .day-orders-summary .delivery-bill-summary {
   margin: 4px 0 0;
   margin: 0.25rem 0 0;
+  font-size: 16px;
+  font-size: 1rem;
 }
 
 .day-orders-summary-title {
   margin: 0;
-  font-size: 14px;
-  font-size: 0.875rem;
+  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .day-orders {
   margin-bottom: 0;
-  font-size: 14px;
-  font-size: 0.875rem;
+  font-size: 16px;
+  font-size: 1rem;
 }
 .day-orders thead th {
   color: #6c757d;
-  font-size: 12px;
-  font-size: 0.75rem;
+  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -15923,21 +15952,27 @@ summary:hover > .day-info-toggle {
   -webkit-box-flex: 0;
       -ms-flex: 0 0 auto;
           flex: 0 0 auto;
-  min-width: 36px;
-  min-width: 2.25rem;
+  min-width: 40px;
+  min-width: 2.5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.day-orders .position-name small, .day-orders .position-name .small {
+  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .day-orders-card .delivery-bill-summary {
   margin: 8px 0 12px;
   margin: 0.5rem 0 0.75rem;
+  font-size: 16px;
+  font-size: 1rem;
 }
 
 .day-orders-card-title {
   margin: 0;
-  font-size: 17px;
-  font-size: 1.0625rem;
+  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
@@ -15949,15 +15984,18 @@ summary:hover > .day-info-toggle {
 }
 
 .day-order-customer {
+  width: 34%;
   min-width: 176px;
   min-width: 11rem;
+  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 
 .day-order-email {
   color: #6c757d;
-  font-size: 13px;
-  font-size: 0.8125rem;
+  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   word-break: break-all;
 }
@@ -15973,16 +16011,33 @@ summary:hover > .day-info-toggle {
   vertical-align: middle !important;
 }
 .day-order-tick .form-check-input {
-  width: 28px;
-  width: 1.75rem;
-  height: 28px;
-  height: 1.75rem;
+  width: 32px;
+  width: 2rem;
+  height: 32px;
+  height: 2rem;
   margin: 0;
+  cursor: pointer;
+  -webkit-transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
+  transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
+}
+.day-order-tick .form-check-input:hover {
+  border-color: #CD6646 !important;
+  -webkit-box-shadow: 0 0 0 0.25rem rgba(205, 102, 70, 0.2);
+          box-shadow: 0 0 0 0.25rem rgba(205, 102, 70, 0.2);
+}
+.day-order-tick .form-check-input:hover:not(:checked) {
+  background-color: #faf0ed;
 }
 
 .order-note {
   font-size: 13px;
   font-size: 0.8125rem;
+}
+.day-orders .order-note {
+  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .order-note + .order-note {
   margin-top: 4px;
