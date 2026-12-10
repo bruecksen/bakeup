@@ -154,7 +154,6 @@ class ProductionDayQuerySet(models.QuerySet):
             # The bar stops at full, the number says how far over it went.
             day.sold_bar = min(day.sold, 100)
             day.sales = day.sales or 0
-            day.entry_url = day.get_entry_url()
         return days
 
     def with_todo_counts(self):
@@ -232,19 +231,6 @@ class ProductionDay(CommonBaseClass):
 
     def get_absolute_url(self):
         return reverse("workshop:production-day-detail", kwargs={"pk": self.pk})
-
-    def get_entry_url(self):
-        """Where the sidebar entry of the production days opens a day: on the tab
-        its work is at. The overview while orders come in, the plan once a plan
-        is started, the orders to hand out once everything is produced."""
-        day_url = reverse("workshop:production-day-detail", kwargs={"pk": self.pk})
-        if self.is_produced():
-            return f"{day_url}#orders"
-        if self.get_phase() == "handing_out":
-            return reverse(
-                "workshop:production-plan-production-day", kwargs={"pk": self.pk}
-            )
-        return day_url
 
     def get_orders(self):
         """The orders of the day as the pickup emails list them: by point of

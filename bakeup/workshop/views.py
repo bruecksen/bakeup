@@ -185,8 +185,8 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
         "handing_out": ("bg-warning", _("In production")),
         "produced": ("bg-success", _("Produced")),
     }
-    # The tab each phase opens with ProductionDay.get_entry_url, the others
-    # are the quiet links of the next day.
+    # The tab the button of the next day leads to in each phase, the others
+    # are its quiet links. A link to a day itself always opens its overview.
     PHASE_TABS = {
         "collecting": "overview",
         "handing_out": "plan",
@@ -245,7 +245,7 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
             "step": {
                 "icon": self.STEPS[step][0],
                 "label": self.STEPS[step][1],
-                "url": day.entry_url,
+                "url": tabs[step]["url"],
             },
             "links": [
                 {"label": tab["label"], "url": tab["url"]}
@@ -2133,7 +2133,7 @@ def production_day_redirect_view(request):
     if not production_day:
         production_day = ProductionDay.objects.all().first()
     if production_day:
-        url = production_day.get_entry_url()
+        url = production_day.get_absolute_url()
     else:
         url = reverse("workshop:production-day-add")
     return HttpResponseRedirect(url)

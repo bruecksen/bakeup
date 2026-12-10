@@ -6,7 +6,7 @@
     <section class="dashboard-card dashboard-next is-{{ next_day.phase }}" aria-labelledby="dashboard-next-title">
       <h2 class="dashboard-label" id="dashboard-next-title"><i class="fas fa-calendar-day" aria-hidden="true"></i> {% translate "Next production day" context "dashboard" %}</h2>
       <div class="dashboard-next-head">
-        <a class="dashboard-next-date" href="{{ day.entry_url }}">{{ day.day_of_sale|date:"l, j. F" }}</a>
+        <a class="dashboard-next-date" href="{{ day.get_absolute_url }}">{{ day.day_of_sale|date:"l, j. F" }}</a>
         <span class="dashboard-next-relative">{{ next_day.relative }}</span>
         <span class="badge rounded-pill dashboard-phase {{ next_day.phase_css_class }}">{{ next_day.phase_label }}</span>
       </div>
@@ -66,7 +66,7 @@
       <ul class="dashboard-days-list">
         {% for day in upcoming_days %}
         <li>
-          <a class="dashboard-day" href="{{ day.entry_url }}"{% if day.products %} data-popover-tip data-popover-placement="right"{% endif %}>
+          <a class="dashboard-day" href="{{ day.get_absolute_url }}"{% if day.products %} data-popover-tip data-popover-placement="right"{% endif %}>
             <span class="dashboard-day-date"><span class="dashboard-day-weekday">{{ day.day_of_sale|date:"D" }}</span> <span class="dashboard-day-number">{{ day.day_of_sale|date:"j. M" }}</span></span>
             <span class="dashboard-day-sold">{% if day.published %}<span class="progress" role="progressbar" aria-label="{% trans 'Sold' %}" aria-valuenow="{{ day.sold_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="progress-bar bg-success" style="width: {{ day.sold_bar }}%"></span></span>{% endif %}</span>
             <span class="dashboard-day-percent">{% if day.published %}{{ day.sold }}&nbsp;%{% endif %}</span>

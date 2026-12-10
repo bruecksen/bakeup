@@ -2306,9 +2306,8 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
                     f'class="nav-link" href="{reverse("workshop:production-day-calendar")}"',
                 )
 
-    def test_sidebar_entry_opens_the_tab_the_day_is_at(self):
+    def test_sidebar_entry_opens_the_overview_in_every_phase(self):
         entry = reverse("workshop:production-day-next")
-        plan_url = self.url("production-plan-production-day", self.production_day.pk)
         # The entry opens the next day: this one is today, the others later.
         ProductionDay.objects.exclude(pk=self.production_day.pk).update(
             day_of_sale=F("day_of_sale") + timedelta(days=400)
@@ -2320,20 +2319,14 @@ class ProductionDayCalendarViewTest(ProductionDayDetailViewTest):
             production_day=self.production_day, parent_plan__isnull=True
         )
         self.assertGreater(plans.count(), 0, "the day needs plans for the phases")
-        # Orders still come in: the overview.
-        plans.update(state=ProductionPlan.State.PLANNED)
-        self.assertRedirects(self.client.get(entry), self.detail_url())
-        # A plan is started: the plan.
-        first = plans.first()
-        plans.filter(pk=first.pk).update(state=ProductionPlan.State.IN_PRODUCTION)
-        self.assertRedirects(self.client.get(entry), plan_url)
-        # Everything is produced: the orders to hand out.
-        plans.update(state=ProductionPlan.State.PRODUCED)
-        self.assertRedirects(
-            self.client.get(entry),
-            f"{self.detail_url()}#orders",
-            fetch_redirect_response=False,
-        )
+        # Orders still come in, a plan is started, everything is produced.
+        for states in [
+            {"state": ProductionPlan.State.PLANNED},
+            {"state": ProductionPlan.State.IN_PRODUCTION},
+            {"state": ProductionPlan.State.PRODUCED},
+        ]:
+            plans.update(**states)
+            self.assertRedirects(self.client.get(entry), self.detail_url())
 
 
 class PickupEmailsViewTest(ProductionDayDetailViewTest):
