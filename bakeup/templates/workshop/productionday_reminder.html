@@ -1,152 +1,81 @@
 {% extends "workshop/base.html" %}
-{% load crispy_forms_tags %}
-{% load django_bootstrap5 %}
+{% load i18n %}
 
 {% block wagtail_non_admin_draftail_head %}
   {% include "wagtail_non_admin_draftail/draftail_media.html" %}
 {% endblock wagtail_non_admin_draftail_head %}
 
-{% block title %}Send production day reminder{% endblock %}
-{% block page_heading %}
-Production day reminder <small class="text-muted">{{ object }}</small>
-{% endblock %}
+{% block title %}{{ production_day.day_of_sale|date:"D, j. M Y" }} · {% trans "Pickup emails" %}{% endblock %}
+{% block page_header %}{% endblock %}
 
 {% block page_content %}
-{% if messages_sending %}
-<div class="row">
-  <div class=" col">
-    {% for message in messages_sending %}
-    <p><span class="badge bg-warning text-dark">{% if message.is_sending %}SENDING{% elif message.is_planned_sending %}PLANNED SENDING{% endif %}</span> {{ message.get_orders.count }} emails to users: <small> {{ message }}</small></p>
+{% include "workshop/includes/production_day_head.html" %}
+{% include "workshop/includes/production_day_calendar_modal.html" %}
+
+<form id="reminder-send-form" method="post">{% csrf_token %}</form>
+
+<div class="section-toolbar reminder-toolbar">
+  {% if overview.orders %}
+  <div class="reminder-summary">
+    <p class="reminder-summary-line">{% blocktranslate count counter=overview.orders with notified=overview.notified %}{{ notified }} of {{ counter }} order notified{% plural %}{{ notified }} of {{ counter }} orders notified{% endblocktranslate %}</p>
+    <div class="reminder-chips" role="list">
+      {% for point in overview.points %}
+      {% if point.open %}
+      <a class="pickup-chip reminder-chip" role="listitem" href="{{ point.url }}" data-reminder-new data-points="{{ point.key }}" title="{% blocktranslate with name=point.name %}New email to {{ name }}{% endblocktranslate %}"><i class="far fa-circle" aria-hidden="true"></i> {{ point.short_name }} <span class="pickup-chip-count">{% blocktranslate count counter=point.open %}{{ counter }} open{% plural %}{{ counter }} open{% endblocktranslate %}</span></a>
+      {% else %}
+      <span class="pickup-chip reminder-chip is-done" role="listitem" title="{{ point.name }}"><i class="fas fa-check" aria-hidden="true"></i> {{ point.short_name }} <span class="pickup-chip-count">{{ point.orders }}</span></span>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% include "workshop/includes/actions.html" with actions=reminder_actions %}
+</div>
+
+{% if not editor.mail %}{% include "workshop/includes/reminder_editor.html" %}{% endif %}
+
+<div class="day-pane-card reminder-list">
+  <div class="reminder-table">
+  <div class="reminder-row reminder-head" aria-hidden="true">
+    <span>{% trans "Recipients" %}</span>
+    <span>{% trans "Subject" %}</span>
+    <span>{% trans "Status" %}</span>
+    <span></span>
+  </div>
+  {% for mail in overview.mails %}
+  <div class="reminder-row" id="reminder-row-{{ mail.pk }}">
+    <span class="reminder-row-name">
+      <span title="{{ mail.recipients_label }}">{{ mail.recipients_label }} <span class="reminder-row-count">({{ mail.recipients|length }})</span></span>
+    </span>
+    <span class="reminder-row-subject" title="{{ mail.display_subject }}">{{ mail.display_subject|default:_("No subject yet") }}</span>
+    <span class="reminder-status{% if mail.is_planned %} is-draft{% elif mail.is_planned_sending %} is-queued{% elif mail.is_sending %} is-sending{% elif mail.failed %} is-failed{% else %} is-sent{% endif %}">
+      {% if mail.is_planned %}<i class="fas fa-pen" aria-hidden="true"></i> {% trans "Draft" %}
+      {% elif mail.is_planned_sending %}<i class="far fa-clock" aria-hidden="true"></i> {% trans "Queued" %}
+      {% elif mail.is_sending %}<i class="fas fa-paper-plane" aria-hidden="true"></i> {% trans "Being sent" %}
+      {% elif mail.failed %}<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {% blocktranslate with count=mail.failed %}Failed ({{ count }}){% endblocktranslate %} <span class="reminder-status-detail">· {{ mail.display_time }} · {{ mail.delivered }}</span>
+      {% else %}<i class="fas fa-check" aria-hidden="true"></i> {% blocktranslate with time=mail.display_time %}Sent {{ time }}{% endblocktranslate %} · {{ mail.delivered }}
+      {% endif %}
+    </span>
+    <span class="reminder-row-actions">
+      {% include "workshop/includes/actions.html" with actions=mail.actions %}
+      {% if not mail.actions.menu %}<span class="btn btn-surface invisible" aria-hidden="true"><i class="fas fa-ellipsis"></i></span>{% endif %}
+    </span>
+    <div id="reminder-mail-{{ mail.pk }}" class="reminder-panel" hidden>
+      <div hx-get="{% url 'workshop:production-day-reminder-mail' production_day=production_day.pk pk=mail.pk %}" hx-trigger="reminder-open once"></div>
+      {% if mail.send %}{% include "workshop/includes/reminder_send_confirm.html" with send=mail.send %}{% else %}
+      <div class="reminder-send-confirm"><button type="button" class="btn btn-surface" data-reminder-preview-toggle aria-controls="reminder-mail-{{ mail.pk }}">{% trans "Close" %}</button></div>
+      {% endif %}
+    </div>
+    {% if editor.mail and editor.mail.pk == mail.pk %}{% include "workshop/includes/reminder_editor.html" %}{% endif %}
+  </div>
+  {% empty %}
+  <div class="reminder-empty">
+    <i class="far fa-envelope reminder-empty-icon" aria-hidden="true"></i>
+    <p class="reminder-empty-title">{% trans "No emails for this day yet." %}</p>
+    <p>{% trans "Tell your customers that their order is ready: to all orders at once or to single points of sale. You can save the email as a draft and send it later." %}</p>
+    <a class="btn btn-surface btn-sm" href="{{ new_url }}" data-reminder-new><i class="fas fa-plus" aria-hidden="true"></i> {% trans "Write the first email" %}</a>
+  </div>
   {% endfor %}
   </div>
 </div>
-<hr>
-{% endif %}
-{{ form.errors }}
-<div class="row">
-  <div class="col-sm-10 col">
-    <div class="row">
-      <div class="col-6">
-        <form method="POST" id="select-message-form" action="{% url 'workshop:reminder-message-redirect' pk=production_day.pk %}">
-          {% csrf_token %}
-          {% bootstrap_field select_message_form.message %}
-        </form>
-      </div>
-    </div>
-      <form class="form-horizontal" method="POST">
-      <input type="hidden" name="next" value="{{ next }}" />
-      {{ form.media }}
-      {{ form.production_day.as_hidden }}
-      {% csrf_token %}
-      <div class="card p-3">
-        <div class="row">
-          <div class="col">
-            {% bootstrap_field form.point_of_sale %}
-          </div>
-          <div class="col">
-          </div>
-        </div>
-        <div class="row">
-          <div class="col">
-            {% bootstrap_field form.subject %}
-          </div>
-        </div>
-        <div class="row">
-          <div class="col">
-            {% bootstrap_field form.body %}
-          </div>
-        </div>
-        <div class="row">
-          <div class="col">
-            <a class="btn btn-outline-primary" href="{% url 'workshop:production-day-detail' pk=production_day.pk %}">Back</a>
-            <button type="submit" class="btn btn-outline-primary" name="save"><i class="far fa-save"></i> Save reminder</button>
-            {% if object and object.is_planned %}<a class="btn btn-outline-primary" href="{% url 'workshop:production-day-reminder-delete' production_day=production_day.pk pk=object.pk %}"><i class="fas fa-trash-alt"></i> Delete reminder</a>{% endif %}
-            <button type="submit" class="btn btn-outline-primary" name="send_test"><i class="fas fa-paper-plane"></i> Send test email</button>
-            <button type="submit" class="btn btn-primary" id="send-emails-button" name="send"><i class="fas fa-paper-plane"></i> Send reminder emails</button>
-          </div>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
-<hr>
-{% if messages_sent %}
-<div class="row mt-4">
-  <div class="col">
-    <h2>Message History</h2>
-  </div>
-</div>
-<div class="row">
-  <div class="col-sm-8 col">
-    {% for message in messages_sent %}
-    <div class="card p-3 mt-3 {% if message.error_log %} card-warning{% endif %}">
-      <div class="row">
-        <div class="col">
-          <p class="small mb-0">{{ message.sent_date }}</p>
-          <h5>{% if message.error_log %}<i class="fas fa-exclamation-triangle"></i> {% endif %}{{ message }} </h5>
-          <hr>
-          <a data-bs-toggle="collapse" href=".email-body-{{ message.pk }}" role="button" aria-expanded="false" aria-controls="collapseExample">E-mail body</a>
-          <div class="collapse email-body-{{ message.pk }}">{{ message.body|safe }}</div>
-          <hr>
-          <p><small>
-            <a data-bs-toggle="collapse" href=".email-log-{{ message.pk }}" role="button" aria-expanded="false" aria-controls="collapseExample">E-mail send: {{ message.send_log|length }}</a>
-            <span class="collapse email-log-{{ message.pk }}">{{ message.send_log|join:', ' }}</span><br>
-            <a class="" data-bs-toggle="collapse" href=".email-log-{{ message.pk }}" role="button" aria-expanded="false" aria-controls="collapseExample">E-mail errors: {{ message.error_log|length }}</a>
-            <span class="collapse email-log-{{ message.pk }}">{% for email, error in message.error_log.items %} {{ email }}: {{ error }} {% endfor %}</span>
-          </small>
-          </p>
-
-        </div>
-      </div>
-    </div>
-  {% endfor %}
-  </div>
-</div>
-{% endif %}
-{{ emails |json_script:"emails" }}
-<script type="text/javascript">
-  var emails = JSON.parse(document.getElementById('emails').textContent);
-  var select = document.getElementById('id_point_of_sale')
-  select.addEventListener('change', function() {
-    if (this.value) {
-      document.getElementById('send-emails-button').innerHTML = "<i class='fas fa-paper-plane'></i> Send " + emails[this.value].length + " reminder emails";
-    } else {
-      document.getElementById('send-emails-button').innerHTML = "<i class='fas fa-paper-plane'></i> Send " + emails['all'].length + " reminder emails";
-    }
-  });
-  select.dispatchEvent(new Event('change'));
-
-  var source = document.getElementById('id_body');
-  var target = document.getElementById('email-body');
-
-  source.addEventListener('input', function() {
-    var sourceValue = source.value;
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*user\\s*\\}\\}","g"), 'Manu Musteruser');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*first_name\\s*\\}\\}","g"), 'Manu');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*last_name\\s*\\}\\}","g"), 'Musteruser');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*email\\s*\\}\\}","g"), 'manu@gmail.com');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*production_day\\s*\\}\\}","g"), '16.03.2023');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*site_name\\s*\\}\\}","g"), '{{ request.tenant.name|safe }}');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*order\\s*\\}\\}","g"), '1 x Hasenbrot 3,99 €\n2 x Baguette \n1 x Roggenmisch');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*order_count\\s*\\}\\}","g"), '4');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*price_total\\s*\\}\\}","g"), '23,99 €');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*point_of_sale\\s*\\}\\}","g"), 'Im Laden');
-    target.value = sourceValue;
-  });
-  source.dispatchEvent(new Event('input'));
-  var source2 = document.getElementById('id_subject');
-  var target2 = document.getElementById('email-subject');
-
-  source2.addEventListener('input', function() {
-    var sourceValue = source2.value;
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*user\\s*\\}\\}","g"), 'Manu Musteruser');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*production_day\\s*\\}\\}","g"), '16.03.2023');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*site_name\\s*\\}\\}","g"), '{{ request.tenant.name|safe }}');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*order\\s*\\}\\}","g"), '1 x Hasenbrot 3,99 €\n2 x Baguette \n1 x Roggenmisch');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*order_count\\s*\\}\\}","g"), '4');
-    sourceValue = sourceValue.replace(new RegExp("\\{\\{\\s*price_total\\s*\\}\\}","g"), '23,99 €');
-    target2.value = sourceValue;
-  });
-  source2.dispatchEvent(new Event('input'));
-</script>
 {% endblock %}

@@ -1,0 +1,6 @@
+<span class="day-calendar-tip">
+  <span class="day-calendar-tip-title">{{ date|date:"l, j. F" }}</span>
+  {% for product in products %}
+  <span class="day-calendar-tip-row"><span class="day-calendar-tip-qty">{{ product.ordered }}<span class="text-muted"> / {{ product.max }}</span></span> {{ product.name }}</span>
+  {% endfor %}
+</span>

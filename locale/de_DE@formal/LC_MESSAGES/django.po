@@ -21,7 +21,7 @@ msgstr ""
 #: bakeup/templates/workshop/productionday_detail.html:121
 #: bakeup/workshop/tables.py:200
 msgid "Note"
-msgstr ""
+msgstr "Notiz"
 
 #: bakeup/newsletter/forms.py:25
 msgid "File to import"
@@ -600,7 +600,7 @@ msgstr "Abbrechen"
 
 #: bakeup/templates/newsletter/confirm_import.html:30
 msgid "Preview"
-msgstr ""
+msgstr "Vorschau"
 
 #: bakeup/templates/newsletter/import_summary.html:3
 #: bakeup/templates/newsletter/import_summary.html:6
@@ -1106,27 +1106,10 @@ msgid_plural "%(counter)s Products"
 msgstr[0] "%(counter)s Produkt"
 msgstr[1] "%(counter)s Produkte"
 
-#: bakeup/templates/workshop/includes/dashboard.html:6
-msgid "Next production days"
-msgstr "Nächste Produktionstage"
-
-#: bakeup/templates/workshop/includes/dashboard.html:11
-msgid "All production days"
-msgstr "Alle Produktionstage"
-
 #: bakeup/templates/workshop/includes/dashboard.html:12
 #: bakeup/templates/workshop/productionday_detail.html:20
 msgid "Add production day"
 msgstr "Produktionstag hinzufügen"
-
-#: bakeup/templates/workshop/includes/dashboard.html:18
-msgid "Past production days"
-msgstr "Vergangene Produktionstage"
-
-#: bakeup/templates/workshop/includes/dashboard.html:28
-#: bakeup/templates/workshop/includes/sidebar.html:22
-msgid "Production Plans"
-msgstr "Produktionspläne"
 
 #: bakeup/templates/workshop/includes/dashboard.html:32
 #: bakeup/templates/workshop/includes/production_plan_table.html:11
@@ -1138,34 +1121,10 @@ msgstr "Tag"
 msgid "Qty"
 msgstr "Qty"
 
-#: bakeup/templates/workshop/includes/dashboard.html:46
-msgid "Go to production plans"
-msgstr "Zu den Produktionsplänen"
-
 #: bakeup/templates/workshop/includes/dashboard.html:52
 #: bakeup/templates/workshop/includes/sidebar.html:37
 msgid "Points of sale"
 msgstr "Abholstellen"
-
-#: bakeup/templates/workshop/includes/dashboard.html:72
-msgid "Go to points of sale"
-msgstr "Zu den Abholstellen"
-
-#: bakeup/templates/workshop/includes/dashboard.html:83
-msgid "Go to customers"
-msgstr "Zu den Kunden"
-
-#: bakeup/templates/workshop/includes/dashboard.html:99
-msgid "Recurring orders"
-msgstr "Abos"
-
-#: bakeup/templates/workshop/includes/dashboard.html:101
-msgid "Go to recurring orders"
-msgstr "Zu den Abos"
-
-#: bakeup/templates/workshop/includes/dashboard.html:112
-msgid "Go to categories"
-msgstr "Zu den Kategorien"
 
 #: bakeup/templates/workshop/includes/dashboard.html:119
 #: bakeup/templates/workshop/includes/sidebar.html:43
@@ -1173,23 +1132,11 @@ msgstr "Zu den Kategorien"
 msgid "Product range"
 msgstr "Sortiment"
 
-#: bakeup/templates/workshop/includes/dashboard.html:121
-msgid "Go to product range"
-msgstr "Zum Sortiment"
-
 #: bakeup/templates/workshop/includes/dashboard.html:128
 #: bakeup/templates/workshop/includes/sidebar.html:46
 #: bakeup/workshop/views.py:592
 msgid "Ingredients & doughs"
 msgstr "Zutaten & Teige"
-
-#: bakeup/templates/workshop/includes/dashboard.html:130
-msgid "Go to ingredients & doughs"
-msgstr "Zu den Zutaten & Teigen"
-
-#: bakeup/templates/workshop/includes/dashboard_production_days.html:4
-msgid "Date"
-msgstr ""
 
 #: bakeup/templates/workshop/includes/dashboard_production_days.html:5
 #, python-format
@@ -1199,10 +1146,6 @@ msgstr "Verkauft (%%)"
 #: bakeup/templates/workshop/includes/dashboard_production_days.html:6
 msgid "Sales"
 msgstr "Umsatz"
-
-#: bakeup/templates/workshop/includes/dashboard_production_days.html:7
-msgid "Production"
-msgstr "Produktion"
 
 #: bakeup/templates/workshop/includes/instructions.html:4
 #: bakeup/templates/workshop/includes/production_plan_card.html:62
@@ -1376,11 +1319,6 @@ msgstr "Menü schließen"
 #: bakeup/templates/workshop/includes/sidebar.html:12
 msgid "Dashboard"
 msgstr "Übersicht"
-
-#: bakeup/templates/workshop/includes/sidebar.html:16
-msgctxt "sidebar"
-msgid "Production"
-msgstr "Produktion"
 
 #: bakeup/templates/workshop/includes/sidebar.html:25
 msgctxt "sidebar"
@@ -1628,17 +1566,17 @@ msgstr ""
 #, fuzzy
 #| msgid "Production days"
 msgid "Production day"
-msgstr "Produktionstage"
+msgstr "Produktionstag"
 
 #: bakeup/templates/workshop/productionday_detail.html:28
 #, fuzzy
 #| msgid "Go to products"
 msgid "Delete"
-msgstr "Zu den Produkte"
+msgstr "Löschen"
 
 #: bakeup/templates/workshop/productionday_detail.html:29
 msgid "Copy"
-msgstr ""
+msgstr "Kopieren"
 
 #: bakeup/templates/workshop/productionday_detail.html:30
 msgid "Show orders"
@@ -1662,7 +1600,7 @@ msgstr "Zutaten"
 
 #: bakeup/templates/workshop/productionday_detail.html:46
 msgid "Delivery bill"
-msgstr ""
+msgstr "Lieferschein"
 
 #: bakeup/templates/workshop/productionday_detail.html:110
 msgid "Filter by name"
@@ -1671,6 +1609,18 @@ msgstr "Nach Namen filtern"
 #: bakeup/templates/workshop/productionday_detail.html:111
 msgid "No orders match this name."
 msgstr "Keine Bestellungen zu diesem Namen gefunden."
+
+msgid "Filter orders"
+msgstr "Bestellungen filtern"
+
+msgid "No orders match."
+msgstr "Keine passenden Bestellungen gefunden."
+
+msgid "Without point of sale"
+msgstr "Ohne Abholstelle"
+
+msgid "Production is running – orders of started products are locked."
+msgstr "Produktion läuft – Bestellungen der gestarteten Produkte sind gesperrt."
 
 #: bakeup/templates/workshop/productionday_detail.html:53
 #, fuzzy
@@ -1773,7 +1723,7 @@ msgstr ""
 
 #: bakeup/templates/workshop/productionday_detail.html:163
 msgid "Ingredients Summary"
-msgstr ""
+msgstr "Zusammenfassung Zutaten"
 
 #: bakeup/templates/workshop/productionday_detail.html:166
 #: bakeup/workshop/forms.py:123
@@ -1916,12 +1866,6 @@ msgstr "Ändern"
 #| msgid "Add new category"
 msgid "Add new tag"
 msgstr "Neue Kategorie hinzufügen"
-
-#: bakeup/templates/workshop/workshop.html:10
-#, fuzzy, python-format
-#| msgid "Hi %(request.user)s, welcome to bakeup!"
-msgid "Hi %(user)s, welcome to bakeup!"
-msgstr "Hallo %(request.user)s, willkommen in Bakeup!"
 
 #: bakeup/users/allauth.py:31
 msgid "This account is closed. Login is not possible."
@@ -2250,9 +2194,6 @@ msgstr ""
 msgid "Create \"%(name)s\""
 msgstr "„%(name)s“ neu anlegen"
 
-#~ msgid "Doughs"
-#~ msgstr "Teige"
-
 #~ msgid "Go to recipies"
 #~ msgstr "Zu den Rezepten"
 
@@ -2364,8 +2305,8 @@ msgstr "„%(name)s“ neu anlegen"
 #~ msgid "Delete production day product"
 #~ msgstr "Zu den Produktionstagen"
 
-#~ msgid "Production days"
-#~ msgstr "Produktionstage"
+msgid "Production days"
+msgstr "Produktionstage"
 
 #~ msgid "Go to production days"
 #~ msgstr "Zu den Produktionstagen"
@@ -2386,10 +2327,6 @@ msgstr "„%(name)s“ neu anlegen"
 #~ "Die folgenden Bestellungen sind bereits in Produktion und können nicht "
 #~ "mehr storniert werden"
 
-#, fuzzy
-#~ msgid "Production plan"
-#~ msgstr "Produktionspläne"
-
 #, python-format
 #~ msgid "You ordered <strong>%(total_quantity)s</strong> product."
 #~ msgid_plural "You ordered <strong>%(total_quantity)s</strong> products."
@@ -2407,6 +2344,227 @@ msgstr "In Arbeit"
 
 msgid "Next"
 msgstr "Als Nächstes"
+
+msgid "Production plan"
+msgstr "Produktionsplan"
+
+msgid "Has orders"
+msgstr "hat Bestellungen"
+
+msgid "Print delivery bill"
+msgstr "Lieferschein drucken"
+
+msgid "Show in order list"
+msgstr "In Bestellliste anzeigen"
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "CW"
+msgstr "KW"
+
+msgid "Sold in shop"
+msgstr "Im Shop verkauft"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Plan"
+msgstr "Plan"
+
+msgid "Doughs"
+msgstr "Teige"
+
+msgid "There are no doughs to make on this day."
+msgstr "An diesem Tag sind keine Teige zu machen."
+
+msgid "%(counter)s product"
+msgid_plural "%(counter)s products"
+msgstr[0] "%(counter)s Produkt"
+msgstr[1] "%(counter)s Produkte"
+
+msgid "State"
+msgstr "Status"
+
+msgid "Ordered / max."
+msgstr "Bestellt / max."
+
+msgid "Not published"
+msgstr "Nicht veröffentlicht"
+
+msgid "Ordered"
+msgstr "Bestellt"
+
+msgid "No products are planned for this day yet."
+msgstr "Für diesen Tag sind noch keine Produkte geplant."
+
+msgid "Add products"
+msgstr "Produkte hinzufügen"
+
+msgid "All picked up"
+msgstr "Alle als abgeholt markieren"
+
+msgid "There are no orders for this day yet."
+msgstr "Für diesen Tag gibt es noch keine Bestellungen."
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "To the current day"
+msgstr "Zum aktuellen Tag"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "New production day"
+msgstr "Neuer Produktionstag"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Previous month"
+msgstr "Vorheriger Monat"
+
+msgid "Next month"
+msgstr "Nächster Monat"
+
+msgid "Previous week"
+msgstr "Vorherige Woche"
+
+msgid "Next week"
+msgstr "Nächste Woche"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Week"
+msgstr "Woche"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Open calendar"
+msgstr "Kalender öffnen"
+
+msgid "Click a production day to open it, or the + of a free day to add one."
+msgstr "Ein Klick auf einen Produktionstag öffnet ihn, das + an einem freien Tag legt einen neuen an."
+
+msgid "%(counter)s order"
+msgid_plural "%(counter)s orders"
+msgstr[0] "%(counter)s Bestellung"
+msgstr[1] "%(counter)s Bestellungen"
+
+msgid "Pickup emails"
+msgstr "Abhol-E-Mails"
+
+msgid "Drafts"
+msgstr "Entwürfe"
+
+msgid "New email"
+msgstr "Neue E-Mail"
+
+msgid "recipients, one email per order"
+msgstr "Empfänger, eine E-Mail pro Bestellung"
+
+msgid "Placeholders, click to copy"
+msgstr "Platzhalter, zum Kopieren klicken"
+
+msgid "Test email to me"
+msgstr "Testmail an mich"
+
+msgid "Send to"
+msgstr "Senden an"
+
+msgid "Send now?"
+msgstr "Jetzt senden?"
+
+msgid "Being sent"
+msgstr "Wird gesendet"
+
+msgid "Sending"
+msgstr "Wird gesendet"
+
+msgid "Queued"
+msgstr "In Warteschlange"
+
+msgid "All points of sale"
+msgstr "Alle Abholstellen"
+
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "No emails have been sent for this day yet."
+msgstr "Für diesen Tag wurden noch keine E-Mails gesendet."
+
+msgid "Recipients"
+msgstr "Empfänger"
+
+msgid "Subject"
+msgstr "Betreff"
+
+msgid "Test email sent to %(email)s."
+msgstr "Testmail an %(email)s gesendet."
+
+msgid "Email saved."
+msgstr "E-Mail gespeichert."
+
+msgid "%(counter)s recipient"
+msgid_plural "%(counter)s recipients"
+msgstr[0] "%(counter)s Empfänger"
+msgstr[1] "%(counter)s Empfänger"
+
+msgid "%(counter)s sent"
+msgid_plural "%(counter)s sent"
+msgstr[0] "%(counter)s gesendet"
+msgstr[1] "%(counter)s gesendet"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Insert placeholder"
+msgstr "Platzhalter einfügen"
+
+msgid "Edit draft"
+msgstr "Entwurf bearbeiten"
+
+msgid "with example data"
+msgstr "mit Beispieldaten"
+
+msgid "No subject yet"
+msgstr "Noch kein Betreff"
+
+msgid "No text yet"
+msgstr "Noch kein Text"
+
+msgid "Write"
+msgstr "Schreiben"
+
+msgid "Emails of this day"
+msgstr "E-Mails dieses Tages"
+
+msgid "Not saved yet"
+msgstr "Noch nicht gespeichert"
+
+msgid "How a customer gets the email, with example data."
+msgstr "So bekommt eine Kundin oder ein Kunde die E-Mail, mit Beispieldaten."
+
+msgid "None picked up"
+msgstr "Alle als nicht abgeholt markieren"
+
+msgid "Print ingredients"
+msgstr "Zutaten drucken"
+
+msgid "Collapse or expand the menu"
+msgstr "Menü ein- oder ausklappen"
 
 msgid "Please choose a pick-up location for this order."
 msgstr "Bitte wählen Sie einen Abholort für diese Bestellung."
@@ -2516,20 +2674,13 @@ msgstr "Sekundärfarbe"
 msgid "Background"
 msgstr "Hintergrund"
 
-
 #: bakeup/pages/blocks.py
 msgid "Section"
 msgstr "Abschnitt"
 
-
-
 #: bakeup/pages/models.py
 msgid "A short line above the banner text, for example: Since 1924."
 msgstr "Eine kurze Zeile über dem Bannertext, zum Beispiel: Seit 1924."
-
-
-
-
 
 #: bakeup/pages/wagtail_hooks.py
 msgid "Block overview"
@@ -2818,6 +2969,29 @@ msgstr "Nur Liste"
 msgid "Display"
 msgstr "Anzeige"
 
+msgid "Send by point of sale"
+msgstr "Einzeln nach Abholstelle senden"
+
+msgid "%(notified)s / %(points)s"
+msgstr "%(notified)s / %(points)s"
+
+msgid "%(notified)s of %(points)s points of sale were notified already, the last %(when)s."
+msgstr "%(notified)s von %(points)s Abholstellen wurden schon benachrichtigt, zuletzt %(when)s."
+
+msgid "%(notified)s of %(points)s points of sale notified"
+msgstr "%(notified)s von %(points)s Abholstellen benachrichtigt"
+
+msgid "%(notified)s of %(orders)s orders were notified already, the last %(when)s."
+msgstr "%(notified)s von %(orders)s Bestellungen wurden schon benachrichtigt, zuletzt %(when)s."
+
+msgid "Send to %(counter)s order"
+msgid_plural "Send to %(counter)s orders"
+msgstr[0] "An %(counter)s Bestellung senden"
+msgstr[1] "An %(counter)s Bestellungen senden"
+
+msgid "Single points of sale"
+msgstr "Einzelne Abholstellen"
+
 #: bakeup/shop/models.py
 msgid "Skipped abo order"
 msgstr "Ausgesetzte Abo-Bestellung"
@@ -2870,10 +3044,6 @@ msgid "Water temperature"
 msgstr "Wassertemperatur"
 
 #: bakeup/templates/workshop/includes/production_plan_water_temperature.html
-msgid "Close"
-msgstr "Schließen"
-
-#: bakeup/templates/workshop/includes/production_plan_water_temperature.html
 msgid "Water cannot have this temperature. Change the temperature of the other ingredients."
 msgstr "Diese Temperatur kann Wasser nicht haben. Ändern Sie die Temperatur der anderen Zutaten."
 
@@ -2892,3 +3062,274 @@ msgstr "Beschreibung und Bilder"
 #: bakeup/templates/workshop/product_form.html
 msgid "Dough"
 msgstr "Teig"
+
+msgid "Delivered to"
+msgstr "Zugestellt an"
+
+msgid "Goes to"
+msgstr "Geht an"
+
+msgid "Is sent to"
+msgstr "Wird gesendet an"
+
+msgid "%(notified)s of %(counter)s order notified"
+msgid_plural "%(notified)s of %(counter)s orders notified"
+msgstr[0] "%(notified)s von %(counter)s Bestellung benachrichtigt"
+msgstr[1] "%(notified)s von %(counter)s Bestellungen benachrichtigt"
+
+msgid "New email to %(name)s"
+msgstr "Neue E-Mail an %(name)s"
+
+msgid "%(counter)s open"
+msgid_plural "%(counter)s open"
+msgstr[0] "%(counter)s offen"
+msgstr[1] "%(counter)s offen"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Failed (%(count)s)"
+msgstr "Fehler (%(count)s)"
+
+msgid "Sent %(time)s"
+msgstr "Gesendet %(time)s"
+
+msgid "No emails for this day yet."
+msgstr "Noch keine E-Mails für diesen Tag."
+
+msgid "Edit email"
+msgstr "E-Mail bearbeiten"
+
+msgid "All orders"
+msgstr "Alle Bestellungen"
+
+msgid "Choose at least one point of sale."
+msgstr "Wählen Sie mindestens eine Abholstelle."
+
+msgid "Back to draft"
+msgstr "Zurück zum Entwurf"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Delete draft?"
+msgstr "Entwurf löschen?"
+
+msgid "This email was sent already."
+msgstr "Diese E-Mail wurde schon gesendet."
+
+msgid "There is nobody to send this email to."
+msgstr "Diese E-Mail geht an niemanden."
+
+msgid "The email is a draft again."
+msgstr "Die E-Mail ist wieder ein Entwurf."
+
+msgid "The email is being sent already."
+msgstr "Die E-Mail wird schon gesendet."
+
+msgid "Draft deleted."
+msgstr "Entwurf gelöscht."
+
+msgid "The email will be sent to %(count)s order in a moment."
+msgid_plural "The email will be sent to %(count)s orders in a moment."
+msgstr[0] "Die E-Mail wird gleich an %(count)s Bestellung gesendet."
+msgstr[1] "Die E-Mail wird gleich an %(count)s Bestellungen gesendet."
+
+msgid "Save as draft"
+msgstr "Als Entwurf speichern"
+
+msgid "Send to %(count)s order"
+msgid_plural "Send to %(count)s orders"
+msgstr[0] "An %(count)s Bestellung senden"
+msgstr[1] "An %(count)s Bestellungen senden"
+
+msgid "Nobody gets this email, choose other recipients."
+msgstr "Niemand bekommt diese E-Mail, wählen Sie andere Empfänger."
+
+msgid "Draft saved."
+msgstr "Entwurf gespeichert."
+
+msgid "Tell your customers that their order is ready: to all orders at once or to single points of sale. You can save the email as a draft and send it later."
+msgstr "Sagen Sie Ihren Kund*innen, dass ihre Bestellung abholbereit ist: allen Bestellungen auf einmal oder einzelnen Abholstellen. Sie können die E-Mail als Entwurf speichern und später senden."
+
+msgid "Write the first email"
+msgstr "Erste E-Mail schreiben"
+
+#, python-format
+msgid "Sends this email to %(email)s only, filled with the first order."
+msgstr "Sendet diese E-Mail nur an %(email)s, gefüllt mit der ersten Bestellung."
+
+msgctxt "dashboard"
+msgid "Next production day"
+msgstr "Nächster Produktionstag"
+
+#, python-format
+msgid "Good morning, %(name)s"
+msgstr "Guten Morgen, %(name)s"
+
+#, python-format
+msgid "Hello, %(name)s"
+msgstr "Guten Tag, %(name)s"
+
+#, python-format
+msgid "Good evening, %(name)s"
+msgstr "Guten Abend, %(name)s"
+
+msgid "today"
+msgstr "heute"
+
+msgid "tomorrow"
+msgstr "morgen"
+
+#, python-format
+msgid "in %(count)s day"
+msgid_plural "in %(count)s days"
+msgstr[0] "in %(count)s Tag"
+msgstr[1] "in %(count)s Tagen"
+
+msgid "Taking orders"
+msgstr "Bestellungen laufen"
+
+msgid "In production"
+msgstr "In Produktion"
+
+msgid "Produced"
+msgstr "Produziert"
+
+msgid "To the overview"
+msgstr "Zur Übersicht"
+
+msgid "To the production plan"
+msgstr "Zum Produktionsplan"
+
+msgid "To the orders"
+msgstr "Zu den Bestellungen"
+
+msgid "Sold"
+msgstr "Verkauft"
+
+#, python-format
+msgid "%(produced)s of %(total)s produced"
+msgstr "%(produced)s von %(total)s produziert"
+
+msgid "None yet"
+msgstr "Noch keine"
+
+msgid "All notified"
+msgstr "Alle informiert"
+
+msgid "None sent"
+msgstr "Keine gesendet"
+
+msgid "No production day is planned yet."
+msgstr "Es ist noch kein Produktionstag geplant."
+
+msgid "To do"
+msgstr "Zu erledigen"
+
+msgid "All done"
+msgstr "Alles erledigt"
+
+#, python-format
+msgid "%(day)s · %(count)s order without pickup email"
+msgid_plural "%(day)s · %(count)s orders without pickup email"
+msgstr[0] "%(day)s · %(count)s Bestellung ohne Abhol-E-Mail"
+msgstr[1] "%(day)s · %(count)s Bestellungen ohne Abhol-E-Mail"
+
+#, python-format
+msgid "%(day)s · email failed for %(count)s recipient"
+msgid_plural "%(day)s · email failed for %(count)s recipients"
+msgstr[0] "%(day)s · E-Mail an %(count)s Empfänger fehlgeschlagen"
+msgstr[1] "%(day)s · E-Mail an %(count)s Empfänger fehlgeschlagen"
+
+#, python-format
+msgid "%(day)s · no production plan"
+msgstr "%(day)s · kein Produktionsplan"
+
+#, python-format
+msgid "%(day)s · %(count)s order without point of sale"
+msgid_plural "%(day)s · %(count)s orders without point of sale"
+msgstr[0] "%(day)s · %(count)s Bestellung ohne Abholstelle"
+msgstr[1] "%(day)s · %(count)s Bestellungen ohne Abholstelle"
+
+msgid "The next days"
+msgstr "Die nächsten Tage"
+
+msgid "No further production days are planned."
+msgstr "Es sind keine weiteren Produktionstage geplant."
+
+msgid "Key figures"
+msgstr "Kennzahlen"
+
+msgid "Sales this week"
+msgstr "Umsatz diese Woche"
+
+msgid "Pieces this week"
+msgstr "Stück diese Woche"
+
+msgid "Orders this week"
+msgstr "Bestellungen diese Woche"
+
+msgid "Active subscriptions"
+msgstr "Aktive Abos"
+
+msgid "New customers"
+msgstr "Neue Kunden"
+
+msgid "in the last 30 days"
+msgstr "in den letzten 30 Tagen"
+
+msgid "last week"
+msgid_plural "last %(counter)s weeks"
+msgstr[0] "letzte Woche"
+msgstr[1] "letzte %(counter)s Wochen"
+
+#, python-format
+msgid "CW %(week)s · %(value)s"
+msgstr "KW %(week)s · %(value)s"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "up"
+msgstr "gestiegen"
+
+msgid "down"
+msgstr "gesunken"
+
+msgid "unchanged"
+msgstr "unverändert"
+
+msgid "vs. last week"
+msgstr "Vorwoche"
+
+msgid "Orders and sales per week"
+msgstr "Bestellungen und Umsatz je Woche"
+
+msgid "Orders and pieces per week"
+msgstr "Bestellungen und Stück je Woche"
+
+#, python-format
+msgid "CW %(week)s · %(range)s"
+msgstr "KW %(week)s · %(range)s"
+
+#, python-format
+msgid "+ %(counter)s more"
+msgid_plural "+ %(counter)s more"
+msgstr[0] "+ %(counter)s weiteres"
+msgstr[1] "+ %(counter)s weitere"
+
+msgid "Task"
+msgstr "Aufgabe"
+
+msgid "Add a task"
+msgstr "Aufgabe hinzufügen"
+
+msgid "Add a task …"
+msgstr "Aufgabe hinzufügen …"
+
+msgid "View shop"
+msgstr "Shop ansehen"

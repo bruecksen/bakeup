@@ -45,13 +45,12 @@ from bakeup.workshop.views import (
     ProductHierarchyDeleteView,
     ProductHierarchyUpdateView,
     ProductionDayAddView,
+    ProductionDayCalendarView,
     ProductionDayCopyView,
     ProductionDayDeleteView,
     ProductionDayDetailView,
-    ProductionDayListView,
     ProductionDayMetaProductView,
     ProductionDayProductDeleteView,
-    ProductionDayReminderDeleteView,
     ProductionDayReminderView,
     ProductionDayUpdateView,
     ProductionPlanAddView,
@@ -70,6 +69,8 @@ from bakeup.workshop.views import (
     WorkshopView,
     customer_order_all_picked_up_view,
     customer_order_toggle_picked_up_view,
+    dashboard_todo_add_view,
+    dashboard_todo_dismiss_view,
     note_delete_view,
     note_update_view,
     notes_view,
@@ -84,6 +85,9 @@ from bakeup.workshop.views import (
     product_salt_view,
     product_total_dough_weight_view,
     production_day_redirect_view,
+    production_day_reminder_mail_view,
+    production_day_reminder_preview_view,
+    production_day_reminder_redirect_view,
     production_plan_cancel_view,
     production_plan_finish_view,
     production_plan_ingredient_toggle_view,
@@ -94,12 +98,21 @@ from bakeup.workshop.views import (
     production_plan_water_temperature_view,
     production_plans_finish_view,
     production_plans_start_view,
-    reminder_message_redirect_view,
 )
 
 app_name = "workshop"
 urlpatterns = [
     path("", view=WorkshopView.as_view(), name="workshop"),
+    path(
+        "dashboard/todos/dismiss/",
+        view=dashboard_todo_dismiss_view,
+        name="dashboard-todo-dismiss",
+    ),
+    path(
+        "dashboard/todos/add/",
+        view=dashboard_todo_add_view,
+        name="dashboard-todo-add",
+    ),
     path("products/add/<int:pk>/", view=ProductAddView.as_view(), name="product-add"),
     path("products/add/", view=ProductAddView.as_view(), name="product-add"),
     path(
@@ -301,9 +314,9 @@ urlpatterns = [
         name="production-day-next",
     ),
     path(
-        "production-days/list/",
-        view=ProductionDayListView.as_view(),
-        name="production-day-list",
+        "production-days/calendar/",
+        view=ProductionDayCalendarView.as_view(),
+        name="production-day-calendar",
     ),
     path(
         "production-days/add/",
@@ -341,24 +354,24 @@ urlpatterns = [
         name="production-day-meta-product",
     ),
     path(
-        "production-days/<int:production_day>/reminder/<int:pk>/",
-        view=ProductionDayReminderView.as_view(),
-        name="production-day-reminder",
+        "production-days/pickup-emails/",
+        view=production_day_reminder_redirect_view,
+        name="production-day-reminder-next",
     ),
     path(
-        "production-days/<int:production_day>/reminder/<int:pk>/delete/",
-        view=ProductionDayReminderDeleteView.as_view(),
-        name="production-day-reminder-delete",
+        "production-days/<int:production_day>/reminder/preview/",
+        view=production_day_reminder_preview_view,
+        name="production-day-reminder-preview",
+    ),
+    path(
+        "production-days/<int:production_day>/reminder/<int:pk>/",
+        view=production_day_reminder_mail_view,
+        name="production-day-reminder-mail",
     ),
     path(
         "production-days/<int:production_day>/reminder/",
         view=ProductionDayReminderView.as_view(),
         name="production-day-reminder",
-    ),
-    path(
-        "production-days/<int:pk>/select-reminder/",
-        view=reminder_message_redirect_view,
-        name="reminder-message-redirect",
     ),
     path(
         "production-days/<int:pk>/all-picked-up/",

@@ -15,7 +15,7 @@
       <span class="production-card-weight" title="{% trans 'Weight' %}">{{ root.product.weight|clever_unit }}</span>
       {% endif %}
       <span class="production-card-name">
-        <span class="production-card-product">{{ root.product.name }} <span class="production-card-total">({{ card.total_weight|clever_unit }})</span></span>
+        <span class="production-card-product"><span class="production-card-product-name">{{ root.product.name }}</span> <span class="production-card-total">({{ card.total_weight|clever_unit }})</span></span>
         {% if card.show_progress %}{% include "workshop/includes/production_plan_progress.html" %}{% endif %}
       </span>
     {% if card.has_recipe %}
