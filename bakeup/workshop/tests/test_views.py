@@ -4332,8 +4332,8 @@ def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
     assert (
         figures["subscriptions"],
         figures["customers"],
-        figures["new_customers"],
-    ) == (1, 4, 3)
+        figures["customers_change"],
+    ) == (1, 4, {"direction": "up", "amount": "+3", "signed": True})
 
 
 def test_dashboard_week_popover_lists_the_products_sold_most_first(

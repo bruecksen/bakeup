@@ -37,6 +37,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.dates import WEEKDAYS_ABBR
+from django.utils.formats import number_format
 from django.utils.timezone import now
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
@@ -489,9 +490,19 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
             "orders_change": get_change(this_week["orders"], last_week["orders"]),
             "subscriptions": CustomerOrderTemplate.objects.active().count(),
             "customers": Customer.objects.count(),
-            "new_customers": Customer.objects.filter(
-                created__gte=timezone.now() - timedelta(days=30)
-            ).count(),
+            "customers_change": self.get_customers_change(),
+        }
+
+    def get_customers_change(self):
+        """The new customers of the last 30 days for the chip of the others,
+        with a plus and no arrow: they only ever grow."""
+        new = Customer.objects.filter(
+            created__gte=timezone.now() - timedelta(days=30)
+        ).count()
+        return {
+            **get_change(new, 0),
+            "amount": f"+{number_format(new)}",
+            "signed": True,
         }
 
 
