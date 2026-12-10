@@ -20,6 +20,19 @@
       <div class="day-pane-card day-info">
         {% with points=object.point_of_sales.all %}
         <dl class="day-info-list">
+          {% if points %}
+          <div class="day-info-item">
+            <dt>{% trans "Points of sale" %}</dt>
+            <dd class="dropdown">
+              <button type="button" class="day-info-points" data-bs-toggle="dropdown" aria-expanded="false">{{ points|length }}<span class="visually-hidden"> {% trans "Show points of sale" %}</span><i class="fas fa-angle-down" aria-hidden="true"></i></button>
+              <ul class="dropdown-menu day-info-points-list">
+                {% for pos in points %}
+                <li title="{{ pos.name }}">{{ pos.name }}</li>
+                {% endfor %}
+              </ul>
+            </dd>
+          </div>
+          {% endif %}
           <div class="day-info-item">
             <dt>{% trans "Orders" %}</dt>
             <dd>{{ stats.orders }}</dd>
@@ -38,19 +51,6 @@
           <div class="day-info-item">
             <dt>{% trans "Sales" %}</dt>
             <dd>{{ stats.sales|floatformat:2 }}&nbsp;€</dd>
-          </div>
-          {% endif %}
-          {% if points %}
-          <div class="day-info-item">
-            <dt>{% trans "Points of sale" %}</dt>
-            <dd class="dropdown">
-              <button type="button" class="day-info-points" data-bs-toggle="dropdown" aria-expanded="false">{{ points|length }}<span class="visually-hidden"> {% trans "Show points of sale" %}</span><i class="fas fa-angle-down" aria-hidden="true"></i></button>
-              <ul class="dropdown-menu day-info-points-list">
-                {% for pos in points %}
-                <li title="{{ pos.name }}">{{ pos.name }}</li>
-                {% endfor %}
-              </ul>
-            </dd>
           </div>
           {% endif %}
         </dl>

@@ -4775,8 +4775,8 @@ def test_overview_collapses_the_points_of_sale_to_their_number(
     if not names:
         assert "day-info-points" not in overview
         return
-    # The last figure of the row: its label, the number opens the names.
-    figure = overview.split("</dl>")[0].split('<div class="day-info-item">')[-1]
+    # The first figure of the row: its label, the number opens the names.
+    figure = overview.split("</dl>")[0].split('<div class="day-info-item">')[1]
     assert "<dt>Abholstellen</dt>" in figure
     assert f'data-bs-toggle="dropdown" aria-expanded="false">{len(names)}<' in figure
     points = figure.split('<ul class="dropdown-menu day-info-points-list">')[1].split(
