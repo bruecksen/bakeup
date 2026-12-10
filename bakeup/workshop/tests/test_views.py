@@ -4282,6 +4282,9 @@ def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
         for quantity in quantities:
             order_on(day, priced_product, quantity)
     UserFactory()
+    Customer.objects.filter(pk=UserFactory().customer.pk).update(
+        created=timezone.now() - timedelta(days=31)
+    )
     active = CustomerOrderTemplateFactory(customer=UserFactory().customer)
     CustomerOrderTemplateFactory(
         customer=active.customer,
@@ -4325,8 +4328,12 @@ def test_dashboard_sums_the_last_twelve_weeks_and_compares_this_week(
         "orders": 2,
         "orders_change": {"direction": "up", "amount": "1"},
     }
-    # The staff user and the two customers are new, one abo is over.
-    assert (figures["subscriptions"], figures["new_customers"]) == (1, 3)
+    # The staff user and two of the three customers are new, one abo is over.
+    assert (
+        figures["subscriptions"],
+        figures["customers"],
+        figures["new_customers"],
+    ) == (1, 4, 3)
 
 
 def test_dashboard_week_popover_lists_the_products_sold_most_first(

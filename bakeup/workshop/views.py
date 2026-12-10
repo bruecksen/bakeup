@@ -477,7 +477,7 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
 
     def get_key_figures(self, weekly):
         """This week against the last one, from the weekly series, and the
-        subscriptions and new customers."""
+        subscriptions, all customers and the new ones among them."""
         this_week, last_week = weekly["weeks"][-1], weekly["weeks"][-2]
         return {
             "is_money": weekly["is_money"],
@@ -488,6 +488,7 @@ class WorkshopView(StaffPermissionsMixin, TemplateView):
             "orders": this_week["orders"],
             "orders_change": get_change(this_week["orders"], last_week["orders"]),
             "subscriptions": CustomerOrderTemplate.objects.active().count(),
+            "customers": Customer.objects.count(),
             "new_customers": Customer.objects.filter(
                 created__gte=timezone.now() - timedelta(days=30)
             ).count(),

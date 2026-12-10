@@ -104,9 +104,9 @@
           <dd class="dashboard-kpi-value">{{ figures.subscriptions }}</dd>
         </div>
         <div class="dashboard-tile">
-          <dt><i class="fas fa-user-plus fa-fw" aria-hidden="true"></i> {% trans "New customers" %}</dt>
-          <dd class="dashboard-kpi-value">{{ figures.new_customers }}</dd>
-          <dd class="dashboard-muted">{% trans "in the last 30 days" %}</dd>
+          <dt><i class="fas fa-users fa-fw" aria-hidden="true"></i> {% trans "Customers" %}</dt>
+          <dd class="dashboard-kpi-value">{{ figures.customers }}</dd>
+          <dd class="dashboard-muted">+{{ figures.new_customers }} {% trans "in the last 30 days" %}</dd>
         </div>
       </dl>
       <figure class="dashboard-chart">
