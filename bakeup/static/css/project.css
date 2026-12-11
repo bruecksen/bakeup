@@ -15064,7 +15064,8 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   min-width: 0;
 }
 
-.day-title-current {
+.day-title-current,
+.day-title-today {
   -webkit-box-flex: 0;
       -ms-flex: 0 0 auto;
           flex: 0 0 auto;
@@ -15076,7 +15077,9 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   text-decoration-color: rgba(108, 117, 125, 0.4);
   text-underline-offset: 0.2em;
 }
-.day-title-current:hover, .day-title-current:focus-visible {
+.day-title-current:hover, .day-title-current:focus-visible,
+.day-title-today:hover,
+.day-title-today:focus-visible {
   color: #CD6646;
   text-decoration-color: currentColor;
 }
@@ -15273,6 +15276,15 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
   font-size: 14px;
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+.day-title-today {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.day-header:has(.day-week-chip.is-today) .day-title-today {
+  display: none;
 }
 
 #wake-lock-toggle.active i {

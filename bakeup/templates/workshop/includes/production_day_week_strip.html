@@ -1,11 +1,6 @@
 {% load i18n %}
 <div class="day-week-row">
-  {% if day_switch.previous_url %}
-  <a class="btn btn-surface day-week-arrow" href="{{ day_switch.previous_url }}" aria-label="{% trans 'Previous production day' %}" title="{% trans 'Previous production day' %}"{% if day_switch.target %}
-    hx-get="{{ day_switch.previous_url }}" hx-target="{{ day_switch.target }}" hx-select="{{ day_switch.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
-  {% else %}
-  <span class="btn btn-surface day-week-arrow disabled" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>
-  {% endif %}
+  <button type="button" class="btn btn-surface day-week-arrow" aria-label="{{ calendar.previous_label }}" title="{{ calendar.previous_label }}" hx-get="{{ calendar.previous_url }}" hx-target="closest .day-week-row" hx-swap="outerHTML"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
   <div class="day-week-strip">
     {% for cell in calendar.weeks.0 %}
     {% if cell.day %}
@@ -25,10 +20,5 @@
     {% endif %}
     {% endfor %}
   </div>
-  {% if day_switch.next_url %}
-  <a class="btn btn-surface day-week-arrow" href="{{ day_switch.next_url }}" aria-label="{% trans 'Next production day' %}" title="{% trans 'Next production day' %}"{% if day_switch.target %}
-    hx-get="{{ day_switch.next_url }}" hx-target="{{ day_switch.target }}" hx-select="{{ day_switch.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-  {% else %}
-  <span class="btn btn-surface day-week-arrow disabled" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-  {% endif %}
+  <button type="button" class="btn btn-surface day-week-arrow" aria-label="{{ calendar.next_label }}" title="{{ calendar.next_label }}" hx-get="{{ calendar.next_url }}" hx-target="closest .day-week-row" hx-swap="outerHTML"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
 </div>

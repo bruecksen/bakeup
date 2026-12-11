@@ -3535,3 +3535,6 @@ msgstr "Angemeldet, aber noch nicht bestätigt. Bitte schau in deine E-Mails, um
 #: bakeup/shop/models.py
 msgid "Emails"
 msgstr "E-Mails"
+
+msgid "Show this week"
+msgstr "Diese Woche anzeigen"

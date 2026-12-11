@@ -1520,7 +1520,8 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
 }
 // Back to the current production day, beside the date of another day: a
 // quiet text link, it is a way out and not an action of the day.
-.day-title-current {
+.day-title-current,
+.day-title-today {
     flex: 0 0 auto;
     color: $text-muted;
     font-size: .875rem;
@@ -1703,6 +1704,17 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     color: $text-muted;
     font-size: .875rem;
     white-space: nowrap;
+}
+// The week of today in the strip, a link beside the calendar week. It goes
+// while the strip shows that week.
+.day-title-today {
+    padding: 0;
+    background: none;
+    border: 0;
+
+    .day-header:has(.day-week-chip.is-today) & {
+        display: none;
+    }
 }
 // Keeping the screen on is a toggle in the toolbar of the plan, pressed it
 // is tinted and the sun lights. Without the Wake Lock API the button stays

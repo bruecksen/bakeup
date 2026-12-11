@@ -2270,6 +2270,8 @@ CALENDAR_STATE_ORDER = [
 # it: the calendar in its layer.
 CALENDAR_MODE_TEMPLATES = {
     "overlay": "workshop/includes/production_day_calendar.html",
+    # Another week of the strip of a day page, for its arrows.
+    "strip": "workshop/includes/production_day_week_strip.html",
 }
 
 
@@ -2537,14 +2539,15 @@ def get_day_switch(production_day, pane="overview"):
 
     The date is the title of the page and opens the calendar, beside it the
     way back to the current day. Under it the week of the day as a strip
-    with the previous and the next production day at its ends, then the tab
-    row with pane open. The actions in the title row belong to the day, what
+    with the week before and the one after at its ends: they swap the strip
+    alone, also to a week without a production day, where a free day adds
+    one. Then the tab row with pane open. The actions in the title row belong to the day, what
     belongs to one pane is in its toolbar. The days of the strip and of the
     calendar swap the day page, project.js keeps the open pane. The figures
     of the day are on its overview, the ones of the plan in its toolbar.
     """
     day = production_day.day_of_sale
-    switch = {
+    return {
         "production_day": production_day,
         "target": ProductionDay.CALENDAR_LINKS["day"][2],
         "week": get_production_day_calendar(
@@ -2554,15 +2557,6 @@ def get_day_switch(production_day, pane="overview"):
         "actions": get_day_actions(production_day),
         "current_url": get_current_day_url(production_day),
     }
-    for key, method in [
-        ("previous_url", ProductionDay.get_previous_by_day_of_sale),
-        ("next_url", ProductionDay.get_next_by_day_of_sale),
-    ]:
-        try:
-            switch[key] = method(production_day).get_absolute_url()
-        except ProductionDay.DoesNotExist:
-            switch[key] = None
-    return switch
 
 
 def production_day_reminder_redirect_view(request):

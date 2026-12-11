@@ -5,6 +5,7 @@
     <div class="day-title">
       {% include "workshop/includes/production_day_switch.html" %}
       <span class="day-title-week">{% trans "CW" %} {{ day_switch.production_day.calendar_week }}</span>
+      <button type="button" class="day-title-today" hx-get="{{ day_switch.week.today_url }}" hx-target="next .day-week-row" hx-swap="outerHTML" title="{% trans 'Show this week' %}">{% trans "Today" %}</button>
       {% if day_switch.current_url %}
       <a class="day-title-current" href="{{ day_switch.current_url }}"{% if day_switch.target %}
         hx-get="{{ day_switch.current_url }}" hx-target="{{ day_switch.target }}" hx-select="{{ day_switch.target }}" hx-swap="outerHTML" hx-push-url="true"{% endif %}><span class="d-none d-sm-inline">{% trans "To the current day" %}</span><span class="d-sm-none">{% trans "Current" %}</span></a>

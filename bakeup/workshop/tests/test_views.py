@@ -2341,21 +2341,39 @@ class PickupEmailsViewTest(ProductionDayDetailViewTest):
         upcoming = ProductionDay.objects.upcoming().first()
         self.assertRedirects(response, self.reminder_url(upcoming))
 
-    def test_switcher_swaps_the_day_page(self):
+    def test_arrows_of_the_strip_swap_it_for_the_week_before_and_after(self):
         response = self.client.get(self.reminder_url())
         self.assertEqual(response.status_code, 200)
-        switch = response.context["day_switch"]
-        self.assertEqual(switch["previous_url"], self.detail_url(self.prev_day))
-        self.assertEqual(switch["next_url"], self.detail_url(self.next_day))
-        # project.js keeps the pane of the pickup emails open, their tab
-        # loads their page if the editor didn't start after the swap.
-        self.assertContains(
-            response,
-            f'href="{switch["next_url"]}" aria-label="Nächster Backtag"',
+        strip = response.context["day_switch"]["week"]
+        day = self.production_day.day_of_sale
+        monday = day - timedelta(days=day.weekday())
+        url = reverse("workshop:production-day-calendar")
+        params = f"&strip=1&link=day&selected={day.isoformat()}"
+        after = monday + timedelta(days=7)
+        self.assertEqual(
+            (strip["previous_url"], strip["next_url"]),
+            (
+                f"{url}?week={(monday - timedelta(days=7)).isoformat()}{params}",
+                f"{url}?week={after.isoformat()}{params}",
+            ),
         )
         self.assertContains(
             response,
-            f'hx-get="{switch["next_url"]}" hx-target="#production-day-detail"',
+            f'aria-label="Nächste Woche" title="Nächste Woche" hx-get="{strip["next_url"]}"'.replace(
+                "&", "&amp;"
+            ),
+        )
+        # The other week is the strip alone, also without a production day.
+        ProductionDay.objects.filter(
+            day_of_sale__range=(after, after + timedelta(days=6))
+        ).delete()
+        other = self.client.get(strip["next_url"])
+        self.assertTrue(
+            other.content.decode().lstrip().startswith('<div class="day-week-row">')
+        )
+        self.assertEqual(
+            [cell["date"] for cell in other.context["calendar"]["weeks"][0]],
+            [after + timedelta(days=offset) for offset in range(7)],
         )
 
     def test_forms_of_the_pane_post_to_the_pickup_emails(self):
