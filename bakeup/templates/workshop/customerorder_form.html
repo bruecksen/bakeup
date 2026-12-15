@@ -44,11 +44,20 @@
     {{ formset.management_form }}
     <div class="form-rows-head" aria-hidden="true"><span>{% trans "Product" %}</span><span>{% trans "Quantity" %}</span><span></span></div>
     {% for form in formset %}
-    <div class="formset form-row-line" data-formset-row>
+    <div class="formset form-row-line" data-formset-row{% if form.instance.pk and form.started_plan %} data-position-locked{% endif %}>
       {% bootstrap_field form.product show_label=False wrapper_class='form-row-field form-row-product' required_css_class='required' %}
       {% bootstrap_field form.quantity show_label=False wrapper_class='form-row-field' required_css_class='required' %}
-      <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+      <button type="button" class="btn btn-surface form-row-remove" data-formset-remove title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}"{% if form.instance.pk and form.started_plan and not form.is_confirmed %} disabled{% endif %}><i class="fas fa-trash-can" aria-hidden="true"></i></button>
       <div hidden>{{ form.DELETE }}{{ form.id }}</div>
+      {% if form.started_plan %}
+      <div class="form-row-lock" data-position-lock>
+        <span class="form-row-lock-text"><i class="fas fa-lock" aria-hidden="true"></i> {% blocktrans with produced=form.started_plan.quantity|floatformat:0 ordered=form.ordered_quantity %}{{ produced }} are produced, {{ ordered }} are ordered. The production is not changed.{% endblocktrans %}{% if form.DELETE.value %} <strong>{% trans "Will be removed." %}</strong>{% endif %}</span>
+        <label class="form-check form-row-lock-confirm">{{ form.confirm_change }} <span class="form-check-label">{{ form.confirm_change.label }}</span></label>
+      </div>
+      {% endif %}
+      {% if form.non_field_errors %}
+      <div class="form-row-error">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+      {% endif %}
     </div>
     {% endfor %}
     <span id="formset-before-element"></span>

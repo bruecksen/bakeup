@@ -1960,43 +1960,38 @@ class TagDeleteView(StaffPermissionsMixin, DeleteView):
 class CustomerOrderCreationMixin(object):
     extra_formset = 0
 
-    def get(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        if self.get_production_day().has_production_plan_started:
-            messages.add_message(
-                request,
-                messages.WARNING,
-                _(
-                    "At least one of the production plans for this day has already"
-                    " started. You might change a already running production!"
+    def get_formset(self):
+        # GET and POST build the rows alike, a row of a started product
+        # needs the production day to know it is locked.
+        kwargs = {
+            "queryset": self.get_object_positions(),
+            "form_kwargs": {
+                "production_day_products": Product.objects.filter(
+                    production_days__production_day=self.get_production_day()
                 ),
-            )
-        return super().get(request, *args, **kwargs)
+                "production_day": self.get_production_day(),
+            },
+        }
+        if self.request.method == "POST":
+            return CustomerOrderPositionFormSet(self.request.POST, **kwargs)
+        formset = CustomerOrderPositionFormSet(**kwargs)
+        formset.extra = self.extra_formset
+        return formset
+
+    def get_note_form(self):
+        note = self.get_object_note()
+        if self.request.method == "POST":
+            return NoteForm(self.request.POST, instance=note)
+        return NoteForm(instance=note)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        note = self.get_object_note()
-        if self.request.POST:
-            context["note_form"] = NoteForm(self.request.POST, instance=note)
-            context["formset"] = CustomerOrderPositionFormSet(
-                self.request.POST,
-                form_kwargs={
-                    "production_day_products": Product.objects.filter(
-                        production_days__production_day=self.get_production_day()
-                    )
-                },
-            )
-        else:
-            context["note_form"] = NoteForm(instance=note)
-            context["formset"] = CustomerOrderPositionFormSet(
-                queryset=self.get_object_positions(),
-                form_kwargs={
-                    "production_day_products": Product.objects.filter(
-                        production_days__production_day=self.get_production_day()
-                    )
-                },
-            )
-            context["formset"].extra = self.extra_formset
+        # A form that didn't validate comes back with its errors, the rows
+        # removed without consent included.
+        if "note_form" not in kwargs:
+            context["note_form"] = self.get_note_form()
+        if "formset" not in kwargs:
+            context["formset"] = self.get_formset()
         context["production_day"] = self.get_production_day()
         # Back to where the form was opened from, else to the order or, for
         # a new one, to the list.
@@ -2021,9 +2016,8 @@ class CustomerOrderCreationMixin(object):
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        formset = CustomerOrderPositionFormSet(request.POST)
-        note = self.get_object_note()
-        note_form = NoteForm(request.POST, instance=note)
+        formset = self.get_formset()
+        note_form = self.get_note_form()
         form = self.get_form()
         if formset.is_valid() and form.is_valid() and note_form.is_valid():
             return self.form_valid(form, formset, note_form)
@@ -2046,6 +2040,7 @@ class CustomerOrderCreationMixin(object):
                 note.user = self.request.user
                 note.content_object = customer_order
                 note.save()
+            started_plans = formset.get_changed_started_plans()
             if formset.has_changed():
                 instances = formset.save(commit=False)
                 for obj in formset.deleted_objects:
@@ -2056,9 +2051,54 @@ class CustomerOrderCreationMixin(object):
                     if instance.production_plan:
                         instance.product = instance.production_plan.product
                     instance.save()
+        # The production of a started product stays: what the change leaves
+        # over or what is missing now.
+        for plan in started_plans:
+            messages.info(
+                self.request, self.get_started_plan_message(customer_order, plan)
+            )
         # From the orders of a day they go back there, e.g. its pane.
         return HttpResponseRedirect(
             self.get_next_page() or reverse("workshop:order-list")
+        )
+
+    def get_started_plan_message(self, customer_order, plan):
+        product = plan.product.product_template or plan.product
+        produced = int(plan.quantity)
+        ordered = customer_order.production_day.get_ordered_quantity(product)
+        params = {
+            "product": product.get_display_name(),
+            "produced": produced,
+            "ordered": ordered,
+            "difference": abs(produced - ordered),
+        }
+        if produced > ordered:
+            return (
+                ngettext(
+                    "%(product)s: %(produced)s are produced, %(ordered)s are"
+                    " ordered now – %(difference)s is left over.",
+                    "%(product)s: %(produced)s are produced, %(ordered)s are"
+                    " ordered now – %(difference)s are left over.",
+                    params["difference"],
+                )
+                % params
+            )
+        if produced < ordered:
+            return (
+                ngettext(
+                    "%(product)s: %(produced)s are produced, %(ordered)s are"
+                    " ordered now – %(difference)s is missing.",
+                    "%(product)s: %(produced)s are produced, %(ordered)s are"
+                    " ordered now – %(difference)s are missing.",
+                    params["difference"],
+                )
+                % params
+            )
+        return (
+            gettext(
+                "%(product)s: %(produced)s are produced, %(ordered)s are ordered now."
+            )
+            % params
         )
 
 
@@ -2074,11 +2114,15 @@ class CustomerOrderUpdateView(
     def form_invalid(self, form, formset, note_form):
         if form.errors:
             messages.error(self.request, form.errors)
-        if formset.errors:
-            messages.error(self.request, formset.errors)
+        # The errors of the rows are shown at the rows, those of the whole
+        # formset (e.g. removing a started product without consent) here.
+        for error in formset.non_form_errors():
+            messages.error(self.request, error)
         if note_form.errors:
             messages.error(self.request, note_form.errors)
-        return self.render_to_response(self.get_context_data())
+        return self.render_to_response(
+            self.get_context_data(form=form, formset=formset, note_form=note_form)
+        )
 
 
 class CustomerOrderCreateView(
@@ -2112,11 +2156,15 @@ class CustomerOrderCreateView(
     def form_invalid(self, form, formset, note_form):
         if form.errors:
             messages.error(self.request, form.errors)
-        if formset.errors:
-            messages.error(self.request, formset.errors)
+        # The errors of the rows are shown at the rows, those of the whole
+        # formset (e.g. removing a started product without consent) here.
+        for error in formset.non_form_errors():
+            messages.error(self.request, error)
         if note_form.errors:
             messages.error(self.request, note_form.errors)
-        return self.render_to_response(self.get_context_data())
+        return self.render_to_response(
+            self.get_context_data(form=form, formset=formset, note_form=note_form)
+        )
 
 
 @staff_member_required(login_url="login")
@@ -3398,9 +3446,9 @@ class ProductionDayDetailView(
 
     def get_orders_actions(self, phase, has_plans_to_start, groups):
         """The toolbar of the orders. Printing the delivery bill is the one
-        button, everything else is in the menu: adding and editing orders
-        (while handing out still possible for the products not started) and,
-        while handing out, marking a point of sale as picked up."""
+        button, everything else is in the menu: adding orders, while handing
+        out marking a point of sale as picked up and last, as the exception,
+        the bulk correction of all orders (the products not started only)."""
         pk = self.object.pk
         next_url = f"?next={self.get_orders_url()}"
         handing_out = phase == "handing_out"
@@ -3411,11 +3459,6 @@ class ProductionDayDetailView(
                     reverse("workshop:order-add", kwargs={"production_day": pk})
                     + next_url,
                     "fas fa-plus",
-                ),
-                Action(
-                    _("Edit orders"),
-                    reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
-                    "fas fa-edit",
                 ),
                 Action(
                     _("Print delivery bill"),
@@ -3472,6 +3515,16 @@ class ProductionDayDetailView(
                         pickup=group["key"],
                     )
                 )
+        # The exception: all orders of all customers at once, single orders
+        # are changed with their own form.
+        actions.append(
+            Action(
+                _("Bulk correction of all orders"),
+                reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
+                "fas fa-table-cells",
+                danger=True,
+            )
+        )
         return actions
 
     def get_context_data(self, mail=None, form=None, is_open=False, **kwargs):
@@ -4257,32 +4310,44 @@ class CustomerOrderBatchView(StaffPermissionsMixin, NextUrlMixin, CreateView):
             return self.form_invalid(formset)
 
     def form_valid(self, formset):
+        # The columns of started products are disabled and come back empty:
+        # their positions stay as they are, also in an order that is emptied
+        # otherwise.
+        started_product_ids = self.production_day.started_product_ids
+        open_products = Product.objects.filter(
+            production_days__production_day=self.production_day
+        ).exclude(pk__in=started_product_ids)
         with transaction.atomic():
             for form in formset:
                 customer = form.cleaned_data["customer"]
                 customer = Customer.objects.get(pk=customer)
-                products = {
-                    k: v
-                    for k, v in form.cleaned_data.items()
-                    if k.startswith("product_")
-                }
-                # if customer.pk == 2:
-                #     raise Exception(not any([v and v > 0 for v in products.values()]))
-                if not any([v and v > 0 for v in products.values()]):
+                quantities = [
+                    form.cleaned_data["product_%s" % (product.pk,)]
+                    for product in open_products
+                ]
+                if not any([v and v > 0 for v in quantities]):
                     for customer_order in CustomerOrder.objects.filter(
                         production_day=self.production_day, customer=customer
                     ):
-                        customer_order.skip_abo()
-                        customer_order.delete()
+                        started_positions = customer_order.positions.of_products(
+                            started_product_ids
+                        )
+                        if started_positions.exists():
+                            open_positions = customer_order.positions.exclude(
+                                pk__in=started_positions
+                            )
+                            customer_order.skip_abo(list(open_positions))
+                            open_positions.delete()
+                        else:
+                            customer_order.skip_abo()
+                            customer_order.delete()
                     continue
                 customer_order, created = CustomerOrder.objects.get_or_create(
                     production_day=self.production_day,
                     customer=customer,
                     defaults={"point_of_sale": customer.point_of_sale},
                 )
-                for product in Product.objects.filter(
-                    production_days__production_day=self.production_day
-                ):
+                for product in open_products:
                     quantity = form.cleaned_data["product_%s" % (product.pk,)]
                     if not quantity or quantity == 0:
                         positions = CustomerOrderPosition.objects.filter(

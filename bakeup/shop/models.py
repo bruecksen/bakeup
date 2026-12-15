@@ -365,6 +365,35 @@ class ProductionDay(CommonBaseClass):
             parent_plan__isnull=True, state__gt=0
         ).exists()
 
+    @functools.cached_property
+    def started_product_ids(self):
+        """The products of this day whose production plan is started (or
+        produced or canceled), see ProductionPlan.is_locked. Orders of them
+        no longer change the production. Kept for the instance: the bulk
+        correction asks for every customer."""
+        return set(
+            self.production_plans.filter(parent_plan__isnull=True, state__gt=0)
+            .exclude(product__product_template=None)
+            .values_list("product__product_template", flat=True)
+        )
+
+    def get_started_production_plan(self, product):
+        """The started plan of a product of this day, None while it is
+        planned or has no plan."""
+        return self.production_plans.filter(
+            parent_plan__isnull=True, product__product_template=product, state__gt=0
+        ).first()
+
+    def get_ordered_quantity(self, product):
+        """How many of a product are ordered on this day, its positions from
+        before the start of the production included."""
+        return (
+            CustomerOrderPosition.objects.filter(order__production_day=self)
+            .of_products([product])
+            .aggregate(quantity=Sum("quantity"))["quantity"]
+            or 0
+        )
+
     @property
     def total_ordered_quantity(self):
         return (
@@ -1086,6 +1115,13 @@ class CustomerOrderPositionQuerySet(models.QuerySet):
     def produced(self):
         return self.filter(production_plan__state=ProductionPlan.State.PRODUCED)
 
+    def of_products(self, products):
+        """The positions of these products, also of the copies a started
+        production plan made of them."""
+        return self.filter(
+            Q(product__in=products) | Q(product__product_template__in=products)
+        )
+
     def _of_weeks(self, first_week, end):
         return self.filter(
             order__production_day__day_of_sale__gte=first_week,
@@ -1188,6 +1224,12 @@ class CustomerOrderPosition(BasePositionClass):
             return self.product.product_template
         else:
             return self.product
+
+    @property
+    def has_started_production(self):
+        """Its product is in production already: a change of the position
+        no longer changes the production, see ProductionDay.started_product_ids."""
+        return self.production_plan_id is not None and self.production_plan.is_locked
 
 
 class CustomerQuerySet(models.QuerySet):

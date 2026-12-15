@@ -2211,12 +2211,6 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
     color: $text-muted;
     font-variant-numeric: tabular-nums;
 }
-// Why the tab looks different while the production runs.
-.section-hint {
-    margin: -.25rem 0 .75rem;
-    color: $text-muted;
-    font-size: .8125rem;
-}
 .day-orders-summary {
     margin-bottom: .75rem;
 
@@ -2341,9 +2335,6 @@ body:has(.day-calendar-modal.show) .modal-backdrop {
                 padding: .375rem .875rem;
                 font-size: 1rem;
             }
-        }
-        .section-hint {
-            font-size: .9375rem;
         }
         .day-orders-summary-title,
         .day-orders-summary .delivery-bill-summary,
@@ -4030,6 +4021,36 @@ i.step-check-all {
         i {
             color: $text-muted;
         }
+    }
+    // A position of a started product: its quantity looks locked, below it
+    // what is produced and ordered and the tick that opens it.
+    [data-position-locked] .form-control[readonly] {
+        background-color: $input-disabled-bg;
+    }
+    .form-row-lock,
+    .form-row-error {
+        grid-column: 1 / -1;
+        font-size: .875rem;
+    }
+    .form-row-lock {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 1rem;
+        row-gap: .25rem;
+        color: $text-muted;
+
+        .fa-lock {
+            margin-right: .25rem;
+        }
+    }
+    .form-row-lock-confirm {
+        margin: 0;
+        color: $body-color;
+        font-weight: 500;
+    }
+    .form-row-error {
+        color: $danger;
     }
     .form-add-row {
         padding-top: .25rem;

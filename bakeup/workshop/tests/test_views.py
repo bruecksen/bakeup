@@ -6,6 +6,7 @@ from io import StringIO
 from urllib.parse import quote
 
 import pytest
+from bs4 import BeautifulSoup
 from django.contrib.messages import get_messages
 from django.core import mail
 from django.core.management import call_command
@@ -1552,11 +1553,11 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
             [a.url for a in actions.menu if a.url],
             [
                 reverse("workshop:order-add", kwargs={"production_day": pk}) + next_url,
-                reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
                 reverse(
                     "workshop:production-day-order-max-quantities", kwargs={"pk": pk}
                 ),
                 reverse("workshop:order-list") + f"?production_day={pk}",
+                reverse("workshop:order-batch", kwargs={"pk": pk}) + next_url,
             ],
         )
 
@@ -1680,9 +1681,9 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
                 ["Lieferschein drucken"],
                 [
                     ("Bestellung hinzufügen", ""),
-                    ("Ändere Bestellungen", ""),
                     ("max. Menge bestellen", ""),
                     ("In Bestellliste anzeigen", ""),
+                    ("Sammelkorrektur aller Bestellungen", ""),
                 ],
             ),
         )
@@ -1703,23 +1704,21 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
                 ["Lieferschein drucken"],
                 [
                     ("Bestellung hinzufügen", ""),
-                    ("Ändere Bestellungen", ""),
                     ("In Bestellliste anzeigen", ""),
                     ("Alle als abgeholt markieren", "all"),
                     ("Alle als abgeholt markieren", str(self.pos.pk)),
+                    ("Sammelkorrektur aller Bestellungen", ""),
                 ],
             ),
         )
         pane = self.orders_pane(response)
         self.assertEqual(pane.count('class="text-center day-order-tick"'), 1)
-        self.assertIn(
-            "Produktion läuft – Bestellungen der gestarteten Produkte sind gesperrt.",
-            pane,
-        )
         # The packing list of all points while handing out.
         self.assertIn('data-pickup-only="all"', pane)
 
-    def test_only_unlocked_orders_can_be_edited_while_handing_out(self):
+    def test_every_order_can_be_changed_but_only_unlocked_deleted_while_handing_out(
+        self,
+    ):
         # A mixed day: the bread is started, the roll still planned.
         roll = self.add_plain_roll()
         self.pos = PointOfSale.objects.create(name="Market")
@@ -1731,9 +1730,11 @@ class ProductionDayDetailViewTest(ProductionPlanDayViewTest):
         )
         self.start()
         pane = self.orders_pane()
-        for order, editable in [(locked, False), (open_order, True)]:
+        for order, deletable in [(locked, False), (open_order, True)]:
             url = reverse("workshop:order-update", kwargs={"pk": order.pk})
-            self.assertEqual(url in pane, editable, msg=order.customer)
+            self.assertIn(url, pane, msg=order.customer)
+            url = reverse("workshop:order-delete", kwargs={"pk": order.pk})
+            self.assertEqual(url in pane, deletable, msg=order.customer)
 
     def test_orders_come_by_point_of_sale_and_customer(self):
         north = PointOfSale.objects.create(name="Nord", short_name="N")
@@ -4832,3 +4833,304 @@ def test_overview_folds_a_long_description(
     planned_production_day.save()
 
     assert fragment in overview_of(client, planned_production_day)
+
+
+@pytest.fixture
+def bread_started(sellable_products):
+    """A day whose Bread is in production and whose Brötchen are still
+    planned. Müller ordered 2 Bread and 3 Brötchen, Schulz 1 Brötchen: 2
+    Bread are produced."""
+    bread, broetchen = sellable_products["Bread"], sellable_products["Brötchen"]
+    bread_pk, broetchen_pk = bread.pk, broetchen.pk
+    production_day = ProductionDayFactory()
+    for product in [bread, broetchen]:
+        ProductionDayProductFactory(
+            production_day=production_day, product=product, is_published=True
+        )
+    mueller = CustomerOrderFactory(
+        customer=UserFactory(username="müller").customer,
+        production_day=production_day,
+    )
+    CustomerOrderPositionFactory(order=mueller, product=bread, quantity=2)
+    CustomerOrderPositionFactory(order=mueller, product=broetchen, quantity=3)
+    schulz = CustomerOrderFactory(
+        customer=UserFactory(username="schulz").customer,
+        production_day=production_day,
+    )
+    CustomerOrderPositionFactory(order=schulz, product=broetchen, quantity=1)
+    production_day.create_or_update_production_plan(
+        broetchen, ProductionPlan.State.PLANNED
+    )
+    # As starting the plan does: the positions get the plan's own product.
+    plan = production_day.create_or_update_production_plan(
+        bread, ProductionPlan.State.IN_PRODUCTION
+    )
+    production_day.update_order_positions_product(plan.product)
+    return {
+        "day": production_day,
+        # Making a plan turns the product it was given into its copy.
+        "bread": Product.objects.get(pk=bread_pk),
+        "broetchen": Product.objects.get(pk=broetchen_pk),
+        "müller": mueller,
+        "schulz": schulz,
+    }
+
+
+def production_of(production_day):
+    """Every plan of the day with its sub plans, as it is produced."""
+    return list(
+        ProductionPlan.objects.filter(production_day=production_day)
+        .order_by("pk")
+        .values_list("pk", "parent_plan", "product", "quantity", "state")
+    )
+
+
+def positions_of(production_day):
+    return sorted(
+        (position.order.customer.user.username, position.get_product().name, quantity)
+        for position, quantity in (
+            (position, position.quantity)
+            for position in CustomerOrderPosition.objects.filter(
+                order__production_day=production_day
+            )
+        )
+    )
+
+
+def order_form_data(rows, **fields):
+    """The POST data of the order form. A row is a dict with the product and
+    the quantity, `position` for an existing one, and optionally `DELETE` and
+    `confirm_change`. Existing rows come first."""
+    data = {
+        "form-TOTAL_FORMS": len(rows),
+        "form-INITIAL_FORMS": len([row for row in rows if "position" in row]),
+        **fields,
+    }
+    for index, row in enumerate(rows):
+        if "position" in row:
+            data[f"form-{index}-id"] = row["position"].pk
+        data[f"form-{index}-product"] = row["product"].pk
+        data[f"form-{index}-quantity"] = row["quantity"]
+        # Unticked checkboxes are not posted.
+        for checkbox in ["DELETE", "confirm_change"]:
+            if row.get(checkbox):
+                data[f"form-{index}-{checkbox}"] = "on"
+    return data
+
+
+def order_change(bread_started, change, confirm):
+    """The order and the rows of its form for a change of the started Bread:
+    a new quantity, removing it or adding it to an order without it."""
+    bread, broetchen = bread_started["bread"], bread_started["broetchen"]
+    if change == "add":
+        order = bread_started["schulz"]
+        return order, [
+            {"position": order.positions.get(), "product": broetchen, "quantity": 1},
+            {"product": bread, "quantity": 1, "confirm_change": confirm},
+        ]
+    order = bread_started["müller"]
+    bread_position = order.positions.get(product__product_template=bread)
+    return order, [
+        {
+            "position": bread_position,
+            "product": bread,
+            "quantity": 3 if change == "quantity" else 2,
+            "DELETE": change == "delete",
+            "confirm_change": confirm,
+        },
+        {
+            "position": order.positions.get(product=broetchen),
+            "product": broetchen,
+            "quantity": 3,
+        },
+    ]
+
+
+@pytest.mark.parametrize("change", ["quantity", "delete", "add"])
+def test_changing_a_started_product_without_consent_is_rejected(
+    client, staff_user, bread_started, change
+):
+    production_day = bread_started["day"]
+    positions = positions_of(production_day)
+    production = production_of(production_day)
+    order, rows = order_change(bread_started, change, confirm=False)
+    client.force_login(staff_user)
+
+    response = client.post(
+        reverse("workshop:order-update", kwargs={"pk": order.pk}),
+        order_form_data(rows),
+    )
+
+    assert response.status_code == 200
+    soup = BeautifulSoup(response.content, "html.parser")
+    # The Bread row (the second one when it is added) asks for the consent.
+    row = soup.select("[data-formset-row]")[1 if change == "add" else 0]
+    assert [error.get_text() for error in row.select(".form-row-error div")] == [
+        "Die Produktion von Bread läuft bereits. Bestätige ‚Trotzdem ändern‘, um"
+        " die Bestellung dennoch zu ändern."
+    ]
+    assert row.select_one('input[name$="-confirm_change"]') is not None
+    assert positions_of(production_day) == positions
+    assert production_of(production_day) == production
+
+
+@pytest.mark.parametrize(
+    "change, changed_positions, shown_messages",
+    [
+        (
+            "quantity",
+            [
+                ("müller", "Bread", 3),
+                ("müller", "Brötchen", 3),
+                ("schulz", "Brötchen", 1),
+            ],
+            ["Bread: produziert werden 2, bestellt sind jetzt 3 – 1 fehlt."],
+        ),
+        (
+            "delete",
+            [("müller", "Brötchen", 3), ("schulz", "Brötchen", 1)],
+            ["Bread: produziert werden 2, bestellt sind jetzt 0 – 2 bleiben übrig."],
+        ),
+        (
+            "add",
+            [
+                ("müller", "Bread", 2),
+                ("müller", "Brötchen", 3),
+                ("schulz", "Bread", 1),
+                ("schulz", "Brötchen", 1),
+            ],
+            ["Bread: produziert werden 2, bestellt sind jetzt 3 – 1 fehlt."],
+        ),
+    ],
+)
+def test_changing_a_started_product_with_consent_changes_only_the_order(
+    client, staff_user, bread_started, change, changed_positions, shown_messages
+):
+    production_day = bread_started["day"]
+    production = production_of(production_day)
+    order, rows = order_change(bread_started, change, confirm=True)
+    client.force_login(staff_user)
+
+    response = client.post(
+        reverse("workshop:order-update", kwargs={"pk": order.pk}),
+        order_form_data(rows),
+    )
+
+    assert response.status_code == 302, response.content.decode()[:500]
+    assert positions_of(production_day) == changed_positions
+    # Quantities, states and products of the plans and their sub plans stay.
+    assert production_of(production_day) == production
+    assert [
+        str(message) for message in get_messages(response.wsgi_request)
+    ] == shown_messages
+
+
+def test_an_order_with_an_unchanged_started_product_saves_without_consent(
+    client, staff_user, bread_started
+):
+    production_day = bread_started["day"]
+    production = production_of(production_day)
+    order = bread_started["müller"]
+    point_of_sale = PointOfSaleFactory(name="Wochenmarkt")
+    production_day.point_of_sales.add(point_of_sale)
+    _order, rows = order_change(bread_started, "none", confirm=False)
+    rows[1]["quantity"] = 5
+    client.force_login(staff_user)
+
+    response = client.post(
+        reverse("workshop:order-update", kwargs={"pk": order.pk}),
+        order_form_data(rows, point_of_sale=point_of_sale.pk),
+    )
+
+    assert response.status_code == 302, response.content.decode()[:500]
+    order.refresh_from_db()
+    assert order.point_of_sale == point_of_sale
+    assert positions_of(production_day) == [
+        ("müller", "Bread", 2),
+        ("müller", "Brötchen", 5),
+        ("schulz", "Brötchen", 1),
+    ]
+    assert production_of(production_day) == production
+    assert [str(message) for message in get_messages(response.wsgi_request)] == []
+
+
+def test_order_form_locks_the_position_of_a_started_product(
+    client, staff_user, bread_started
+):
+    order = bread_started["müller"]
+    client.force_login(staff_user)
+
+    response = client.get(reverse("workshop:order-update", kwargs={"pk": order.pk}))
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    rows = soup.select("[data-formset-row]")
+    # Bread, Brötchen and the empty row for another product.
+    assert [row.has_attr("data-position-locked") for row in rows] == [
+        True,
+        False,
+        False,
+    ]
+    bread_row = rows[0]
+    assert bread_row.select_one('select[name$="-product"]').has_attr("disabled")
+    assert bread_row.select_one('input[name$="-quantity"]').has_attr("readonly")
+    assert bread_row.select_one("[data-formset-remove]").has_attr("disabled")
+    assert bread_row.select_one(".form-row-lock-text").get_text(strip=True) == (
+        "Produziert werden 2, bestellt sind 2. Die Produktion wird nicht geändert."
+    )
+    assert [row.select(".form-row-lock") for row in rows[1:]] == [[], []]
+
+
+def test_bulk_correction_leaves_started_products_and_their_orders_alone(
+    client, staff_user, bread_started
+):
+    production_day = bread_started["day"]
+    production = production_of(production_day)
+    bread, broetchen = bread_started["bread"], bread_started["broetchen"]
+    client.force_login(staff_user)
+
+    response = client.post(
+        reverse("workshop:order-batch", kwargs={"pk": production_day.pk}),
+        {
+            "form-TOTAL_FORMS": 2,
+            "form-INITIAL_FORMS": 2,
+            # Müller's row is emptied but for the disabled Bread column.
+            "form-0-customer": bread_started["müller"].customer_id,
+            f"form-0-product_{broetchen.pk}": "",
+            # Bread for Schulz is ignored: its column is disabled.
+            "form-1-customer": bread_started["schulz"].customer_id,
+            f"form-1-product_{bread.pk}": 7,
+            f"form-1-product_{broetchen.pk}": 4,
+        },
+    )
+
+    assert response.status_code == 302, response.content.decode()[:500]
+    # Müller keeps the order with its Bread, only the Brötchen go.
+    assert positions_of(production_day) == [
+        ("müller", "Bread", 2),
+        ("schulz", "Brötchen", 4),
+    ]
+    assert production_of(production_day) == production
+
+
+def test_orders_tab_offers_to_change_a_locked_order_after_the_start(
+    client, staff_user, bread_started
+):
+    production_day = bread_started["day"]
+    # Everything is in production, the order of Müller is locked as a whole.
+    ProductionPlan.objects.filter(production_day=production_day).update(
+        state=ProductionPlan.State.IN_PRODUCTION
+    )
+    order = bread_started["müller"]
+    client.force_login(staff_user)
+
+    response = client.get(
+        reverse("workshop:production-day-detail", kwargs={"pk": production_day.pk})
+    )
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    update_url = reverse("workshop:order-update", kwargs={"pk": order.pk})
+    delete_url = reverse("workshop:order-delete", kwargs={"pk": order.pk})
+    assert [
+        link["aria-label"] for link in soup.select(f'a[href^="{update_url}?"]')
+    ] == ["Bearbeiten"]
+    assert soup.select(f'a[href^="{delete_url}?"]') == []

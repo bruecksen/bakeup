@@ -1954,6 +1954,24 @@ document.addEventListener('click', function (event) {
     }
 });
 
+// A position of an order whose product is in production is locked (see
+// CustomerOrderPositionForm): ticking "Change anyway" opens its quantity and
+// its remove button. Without JavaScript the server still asks for the tick.
+document.addEventListener('change', function (event) {
+    var checkbox = event.target.closest('[data-confirm-change]');
+    var row = checkbox && checkbox.closest('[data-position-locked]');
+    if (!row) {
+        return;
+    }
+    row.querySelectorAll('input[name$="-quantity"]').forEach(function (input) {
+        input.readOnly = !checkbox.checked;
+    });
+    var removeButton = row.querySelector('[data-formset-remove]');
+    if (removeButton) {
+        removeButton.disabled = !checkbox.checked;
+    }
+});
+
 // Lists of the workshop (workshop/list_base.html): the toolbar is a GET
 // form that htmx sends while typing and on a change of a filter, the table
 // under it is swapped and the URL pushed. Empty fields stay out of the URL.

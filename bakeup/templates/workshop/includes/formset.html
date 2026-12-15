@@ -25,6 +25,15 @@
             select.removeAttribute('aria-hidden');
             select.querySelectorAll('option').forEach(function(option) { option.removeAttribute('data-select2-id'); });
         });
+        // A new row is never locked like a position of a started product.
+        if (newForm.hasAttribute('data-position-locked')) {
+            newForm.removeAttribute('data-position-locked');
+            newForm.querySelectorAll('input[readonly], select[disabled], button[disabled]').forEach(function(el) {
+                el.readOnly = false;
+                el.disabled = false;
+            });
+        }
+        newForm.querySelectorAll('[data-position-lock], .form-row-error').forEach(function(el) { el.remove(); });
         var formRegex = RegExp(`form-(\\d){1}-`,'g');
 
         formNum++;

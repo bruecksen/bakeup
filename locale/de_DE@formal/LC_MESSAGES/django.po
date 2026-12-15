@@ -3629,3 +3629,42 @@ msgstr "E-Mails"
 
 msgid "Show this week"
 msgstr "Diese Woche anzeigen"
+
+msgid "Change anyway"
+msgstr "Trotzdem ändern"
+
+#, python-format
+msgid "%(produced)s are produced, %(ordered)s are ordered. The production is not changed."
+msgstr "Produziert werden %(produced)s, bestellt sind %(ordered)s. Die Produktion wird nicht geändert."
+
+msgid "Will be removed."
+msgstr "Wird entfernt."
+
+#, python-format
+msgid "The production of %(product)s is already running. Confirm “Change anyway” to change the order nonetheless."
+msgstr "Die Produktion von %(product)s läuft bereits. Bestätigen Sie ‚Trotzdem ändern‘, um die Bestellung dennoch zu ändern."
+
+#, python-format
+msgid "%(product)s: %(produced)s are produced, %(ordered)s are ordered now – %(difference)s is left over."
+msgid_plural "%(product)s: %(produced)s are produced, %(ordered)s are ordered now – %(difference)s are left over."
+msgstr[0] "%(product)s: produziert werden %(produced)s, bestellt sind jetzt %(ordered)s – %(difference)s bleibt übrig."
+msgstr[1] "%(product)s: produziert werden %(produced)s, bestellt sind jetzt %(ordered)s – %(difference)s bleiben übrig."
+
+#, python-format
+msgid "%(product)s: %(produced)s are produced, %(ordered)s are ordered now – %(difference)s is missing."
+msgid_plural "%(product)s: %(produced)s are produced, %(ordered)s are ordered now – %(difference)s are missing."
+msgstr[0] "%(product)s: produziert werden %(produced)s, bestellt sind jetzt %(ordered)s – %(difference)s fehlt."
+msgstr[1] "%(product)s: produziert werden %(produced)s, bestellt sind jetzt %(ordered)s – %(difference)s fehlen."
+
+#, python-format
+msgid "%(product)s: %(produced)s are produced, %(ordered)s are ordered now."
+msgstr "%(product)s: produziert werden %(produced)s, bestellt sind jetzt %(ordered)s."
+
+msgid "Bulk correction of all orders"
+msgstr "Sammelkorrektur aller Bestellungen"
+
+msgid "Save bulk correction"
+msgstr "Sammelkorrektur speichern"
+
+msgid "This changes the orders of all customers at once. An emptied row deletes the order of that customer and pauses the subscription for this day. Change a single order with the pencil in the list of orders. Columns of started products are locked."
+msgstr "Das ändert die Bestellungen aller Kunden auf einmal. Eine geleerte Zeile löscht die Bestellung dieses Kunden und pausiert sein Abo für diesen Tag. Einzelne Bestellungen ändern Sie über den Stift in der Bestellliste. Spalten gestarteter Produkte sind gesperrt."

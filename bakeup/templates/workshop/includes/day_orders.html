@@ -24,9 +24,6 @@
     {% endif %}
     {% include "workshop/includes/actions.html" with actions=orders_actions target="#production-day-detail" %}
   </div>
-  {% if phase == "handing_out" %}
-  <p class="section-hint d-print-none"><i class="fas fa-circle-info" aria-hidden="true"></i> {% trans "Production is running – orders of started products are locked." %}</p>
-  {% endif %}
   {% if stats.orders %}
   {% if phase == "handing_out" and order_summary %}
   <div class="day-pane-card day-orders-summary d-print-none" data-pickup-only="all">
@@ -77,12 +74,12 @@
             </td>
             {% endif %}
             <td class="text-end text-nowrap day-order-edit">
-              {% if phase == "collecting" or order.pk in unlocked_orders %}
               <div class="btn-group btn-group-sm" role="group">
                 <a href="{% url 'workshop:order-update' pk=order.pk %}?next={{ order_next|urlencode:'' }}" class="btn btn-surface" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                {% if phase == "collecting" or order.pk in unlocked_orders %}
                 <a href="{% url 'workshop:order-delete' pk=order.pk %}?next={{ order_next|urlencode:'' }}" class="btn btn-surface" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><i class="fas fa-trash-can" aria-hidden="true"></i></a>
+                {% endif %}
               </div>
-              {% endif %}
             </td>
           </tr>
           {% endfor %}

@@ -2,13 +2,16 @@
 {% load i18n %}
 {% load django_bootstrap5 %}
 
-{% block title %}{% trans "Update orders" %}{% endblock %}
-{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}<span class="page-crumb-current" aria-current="page">{% trans "Update orders" %}</span>{% endblock %}
-{% block page_heading %}{% trans "Update orders" %}{% endblock %}
+{% block title %}{% trans "Bulk correction of all orders" %}{% endblock %}
+{% block page_back %}{% include "workshop/includes/page_back.html" with url=production_day.get_absolute_url label=production_day %}<span class="page-crumb-current" aria-current="page">{% trans "Bulk correction of all orders" %}</span>{% endblock %}
+{% block page_heading %}{% trans "Bulk correction of all orders" %}{% endblock %}
 
 {% block page_content %}
 <div class="row">
   <div class="col col-sm-12">
+    <div class="alert alert-warning" role="alert">
+      <i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {% trans "This changes the orders of all customers at once. An emptied row deletes the order of that customer and pauses the subscription for this day. Change a single order with the pencil in the list of orders. Columns of started products are locked." %}
+    </div>
     <form class="form-page" method="post">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}" />
@@ -38,7 +41,7 @@
         {% endfor %}
         <span id="formset-before-element"></span>
       </div>
-      {% include "workshop/includes/form_actions.html" with cancel_url=production_day.get_absolute_url submit_label=_("Update orders") %}
+      {% include "workshop/includes/form_actions.html" with cancel_url=production_day.get_absolute_url submit_label=_("Save bulk correction") %}
     </form>
   </div>
 </div>
