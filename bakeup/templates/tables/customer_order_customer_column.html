@@ -1,2 +1,3 @@
-<div>{% if record.customer %}<a href="{% url 'workshop:customer-detail' pk=record.customer.pk %}">{{ record.customer }}</a>{% else %}—{% endif %}{% if record.is_first_order %}{% include "workshop/includes/first_order_badge.html" %}{% endif %}</div>
+<div><span class="d-none d-sm-inline">{% if record.customer %}<a href="{% url 'workshop:customer-detail' pk=record.customer.pk %}">{{ record.customer }}</a>{% else %}—{% endif %}</span><a class="d-sm-none" href="{% url 'workshop:order-detail' pk=record.pk %}">{% if record.customer %}{{ record.customer }}{% else %}#{{ record.pk }}{% endif %}</a>{% if record.is_first_order %}{% include "workshop/includes/first_order_badge.html" %}{% endif %}</div>
 {% if record.customer.user.email %}<div class="day-order-email">{{ record.customer.user.email }}</div>{% endif %}
+<div class="list-cell-sub d-sm-none">{{ record.production_day }}</div>

@@ -17716,17 +17716,17 @@ i.step-check-all {
         -ms-flex-order: 1;
             order: 1;
   }
-  .day-orders {
+  .day-orders:not(.list-table) {
     display: block;
     font-size: 1rem;
   }
-  .day-orders thead {
+  .day-orders:not(.list-table) thead {
     display: none;
   }
-  .day-orders tbody {
+  .day-orders:not(.list-table) tbody {
     display: block;
   }
-  .day-orders tr {
+  .day-orders:not(.list-table) tr {
     display: grid;
     grid-template-columns: minmax(0, auto) auto 1fr auto;
     -webkit-column-gap: 0.75rem;
@@ -17739,10 +17739,10 @@ i.step-check-all {
     padding: 0.625rem 0;
     border-bottom: 1px solid var(--bs-border-color);
   }
-  .day-orders tr[hidden] {
+  .day-orders:not(.list-table) tr[hidden] {
     display: none;
   }
-  .day-orders tr > td {
+  .day-orders:not(.list-table) tr > td {
     padding: 0;
     border: 0;
   }
@@ -19498,12 +19498,43 @@ i.step-check-all {
 .list-table tr:has(.dropdown-menu.show) .col-actions {
   z-index: 2;
 }
+.list-table tbody tr:has(> td:first-child a[href]) {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .list-table tbody tr:has(> td:first-child a[href]):hover {
+    --bs-table-bg: #f8f9fa;
+  }
+  .list-table tbody tr:has(> td:first-child a[href]):hover .col-actions {
+    background: -webkit-gradient(linear, left top, right top, from(rgba(248, 249, 250, 0)), color-stop(0.5rem, #f8f9fa));
+    background: linear-gradient(to right, rgba(248, 249, 250, 0), #f8f9fa 0.5rem);
+  }
+}
 .list-table .order-positions {
   min-width: 192px;
   min-width: 12rem;
   white-space: normal;
 }
 
+.list-cell-sub {
+  font-size: 13px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: #6c757d;
+}
+
+@media (max-width: 575.98px) {
+  .list-table th,
+  .list-table td {
+    padding-inline: 0.5rem;
+  }
+  .list-table .col-phone-wrap {
+    white-space: normal;
+  }
+  .list-table .order-positions {
+    min-width: 8rem;
+  }
+}
 .cell-truncate {
   display: inline-block;
   max-width: 416px;
@@ -19862,8 +19893,25 @@ i.step-check-all {
 }
 @media (max-width: 767.98px) {
   .list-page > .list-head,
-  .page-head {
+  .page-head,
+  .dashboard-head {
     margin-top: -3rem;
+  }
+  .dashboard-head {
+    row-gap: 0.25rem;
+  }
+  .dashboard-title {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-flex: 1;
+        -ms-flex: 1 1 100%;
+            flex: 1 1 100%;
+    -webkit-box-align: center;
+        -ms-flex-align: center;
+            align-items: center;
+    min-height: 3rem;
+    padding-left: 2.75rem;
   }
   .list-page > .list-head,
   .page-head > :first-child {

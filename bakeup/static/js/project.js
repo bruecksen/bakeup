@@ -121,33 +121,10 @@ function showMessages() {
     });
 }
 
-// Mobile sidebar: a drawer opened from the button in the top left corner, closed with the close
-// button, a tap on the backdrop or Escape.
-var sidebarToggle = document.querySelector(".mobile-menu-toggle");
-
-function setSidebarOpen(open) {
-    document.body.classList.toggle("sidebar-open", open);
-    if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) {
-        var close = document.querySelector(".sidebar-close");
-        if (close) close.focus();
-    } else if (sidebarToggle && document.activeElement && document.activeElement.closest(".sidebar")) {
-        sidebarToggle.focus();
-    }
-}
-
-if (sidebarToggle) {
-    sidebarToggle.addEventListener("click", function() {
-        setSidebarOpen(true);
-    });
-}
-document.addEventListener("click", function(event) {
-    if (event.target.closest("[data-sidebar-close]")) setSidebarOpen(false);
-});
-document.addEventListener("keydown", function(event) {
-    if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) setSidebarOpen(false);
-});
-
+// The drawer of the sidebar on a phone is opened and closed by the inline
+// script of workshop/base.html: it runs while the page is parsed, so the menu
+// button answers before the deferred scripts, this file among them, have
+// loaded.
 // Sidebar from md up: collapses to its icons. The state is a cookie, so the
 // next page comes collapsed from the server without flicker. Collapsed, the
 // labels show as tooltips to the right of the icons.
@@ -1569,6 +1546,25 @@ document.addEventListener("htmx:after:history:push", keepView);
 
 document.addEventListener("click", function(event) {
     if (event.target.closest("[data-print]")) window.print();
+});
+
+// A row of a list opens its entry, the target of the link in its first cell.
+// That link stays for the keyboard, screen readers and "open in new tab".
+// Links, buttons and the ⋮ menu in the row keep their own click, and a click
+// that ends a selection of text opens nothing.
+document.addEventListener("click", function(event) {
+    var row = event.target.closest(".list-table tbody tr");
+    if (!row) return;
+    if (event.target.closest("a, button, input, select, textarea, label, .dropdown, [data-bs-toggle]")) return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    var link = row.querySelector("td:first-child a[href]");
+    if (!link) return;
+    if (event.metaKey || event.ctrlKey) {
+        window.open(link.href, "_blank");
+    } else {
+        window.location.assign(link.href);
+    }
 });
 
 // Pickup emails: "Send" and "View" of an email in the list open the panel

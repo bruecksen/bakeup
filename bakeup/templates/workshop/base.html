@@ -12,6 +12,28 @@
 {% block content %}
 <div class="container-fluid">
     <button type="button" class="mobile-menu-toggle d-md-none d-print-none" aria-controls="workshop-sidebar" aria-expanded="false" aria-label="{% trans 'Open menu' %}"><i class="fas fa-bars fa-fw"></i></button>
+    <script>
+      (function() {
+        function setSidebarOpen(open) {
+          var toggle = document.querySelector(".mobile-menu-toggle");
+          document.body.classList.toggle("sidebar-open", open);
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+          if (open) {
+            var close = document.querySelector(".sidebar-close");
+            if (close) close.focus();
+          } else if (document.activeElement && document.activeElement.closest(".sidebar")) {
+            toggle.focus();
+          }
+        }
+        document.addEventListener("click", function(event) {
+          if (event.target.closest(".mobile-menu-toggle")) setSidebarOpen(true);
+          else if (event.target.closest("[data-sidebar-close]")) setSidebarOpen(false);
+        });
+        document.addEventListener("keydown", function(event) {
+          if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) setSidebarOpen(false);
+        });
+      })();
+    </script>
     <div class="row flex-nowrap">
       {% include "workshop/includes/sidebar.html" %}
       <div class="col mb-4 workshop-main">

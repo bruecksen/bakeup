@@ -25,6 +25,13 @@ NUMBER_ATTRS = {"th": {"class": "col-number"}, "td": {"class": "col-number"}}
 WRAP_ATTRS = {"td": {"class": "col-wrap"}}
 # A name wraps instead of pushing the other columns out of the table.
 NAME_ATTRS = {"td": {"class": "col-name"}}
+# A column a phone has no room for: it is in the table from the sm breakpoint on.
+PHONE_HIDDEN = "d-none d-sm-table-cell"
+
+
+def phone_hidden(css_class=""):
+    css_class = f"{css_class} {PHONE_HIDDEN}".strip()
+    return {"th": {"class": css_class}, "td": {"class": css_class}}
 
 
 class ActionsColumn(tables.TemplateColumn):
@@ -115,8 +122,10 @@ class ProductTable(tables.Table):
     name = tables.TemplateColumn(
         template_name="tables/product_name_column.html", attrs=NAME_ATTRS
     )
-    description = TruncatedColumn()
-    category = tables.Column(accessor="category__name", verbose_name=_("Category"))
+    description = TruncatedColumn(attrs=phone_hidden())
+    category = tables.Column(
+        accessor="category__name", verbose_name=_("Category"), attrs=phone_hidden()
+    )
     weight = tables.Column(attrs=NUMBER_ATTRS)
     price = tables.Column(
         accessor="sale_price__price",
@@ -214,16 +223,22 @@ class CustomerOrderTable(tables.Table):
         accessor="pk",
         verbose_name="#",
         exclude_from_export=True,
+        attrs=phone_hidden(),
     )
     production_day = tables.LinkColumn(
         "workshop:production-day-detail",
         args=[A("production_day__pk")],
         verbose_name=_("Production Day"),
+        attrs=phone_hidden(),
     )
+    # On a phone the number is gone: the name is the link to the order, as
+    # the first column of every list, and the production day a line under it.
     customer = tables.TemplateColumn(
         template_name="tables/customer_order_customer_column.html",
         verbose_name=_("Customer"),
+        attrs={"td": {"class": "col-phone-wrap"}},
     )
+    point_of_sale = tables.Column(attrs=phone_hidden())
     # Shown under the customer, a column of its own only in the export.
     email = tables.TemplateColumn(
         "{{ record.customer.user.email }}",
@@ -243,13 +258,13 @@ class CustomerOrderTable(tables.Table):
         accessor="list_price_total",
         verbose_name=_("Sum"),
         orderable=False,
-        attrs=NUMBER_ATTRS,
+        attrs=phone_hidden("col-number"),
     )
     collected = tables.TemplateColumn(
         template_name="tables/customer_order_collected_column.html",
         verbose_name=_("Collected"),
         orderable=False,
-        attrs={"th": {"class": "text-center"}, "td": {"class": "text-center"}},
+        attrs=phone_hidden("text-center"),
     )
     # Shown as a badge in the customer column, a column of its own only in the
     # export.
@@ -261,7 +276,7 @@ class CustomerOrderTable(tables.Table):
         "{{ record.notes.all.0.content|default:'' }}",
         verbose_name=_("Note"),
         orderable=False,
-        attrs=WRAP_ATTRS,
+        attrs=phone_hidden("col-wrap"),
     )
 
     class Meta:
