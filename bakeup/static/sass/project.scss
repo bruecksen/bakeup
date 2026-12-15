@@ -3632,7 +3632,7 @@ i.step-check-all {
         }
         tr {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto auto auto;
+            grid-template-columns: minmax(0, auto) auto 1fr auto;
             column-gap: .75rem;
             row-gap: .125rem;
             align-items: start;
@@ -3648,8 +3648,13 @@ i.step-check-all {
             border: 0;
         }
     }
+    // The first line of the block: the name with the edit button right
+    // after it, the sum at the end. The positions and the note follow below,
+    // the tick stands beside all of it.
     .day-order-customer {
+        grid-row: 1;
         grid-column: 1;
+        align-self: center;
         min-width: 0;
         font-size: 1.0625rem;
         font-weight: 600;
@@ -3658,10 +3663,14 @@ i.step-check-all {
         display: none;
     }
     .day-order-sum {
-        grid-column: 2;
+        grid-row: 1;
+        grid-column: 3;
+        align-self: center;
     }
     .day-order-edit {
-        grid-column: 3;
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
 
         &:not(:has(.btn)) {
             display: none;

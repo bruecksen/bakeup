@@ -17728,7 +17728,7 @@ i.step-check-all {
   }
   .day-orders tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, auto) auto 1fr auto;
     -webkit-column-gap: 0.75rem;
        -moz-column-gap: 0.75rem;
             column-gap: 0.75rem;
@@ -17747,7 +17747,9 @@ i.step-check-all {
     border: 0;
   }
   .day-order-customer {
+    grid-row: 1;
     grid-column: 1;
+    align-self: center;
     min-width: 0;
     font-size: 1.0625rem;
     font-weight: 600;
@@ -17756,10 +17758,14 @@ i.step-check-all {
     display: none;
   }
   .day-order-sum {
-    grid-column: 2;
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
   }
   .day-order-edit {
-    grid-column: 3;
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
   }
   .day-order-edit:not(:has(.btn)) {
     display: none;
